@@ -1358,7 +1358,7 @@ func _show_stat_tooltip(anchor_control: Control, stat_id: String) -> void:
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color("14201dfc")
 	panel_style.border_color = Color("8c9274")
-	panel_style.set_border_width_all(1)
+	panel_style.set_border_width_all(UIFrameScale.hairline())
 	panel_style.content_margin_left = 8
 	panel_style.content_margin_right = 8
 	panel_style.content_margin_top = 6
@@ -1523,7 +1523,7 @@ func _show_bond_tooltip() -> void:
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color(0.04, 0.05, 0.07, 0.96)
 	panel_style.border_color = Color(0.96, 0.84, 0.45, 1.0)
-	panel_style.set_border_width_all(1)
+	panel_style.set_border_width_all(UIFrameScale.hairline())
 	panel_style.set_corner_radius_all(4)
 	_bond_tooltip_panel.add_theme_stylebox_override("panel", panel_style)
 	GameTooltipLayer.for_owner(self).add_child(_bond_tooltip_panel)

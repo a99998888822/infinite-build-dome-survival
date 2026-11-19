@@ -774,13 +774,13 @@
   {
     "id": "relic_barrier_crystal",
     "display_name": "屏障结晶",
-    "description": "每秒护盾 +0.3；元素伤害 +3",
+    "description": "每秒护盾 +0.2；元素伤害 +3",
     "icon": "res://assets/ui/icons/relics/relic_barrier_crystal.png",
     "rarity": "rare",
     "max_stack": 0,
-    "tags": ["survival", "eldritch"],
+    "tags": ["survival", "eldritch", "stat_gate"],
     "effects": [
-      {"id": "mod_relic_barrier_crystal_shield_regen", "source_type": "relic", "source_id": "relic_barrier_crystal", "target_scope": "player", "stat": "shield_regen", "operation": "add_flat", "value": 0.3, "duration": -1},
+      {"id": "mod_relic_barrier_crystal_shield_regen", "source_type": "relic", "source_id": "relic_barrier_crystal", "target_scope": "player", "stat": "shield_regen", "operation": "add_flat", "value": 0.2, "duration": -1},
       {"id": "mod_relic_barrier_crystal_element_damage", "source_type": "relic", "source_id": "relic_barrier_crystal", "target_scope": "player", "stat": "element_damage", "operation": "add_flat", "value": 3, "duration": -1}
     ],
     "runtime_effects": []
@@ -992,14 +992,14 @@
   {
     "id": "relic_void_tentacle",
     "display_name": "虚空触手",
-    "description": "每波初始护盾 + 20；每秒护盾 + 1；每次护盾归零时侵蚀度 + 1",
+    "description": "每波初始护盾 + 20；每秒护盾 + 0.5；每次护盾归零时侵蚀度 + 1",
     "icon": "res://assets/ui/icons/relics/relic_void_tentacle.png",
     "rarity": "mythic",
     "max_stack": 0,
-    "tags": ["survival", "eldritch"],
+    "tags": ["survival", "eldritch", "stat_gate"],
     "effects": [
       {"id": "mod_relic_void_tentacle_shield", "source_type": "relic", "source_id": "relic_void_tentacle", "target_scope": "player", "stat": "shield", "operation": "add_flat", "value": 20, "duration": -1},
-      {"id": "mod_relic_void_tentacle_shield_regen", "source_type": "relic", "source_id": "relic_void_tentacle", "target_scope": "player", "stat": "shield_regen", "operation": "add_flat", "value": 1, "duration": -1}
+      {"id": "mod_relic_void_tentacle_shield_regen", "source_type": "relic", "source_id": "relic_void_tentacle", "target_scope": "player", "stat": "shield_regen", "operation": "add_flat", "value": 0.5, "duration": -1}
     ],
     "runtime_effects": [
       {"trigger": "shield_break", "effect": "add_stat", "stat": "divinity", "value": 1}

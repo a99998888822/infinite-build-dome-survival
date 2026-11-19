@@ -24,6 +24,12 @@ var spawned_count := 0
 var extracted_count := 0
 var next_hunter_at := 33.0
 var next_flank_at := 12.0
+## Black fog: a shrinking visibility circle around the bunker that appears once the
+## night reward has decayed to its configured floor.
+var fog_active := false
+var fog_radius := 0.0
+var fog_exposure := 0.0
+var fog_damage_remainder := 0.0
 
 func initialize(source: WaveManager, subject: PlayerController) -> void:
 	manager = source
@@ -53,6 +59,10 @@ func reset() -> void:
 	next_hunter_at = 33.0
 	next_flank_at = float(config.flank_first_seconds)
 	spawn_timers.clear()
+	fog_active = false
+	fog_radius = 0.0
+	fog_exposure = 0.0
+	fog_damage_remainder = 0.0
 	if is_instance_valid(scenery) and scenery is CavernGrasslandBackdrop:
 		(scenery as CavernGrasslandBackdrop).reserve_shelter(Rect2())
 	if is_instance_valid(player): player.evacuation_sheltered = false
@@ -65,6 +75,10 @@ func _on_wave_finished(_id: String) -> void:
 	active = false
 	extraction_pending = false
 	spawn_authorized = false
+	# The fog clock survives into the next night only through `reset()`; here it
+	# simply stops drawing and damaging once the wave transaction starts.
+	fog_active = false
+	fog_radius = 0.0
 	visual.hide_guidance()
 
 func _exit_tree() -> void:
@@ -184,6 +198,9 @@ func advance(delta: float) -> void:
 	if not active: return
 	elapsed += maxf(0.0,delta)
 	if try_enter_shelter(): return
+	_advance_black_fog(delta)
+	# Fog damage can synchronously emit died and reset this phase's arrays.
+	if not active or not player.is_alive() or not manager.running: return
 	_process_flank_spawn()
 	var groups: Array = manager.current_wave.get("spawn_groups",[])
 	for i in groups.size():
@@ -284,6 +301,70 @@ func scale_reward_actions(actions: Array[Dictionary]) -> Array[Dictionary]:
 			if int(action.amount)<=0: continue
 		result.append(action)
 	return result
+
+
+## The fog starts once the night reward has decayed to its configured floor.
+func fog_start_elapsed() -> float:
+	if bool(config.get("fog_start_at_minimum_reward", true)):
+		var minimum := clampf(float(config.get("minimum_reward_multiplier", 0.2)), 0.001, 1.0)
+		var period := maxf(1.0, float(config.get("reward_decay_period", 24.0)))
+		return maxf(0.0, float(config.get("reward_decay_start", 15.0)) + period * log(1.0 / minimum) / log(2.0))
+	return maxf(0.0, float(config.get("fog_start_seconds", 70.0)))
+
+
+func fog_axes() -> Vector2:
+	# Ground-projected like every other battlefield area; 1.0 would be a true circle.
+	return Vector2(fog_radius, fog_radius * clampf(float(config.get("fog_ground_ratio", 1.0)), 0.05, 1.0))
+
+
+## The boundary only outruns the player by a fixed gap, so running straight at the
+## bunker always stays ahead while standing still is always caught.
+func fog_shrink_speed() -> float:
+	var floor_speed := maxf(1.0, float(config.get("fog_min_shrink_speed", 30.0)))
+	if not is_instance_valid(player): return floor_speed
+	return maxf(player.get_stat("move_speed") - float(config.get("fog_shrink_gap", 50.0)), floor_speed)
+
+
+func fog_inside(point: Vector2) -> bool:
+	var axes := fog_axes()
+	if axes.x <= 0.0: return false
+	return ((point - ring_center) / axes).length_squared() <= 1.0
+
+
+## Tier 1 for the first ten seconds, tier 2 for the next ten, and so on.
+func fog_damage_per_second() -> int:
+	return 1 + maxi(0, floori(fog_exposure / maxf(0.1, float(config.get("fog_tier_seconds", 10.0)))))
+
+
+func _begin_black_fog() -> void:
+	fog_active = true
+	fog_exposure = 0.0
+	fog_damage_remainder = 0.0
+	# Start behind the player rather than on top of them: the grace while standing
+	# still is `fog_start_padding / shrink speed`, independent of the bunker distance.
+	var projection := Vector2(1.0, clampf(float(config.get("fog_ground_ratio", 1.0)), 0.05, 1.0))
+	var reach := ((foot_position() - ring_center) / projection).length() if is_instance_valid(player) else 0.0
+	fog_radius = reach + maxf(0.0, float(config.get("fog_start_padding", 1000.0)))
+
+
+func _advance_black_fog(delta: float) -> void:
+	if not is_instance_valid(player) or not player.is_alive():
+		fog_active = false
+		return
+	if not fog_active:
+		if elapsed < fog_start_elapsed(): return
+		_begin_black_fog()
+	fog_radius = maxf(maxf(0.0, float(config.get("fog_min_radius", 360.0))),
+		fog_radius - fog_shrink_speed() * delta)
+	if fog_inside(foot_position()): return
+	# Exposure only grows inside the fog; leaving it keeps the accrued tier until
+	# the next wave resets the whole night.
+	fog_exposure += delta
+	fog_damage_remainder += float(fog_damage_per_second()) * delta
+	var whole := floori(fog_damage_remainder)
+	if whole <= 0: return
+	fog_damage_remainder -= float(whole)
+	player.apply_black_fog_damage(whole)
 
 func allows_spawn(point: Vector2) -> bool:
 	if not active or not spawn_authorized: return false

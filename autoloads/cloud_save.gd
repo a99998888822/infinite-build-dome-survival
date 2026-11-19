@@ -41,6 +41,9 @@ var _download_index := 0
 var _sent: Dictionary = {}
 var _choices: Array = []
 var _configured := false
+var _sync_available := false
+var _metadata_valid := false
+var _unavailable_message := ""
 
 
 func _ready() -> void:
@@ -58,32 +61,38 @@ func configure(bridge: Object, session: Node, progression: Node) -> void:
 	_session.state_changed.connect(_on_session_changed)
 	_progression.state_changed.connect(_on_progress_changed)
 	_session.set_cloud_ready(false)
-	if bridge == null or not bridge.has_signal("cloudCompleted") or not bridge.has_signal("cloudFailed") or not bridge.has_signal("cloudStatus"):
+	_sync_available = _configure_cloud_storage()
+	_unavailable_message = status_message if not _sync_available else ""
+	_configured = true
+	_on_session_changed()
+
+
+func _configure_cloud_storage() -> bool:
+	if _bridge == null or not _bridge.has_signal("cloudCompleted") or not _bridge.has_signal("cloudFailed") or not _bridge.has_signal("cloudStatus"):
 		_set_state("unavailable", "云存档插件缺失，请安装新版 Android 包。")
-		return
-	bridge.connect("cloudCompleted", _on_completed)
-	bridge.connect("cloudFailed", _on_failed)
-	bridge.connect("cloudStatus", _on_status)
+		return false
+	_bridge.connect("cloudCompleted", _on_completed)
+	_bridge.connect("cloudFailed", _on_failed)
+	_bridge.connect("cloudStatus", _on_status)
 	var identity := _read_json(storage_root.path_join("installation.json"))
 	_install = str(identity.get("id", ""))
 	if _install.is_empty():
 		if _file_or_backup_exists(storage_root.path_join("installation.json")):
 			_set_state("unavailable", "云存档设备记录损坏，请保留本机数据并联系支持。")
-			return
+			return false
 		_install = Crypto.new().generate_random_bytes(16).hex_encode()
 		if not _write_json(storage_root.path_join("installation.json"), {"id": _install}):
 			_set_state("unavailable", "无法保存云存档设备记录，请检查存储空间。")
-			return
+			return false
 	if _install.length() != 32 or not _install.is_valid_hex_number(false):
 		_set_state("unavailable", "云存档设备记录无效，请保留本机数据并联系支持。")
-		return
+		return false
 	_set_state("waiting_login", "登录并通过防沉迷检查后同步云存档。")
-	_configured = true
-	_on_session_changed()
+	return true
 
 
 func _on_session_changed() -> void:
-	if not enabled or not _configured or _session == null or state == "unavailable": return
+	if not enabled or not _configured or _session == null: return
 	if not _session.is_authenticated():
 		_request += 1
 		_busy = ""
@@ -96,6 +105,7 @@ func _on_session_changed() -> void:
 		_owner = ""
 		_opened = false
 		_active_profile = false
+		_metadata_valid = false
 		_next_sync = 0.0
 		_set_state("waiting_login", "登录并通过防沉迷检查后同步云存档。")
 		_session.set_cloud_ready(false)
@@ -104,29 +114,53 @@ func _on_session_changed() -> void:
 	if owner == _owner:
 		if state == "waiting_login":
 			if _opened: _session.set_cloud_ready(true)
-			_start_list()
+			if _sync_available: _start_list()
+			else: _set_state("unavailable", _unavailable_message)
 		return
 	_owner = owner
 	_key = owner.sha256_text()
 	_slot_uuid = ""
 	_opened = false
 	_active_profile = false
+	_metadata_valid = false
 	_baseline = ""
 	_base_revision = ""
 	_history = []
 	_session.set_cloud_ready(false)
 	var claim_path := storage_root.path_join("legacy_owner.json")
 	var claim := _read_json(claim_path)
+	var claim_valid := true
 	if claim.is_empty():
 		if _file_or_backup_exists(claim_path) or not _write_json(claim_path, {"owner": _key}):
-			_fail("无法读取或保存旧档迁移记录，请检查存储空间。")
-			return
-		claim = {"owner": _key}
+			# Existing account caches can still be played. Never assign an
+			# unclaimed legacy save to an account without a durable claim.
+			claim_valid = false
+		else:
+			claim = {"owner": _key}
 	_restoring = true
 	var activated: bool = _progression.activate_cloud_account(_key, claim.get("owner") == _key)
 	_restoring = false
 	if not activated:
 		_fail("无法读取或保存此账号的本机存档，请检查设备存储。")
+		return
+	_active_profile = true
+	_set_state("local", "已加载本机进度，云存档将在后台检查。")
+	profile_replaced.emit()
+	_open_game()
+	if not _sync_available:
+		_set_state("unavailable", _unavailable_message)
+		return
+	if not claim_valid:
+		_fail("旧档迁移记录不可用，已使用此账号本机进度，暂停云端同步。")
+		return
+	_load_sync_metadata()
+
+
+func _load_sync_metadata() -> void:
+	# Retrying cloud metadata must not reactivate a profile or reset a live run.
+	var claim := _read_json(storage_root.path_join("legacy_owner.json"))
+	if not _valid_digest(claim.get("owner")):
+		_fail("旧档迁移记录不可用，已使用此账号本机进度，暂停云端同步。")
 		return
 	var metadata := _read_json(_metadata_path())
 	if metadata.is_empty() and _file_or_backup_exists(_metadata_path()):
@@ -146,8 +180,7 @@ func _on_session_changed() -> void:
 	_baseline = str(metadata.get("digest", ""))
 	_base_revision = str(metadata.get("revision", ""))
 	_history = metadata.get("history", []) if metadata.get("history", []) is Array else []
-	_active_profile = true
-	profile_replaced.emit()
+	_metadata_valid = true
 	_start_list()
 
 
@@ -175,6 +208,9 @@ func retry() -> void:
 		_owner = ""
 		_on_session_changed()
 		return
+	if not _metadata_valid:
+		_load_sync_metadata()
+		return
 	_start_list()
 
 
@@ -186,7 +222,7 @@ func continue_offline() -> void:
 
 
 func can_continue_offline() -> bool:
-	return state == "error" and _active_profile
+	return state == "error" and _active_profile and _session != null and _session.is_authenticated() and not is_busy()
 
 
 func is_busy() -> bool:
@@ -211,7 +247,7 @@ func choose_progress(index: int) -> void:
 
 
 func _start_list() -> void:
-	if _owner.is_empty() or not _session.is_authenticated() or is_busy(): return
+	if _owner.is_empty() or not _session.is_authenticated() or is_busy() or not _sync_available or not _metadata_valid: return
 	_next_sync = 0.0
 	_archives.clear()
 	_snapshots.clear()
@@ -339,25 +375,13 @@ func _reconcile() -> void:
 			_open_game()
 			_upload()
 			return
-		var fresh: bool = _baseline.is_empty() and not _progression.has_cloud_progress()
-		var clean_descendant: bool = local_digest == _baseline and _base_revision in remote.history
-		if not _opened and (fresh or clean_descendant):
-			if not _restore(remote.progress) or not _record_base(str(remote.digest), remote.history, str(remote.revision)): return
-			_open_game()
-			if _heads.size() > 1:
-				_history = _combined_history()
-				_upload()
-				return
-			_set_state("synced", "已恢复 TapTap 云端进度")
-			_on_progress_changed()
-			return
+		# Gameplay is already using the local profile. Never replace it from
+		# a background response; restoration requires an explicit choice.
 	# Never add balances or take maxima: purchases and refunds are non-monotonic.
 	_choices = [{"local": true, "progress": local}]
 	_choices.append_array(_heads)
 	_next_sync = 0.0
-	_set_state("conflict", "发现不同进度。请选择要保留的一份；恢复云端进度会返回主菜单。")
-	_session.set_cloud_ready(false)
-	_session.login_required.emit()
+	_set_state("conflict", "正在使用本机进度；发现不同云端进度，可在此选择保留版本。恢复云端进度会返回主菜单。")
 
 
 func _upload() -> void:
@@ -390,7 +414,7 @@ func _upload() -> void:
 func _restore(progress: Dictionary) -> bool:
 	# Retain a stable pre-restore copy, separate from normal rotating backups.
 	if not _write_json(storage_root.path_join(_key + ".before_restore.json"), _progression.cloud_progress()):
-		_fail("无法备份本机进度，已取消云端恢复。")
+		_fail("无法备份本机进度，已取消云端恢复。继续使用本机存档，请检查存储空间后重试同步。")
 		return false
 	_restoring = true
 	var success: bool = _progression.restore_cloud_progress(progress)
@@ -403,7 +427,7 @@ func _restore(progress: Dictionary) -> bool:
 
 
 func _on_progress_changed() -> void:
-	if _restoring or not _opened or _owner.is_empty() or state == "conflict": return
+	if _restoring or not _opened or _owner.is_empty() or state == "conflict" or not _sync_available or not _metadata_valid: return
 	if digest(_progression.cloud_progress()) == _baseline: return
 	if not is_busy(): _set_state("pending", "已保存到本机，等待同步到云端…")
 	if _next_sync == 0.0: _next_sync = _now() + UPLOAD_DELAY
@@ -420,11 +444,13 @@ func _on_status(code: int) -> void:
 	_request += 1
 	_busy = ""
 	_fail("TapTap 云存档服务不可用（%d），请重试或重新登录。" % code)
-	if code == 300001: _session.logout()
+	# Cloud authorization errors do not revoke the separate login/compliance grant.
 
 
 func _fail(message: String) -> void:
 	_set_state("error", message)
+	# Cloud failures must not gate an authenticated, safely activated local profile.
+	if _active_profile and _session.is_authenticated(): _open_game()
 	_next_sync = _now() + _backoff if _opened else 0.0
 	_backoff = minf(_backoff * 2.0, 300.0)
 
@@ -498,19 +524,29 @@ func _file_or_backup_exists(path: String) -> bool:
 
 
 func _write_json(path: String, value: Dictionary) -> bool:
-	if DirAccess.make_dir_recursive_absolute(path.get_base_dir()) != OK: return false
+	var directory_error := DirAccess.make_dir_recursive_absolute(path.get_base_dir())
+	if directory_error != OK: return _write_failure("create_directory", path, directory_error)
 	var file := FileAccess.open(path + ".tmp", FileAccess.WRITE)
-	if file == null: return false
+	if file == null: return _write_failure("open_temp", path, FileAccess.get_open_error())
 	file.store_string(JSON.stringify(value))
 	file.flush()
 	var error := file.get_error()
 	file.close()
-	if error != OK: return false
+	if error != OK: return _write_failure("flush_temp", path, error)
 	if FileAccess.file_exists(path):
-		if FileAccess.file_exists(path + ".backup") and DirAccess.remove_absolute(path + ".backup") != OK: return false
-		if DirAccess.rename_absolute(path, path + ".backup") != OK: return false
-	if DirAccess.rename_absolute(path + ".tmp", path) == OK: return true
+		if FileAccess.file_exists(path + ".backup"):
+			error = DirAccess.remove_absolute(path + ".backup")
+			if error != OK: return _write_failure("remove_backup", path, error)
+		error = DirAccess.rename_absolute(path, path + ".backup")
+		if error != OK: return _write_failure("rotate_backup", path, error)
+	error = DirAccess.rename_absolute(path + ".tmp", path)
+	if error == OK: return true
 	if FileAccess.file_exists(path + ".backup"): DirAccess.rename_absolute(path + ".backup", path)
+	return _write_failure("replace_file", path, error)
+
+
+func _write_failure(operation: String, path: String, error: int) -> bool:
+	push_warning("[CloudSave] local write failed: operation=%s path=%s error=%d (%s)" % [operation, path, error, error_string(error)])
 	return false
 
 

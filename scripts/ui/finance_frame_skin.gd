@@ -22,6 +22,7 @@ static func box(kind: String = "panel", margin: int = 0, shade: Color = Color.WH
 	style.bottom_rail = kind == "tab_selected"
 	style.rule_color = PALETTE.WARM_ACTIVE if warm else PALETTE.LINE_IDLE
 	style.edge_color = PALETTE.WARM.BORDER if warm else PALETTE.BORDER
+	style.edge_width = float(UIFrameScale.hairline())
 	for side in [SIDE_LEFT, SIDE_TOP, SIDE_RIGHT, SIDE_BOTTOM]:
 		style.set_texture_margin(side, 2 if small else (3 if recessed else (6 if framed else 4)))
 		style.set_native_margin(side, 2 if small else (4 if recessed else (8 if framed else 5)))
@@ -49,7 +50,7 @@ static func button(control: Button, selected: bool = false, slot: bool = false, 
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
 	focus.border_color = PALETTE.WARM_ACTIVE
-	focus.set_border_width_all(1)
+	focus.set_border_width_all(UIFrameScale.hairline())
 	focus.anti_aliasing = false
 	control.add_theme_stylebox_override("focus", focus)
 	control.add_theme_color_override("font_color", PALETTE.WARM_TEXT if selected else PALETTE.TEXT)

@@ -7,7 +7,6 @@ extends Node2D
 const BASE := "res://scripts/tools/spell_vfx_sources/"
 const PIXEL = preload("res://scripts/effects/pixel_effect_draw.gd")
 const GROUND_BOLT = preload("res://scripts/effects/ground_lightning_bolt.gd")
-const PIXEL_BOLT = preload("res://scripts/effects/lightning_pixel_bolt.gd")
 const PROJECTION := 145.0 / 220.0
 const WATER_AXES := Vector2(75.3984, 49.762944)
 var kind := "electric_spark"
@@ -19,8 +18,6 @@ var back: Node2D
 var front: Node2D
 var primary: Node2D
 var echo: Node2D
-var extra_forks: Array[Node2D] = []
-var second_forks: Array[Node2D] = []
 
 func configure(effect_kind: String, style := "balanced") -> void:
 	kind = effect_kind
@@ -52,6 +49,8 @@ func _draw_front() -> void:
 	_draw_sparks(front)
 
 func set_paths(points: PackedVector2Array, echo_points: PackedVector2Array) -> void:
+	## One trunk per pass. Branches were removed; width comes from the bolt's
+	## own 1.5x stroke, not from accents hanging off the path.
 	for pass_index in 2:
 		var bolt := GROUND_BOLT.new()
 		bolt.points = points if pass_index == 0 else echo_points
@@ -61,27 +60,8 @@ func set_paths(points: PackedVector2Array, echo_points: PackedVector2Array) -> v
 		bolt.grid_origin = Vector2.ZERO
 		bolt.build(true)
 		add_child(bolt)
-		var forks: Array[Node2D] = []
-		for index in 4:
-			var fraction := 0.18 + float(index) * 0.19
-			var path_index := clampi(roundi((bolt.points.size() - 1) * fraction), 1, bolt.points.size() - 2)
-			var start: Vector2 = bolt.points[path_index]
-			var sign_side := -1.0 if index % 2 == 0 else 1.0
-			var reach := 23.0 + float((index * 11) % 20)
-			var fork := PIXEL_BOLT.new()
-			fork.points = PackedVector2Array([start, start + Vector2(sign_side * reach * 0.30, 8), start + Vector2(sign_side * reach * 0.73, 12), start + Vector2(sign_side * reach * 0.52, 19), start + Vector2(sign_side * reach, 26)])
-			fork.cell_size = 2
-			fork.rim_enabled = false
-			fork.modulate = Color(0.54, 0.78, 0.92, 0.85)
-			fork.build(true)
-			bolt.add_child(fork)
-			forks.append(fork)
-		if pass_index == 0:
-			primary = bolt
-			extra_forks = forks
-		else:
-			echo = bolt
-			second_forks = forks
+		if pass_index == 0: primary = bolt
+		else: echo = bolt
 	_sync_bolts()
 
 func _sync_bolts() -> void:
@@ -94,8 +74,6 @@ func _sync_bolts() -> void:
 	echo.modulate.a = alpha
 	primary.advance_flash(maxf(0.0, age))
 	echo.advance_flash(maxf(0.0, age - 0.2))
-	for fork in extra_forks: fork.modulate.a = 0.85 * (1.0 - smoothstep(0.06, 0.15, age))
-	for fork in second_forks: fork.modulate.a = 0.65 * (1.0 - smoothstep(0.04, 0.14, age - 0.2))
 
 func _draw_ground_arcs(canvas: Node2D) -> void:
 	var age := floorf((elapsed - 0.5) * 18.0) / 18.0

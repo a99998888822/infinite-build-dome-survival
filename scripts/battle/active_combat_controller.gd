@@ -37,7 +37,8 @@ func initialize(context: BattleRoot) -> void:
 	CombatSettings.settings_changed.connect(_settings_changed)
 	loadout.loadout_changed.connect(_on_loadout_changed)
 	player.died.connect(clear_input)
-	player.blink_completed.connect(stop_movement)
+	# A teleport must not drop the movement order the player is still holding.
+	player.blink_completed.connect(_on_blink_completed)
 	_settings_changed()
 
 func _exit_tree() -> void:
@@ -239,6 +240,17 @@ func stop_movement() -> void:
 		player._clear_move_input()
 	if is_instance_valid(marker):
 		marker.clear_destination()
+
+func _on_blink_completed() -> void:
+	# The stored destination belongs to the pre-teleport view. Keep the held
+	# order instead of dropping it: the next _process frame re-aims at the live
+	# pointer, so held right-click and held movement keys both keep walking.
+	if loadout != null: loadout.active_casting.mobility_planner.reset_intent()
+	if is_instance_valid(player):
+		player.velocity = Vector2.ZERO
+	if is_instance_valid(marker):
+		marker.clear_destination()
+		_marker_pointer_position = _pointer_position
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:

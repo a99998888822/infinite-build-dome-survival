@@ -194,6 +194,23 @@ func _test_offer_weight_decay() -> void:
 	check(raised_weight >= 1 and raised_weight < 100, "shop bonus loses weight as the bonus grows")
 	var manager := DataRegistry.get_record("relics", "relic_finance_manager")
 	check(generator.get_relic_offer_weight(manager, 0, {"interest_rate": 15.0}) < generator.get_relic_offer_weight(manager, 0, {"interest_rate": 6.0}), "interest relic loses weight as the rate grows")
+	# 每秒护盾同样只压供给，不压数值：叠得越高，相关遗物越难再刷出来。
+	var crystal := DataRegistry.get_record("relics", "relic_barrier_crystal")
+	var tentacle := DataRegistry.get_record("relics", "relic_void_tentacle")
+	check(generator.get_soft_stat_gate_percent(crystal, {"shield_regen": 0.2}) == 100, "first barrier crystal keeps full candidate weight")
+	check(generator.get_soft_stat_gate_percent(tentacle, {"shield_regen": 0.5}) == 100, "one void tentacle keeps full candidate weight")
+	check(generator.get_soft_stat_gate_percent(tentacle, {"shield_regen": 1.0}) == 70, "shield regen relics lose 15 percent per 0.25/s past the knee")
+	check(generator.get_soft_stat_gate_percent(crystal, {"shield_regen": 2.0}) == 10, "stacked shield regen rests on the 10 percent supply floor")
+	var shield_weights := []
+	for value in [0.0, 0.5, 0.75, 1.0, 1.5, 2.0, 4.0]:
+		shield_weights.append(generator.get_relic_offer_weight(tentacle, 0, {"shield_regen": value}))
+	var shield_decreasing := true
+	for index in range(1, shield_weights.size()):
+		shield_decreasing = shield_decreasing and int(shield_weights[index]) <= int(shield_weights[index - 1])
+	check(shield_decreasing and int(shield_weights[0]) == 100 and int(shield_weights[-1]) == 10, "shield regen supply shrinks monotonically as the stat stacks")
+	check(generator.get_relic_offer_weight(crystal, 0, {"shield_regen": 0.4}) == 100, "low shield regen never starts the supply decay")
+	check(ShopOfferGenerator.SOFT_STAT_GATE_RULES.has("shield_regen"), "shield regen stays registered as a soft supply limit")
+	check((crystal.get("tags", []) as Array).has("stat_gate") and (tentacle.get("tags", []) as Array).has("stat_gate"), "both shield regen relics opt into the supply gate")
 	# Relics that LOWER a listed stat are excluded from the soft rule on purpose.
 	var cup := DataRegistry.get_record("relics", "relic_holy_silver_cup")
 	var ledger := DataRegistry.get_record("relics", "relic_travelers_ledger")

@@ -21,6 +21,8 @@ var _hit_targets: Dictionary = {}
 var _scan_timer: float = 0.0
 var _ground_shape := ConvexPolygonShape2D.new()
 var _shape_radius := -1.0
+## Frost keeps its full crystal detail: the field is never tiered down to the
+## branch-free `ice_d0` atlas, which read as six bare lines.
 var _visual_detail := 2
 var _visual_frame := -1
 var _query := PhysicsShapeQueryParameters2D.new()
@@ -33,8 +35,8 @@ static func spawn(parent: Node, hit_position: Vector2, weapon: WeaponInstance, d
 	parent.add_child(effect)
 	effect.global_position = hit_position
 	PIXEL.register(effect, "ice")
-	var tier := preload("res://scripts/effects/effect_visual_budget.gd").claim_visual(parent, "ice_detail", hit_position)
-	effect._visual_detail = 2 - mini(tier, 2)
+	# No admission downgrade here: dense frost still draws the full snowflake.
+	effect._visual_detail = 2
 	effect._weapon = weapon
 	effect._damage_event = damage_event
 	effect._context = EFFECT_PARAMETER_RESOLVER_SCRIPT.build_weapon_context(weapon, "ice", {

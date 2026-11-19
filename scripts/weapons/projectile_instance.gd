@@ -48,11 +48,6 @@ var _deferred_contacts: Dictionary = {}
 var _flight_query := PhysicsShapeQueryParameters2D.new()
 var _flight_broad := RectangleShape2D.new()
 var _plasma_query := PhysicsShapeQueryParameters2D.new()
-## Swept contact cadence. A pressed frame budget accumulates two or three ticks
-## worth of travel and sweeps it once as a single longer query: the covered area
-## and the hits are identical, only the query rate drops.
-var _sweep_accumulator: float = 0.0
-var _sweep_phase: int = 0
 
 
 func initialize(
@@ -165,18 +160,10 @@ func _physics_process(delta: float) -> void:
 		if not active:
 			return
 	var step := minf(speed * delta, maxf(remaining_distance, 0.0))
-	# Under a pressed budget the sweep runs every second or third tick over the
-	# accumulated travel. The query is a swept shape, so the longer step covers
-	# exactly the same ground and no contact is skipped.
-	_sweep_accumulator += step
-	var period := maxi(1, PerformanceBudget.sweep_period())
-	_sweep_phase += 1
-	if _sweep_phase >= period:
-		var swept := _sweep_accumulator
-		_sweep_phase = 0
-		_sweep_accumulator = 0.0
-		_sweep_flight(swept)
-		if not active: return
+	# Sweeping also advances the body and resolves ordered contacts. Never gate
+	# it on visual quality: at 30 Hz, skipping every other tick makes flight 15 Hz.
+	_sweep_flight(step)
+	if not active: return
 	if remaining_distance <= 0.0:
 		_destroy()
 

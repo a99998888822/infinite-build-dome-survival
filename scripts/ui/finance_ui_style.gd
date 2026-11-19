@@ -112,7 +112,7 @@ static func box(fill: String = "232a21", edge: String = "576048", margin: int = 
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color(fill)
 	style.border_color = Color(edge)
-	style.set_border_width_all(1)
+	style.set_border_width_all(UIFrameScale.hairline())
 	style.content_margin_left = margin
 	style.content_margin_right = margin
 	style.content_margin_top = margin

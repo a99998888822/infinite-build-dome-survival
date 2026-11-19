@@ -25,12 +25,15 @@ func _draw(canvas: RID, area: Rect2) -> void:
 	var light := PALETTE.WARM.METAL if warm else PALETTE.METAL
 	var dim := PALETTE.WARM.LINE_IDLE if warm else PALETTE.LINE_IDLE
 	var cut := 4 if detail == 1 else 6
+	# A hairline ring loses whole rows when the HUD canvas is scaled down on a
+	# small PC window; widen the ring there so the frame stays closed.
+	var border := UIFrameScale.boost()
 	_cut_fill(canvas, r, cut, PALETTE.SHADOW)
-	_cut_fill(canvas, r.grow(-1), cut - 1, edge)
-	_cut_fill(canvas, r.grow(-3), maxi(1, cut - 2), bg_color)
+	_cut_fill(canvas, r.grow(-border), maxi(1, cut - border), edge)
+	_cut_fill(canvas, r.grow(-3 * border), maxi(1, cut - 2 * border), bg_color)
 	# Broken bevel leaves dark bottom/right edges, like the approved iron panels.
-	_block(canvas, Rect2(r.position + Vector2(cut + 2, 2), Vector2(r.size.x - cut * 2 - 4, 1)), light)
-	_block(canvas, Rect2(r.position + Vector2(2, cut + 2), Vector2(1, r.size.y - cut * 2 - 4)), light)
+	_block(canvas, Rect2(r.position + Vector2(cut + 2, 2 * border), Vector2(r.size.x - cut * 2 - 4, border)), light)
+	_block(canvas, Rect2(r.position + Vector2(2 * border, cut + 2), Vector2(border, r.size.y - cut * 2 - 4)), light)
 	var arm := 12 if detail == 1 else 20 if detail == 2 else 34
 	for corner in [Vector2.ZERO, Vector2(1, 0), Vector2(0, 1), Vector2.ONE]:
 		_corner(canvas, r, corner, arm, edge, light, dim)

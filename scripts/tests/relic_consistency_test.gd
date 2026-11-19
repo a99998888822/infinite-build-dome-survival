@@ -479,7 +479,7 @@ func _test_lethal_shield_break() -> void:
 		p.take_damage(1, "already_empty_shield")
 		check(p.get_stat("divinity") == 1 and p.current_hp == row[2] - 1, "damage while shield is already empty does not trigger another break")
 		p._invincibility_timer = 0.0
-		p._process_regeneration(1.0)
+		p._process_regeneration(2.0)
 		p.take_damage(1, "regenerated_shield_break")
 		check(p.get_stat("divinity") == 2 and p.current_hp == row[2] - 1, "regenerated shield triggers new erosion without healing when depleted again")
 		p.free()
@@ -499,11 +499,11 @@ func _test_lethal_shield_break() -> void:
 	p.take_damage(999, "shield_break_seed")
 	check(p.alive and p.current_hp == 5 and p.remaining_revives == 0 and bank.principal == 1000 and p.get_stat("divinity") == 21, "lethal break consumes normal revive and applies break plus revive erosion")
 	p._invincibility_timer = 0.0
-	p._process_regeneration(1.0)
+	p._process_regeneration(2.0)
 	p.take_damage(999, "shield_break_coffin")
 	check(p.alive and p.current_hp == 5 and bank.principal == 500 and p.get_stat("divinity") == 42 and bank.get_principal_revive_state().remaining_uses == 0, "regenerated shield cannot bypass paid coffin or revive erosion")
 	p._invincibility_timer = 0.0
-	p._process_regeneration(1.0)
+	p._process_regeneration(2.0)
 	p.take_damage(999, "shield_break_no_revives")
 	check(not p.alive and p.current_hp == 0 and bank.principal == 500 and p.get_stat("divinity") == 43, "regenerated shield cannot save player after all revives are spent")
 	p.free()

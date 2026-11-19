@@ -402,7 +402,7 @@ func _build_item_tooltip() -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("14201dfc")
 	style.border_color = Color("8c9274")
-	style.set_border_width_all(1)
+	style.set_border_width_all(UIFrameScale.hairline())
 	style.set_content_margin_all(10)
 	_item_tooltip.add_theme_stylebox_override("panel", style)
 	_item_tooltip_label = Label.new()
@@ -671,7 +671,7 @@ func _focus_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color.TRANSPARENT
 	style.border_color = Color("#c0a5c7")
-	style.set_border_width_all(1)
+	style.set_border_width_all(UIFrameScale.hairline())
 	return style
 
 

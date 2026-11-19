@@ -8,6 +8,7 @@ const ATLAS = preload("res://scripts/effects/aligned_atlas.gd")
 const COOLDOWN = preload("res://shaders/ui/weapon_cooldown.gdshader")
 const FURNACE_SABER = preload("res://scripts/effects/candidate_weapon_art.gd")
 const APPROVED = preload("res://scripts/effects/approved_weapon_vfx.gd")
+const HAMMER_DEBRIS = preload("res://scripts/effects/hammer_rock_debris_frames.gd")
 const KINDS: Array[String] = ["lamp", "cannon", "plasma", "cooldown", "furnace", "saber", "approved_weapons"]
 
 static func prepare(parent: Node2D, kind: String) -> void:
@@ -21,6 +22,12 @@ static func prepare(parent: Node2D, kind: String) -> void:
 			sprite.region_rect = Rect2(Vector2.ZERO, Vector2(definition.size[0], definition.size[1]))
 			sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			parent.add_child(sprite)
+		var debris := Sprite2D.new()
+		debris.texture = HAMMER_DEBRIS.TEXTURE
+		debris.region_enabled = true
+		debris.region_rect = Rect2(Vector2.ZERO, HAMMER_DEBRIS.TEXTURE.get_size())
+		debris.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		parent.add_child(debris)
 		return
 	if kind == "furnace" or kind == "saber":
 		var effect: Node2D

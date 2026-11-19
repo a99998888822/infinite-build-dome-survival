@@ -21,6 +21,9 @@ const DAMAGE_NUMBER_ANIMATION_SECONDS: float = 0.62
 const MAX_DAMAGE_NUMBERS := 160
 const DAMAGE_NUMBER_POOL_META := &"_idle_damage_numbers"
 const DAMAGE_NUMBER_ANIMATOR = preload("res://scripts/effects/damage_number_animator.gd")
+const DAMAGE_NUMBER_LAYER = preload("res://scripts/effects/damage_number_layer.gd")
+## While true, DamageNumberLayer draws the pool and the labels draw nothing.
+const BATCHED_NUMBERS_FLAG := "damage_numbers_batched"
 static var active_damage_numbers := 0
 static var _damage_number_themes: Dictionary = {}
 const MAX_MOVE_SPEED_MULTIPLIER: float = 1.3
@@ -846,6 +849,14 @@ func _spawn_damage_number(
 	damage_number.modulate.a = 0.0
 	damage_number.reset_size()
 	damage_number.size = DAMAGE_NUMBER_SIZE
+	if bool(GameGlobal.get_runtime_flag(BATCHED_NUMBERS_FLAG, false)):
+		# Hand the glyphs to the shared layer and keep this label submission-free.
+		_copy_number_style(damage_number, damage_number.theme)
+		damage_number.display_text = damage_number.text
+		damage_number.text = ""
+		DAMAGE_NUMBER_LAYER.for_parent(damage_number_parent)
+	else:
+		damage_number.display_text = ""
 
 	active_damage_numbers += 1
 	damage_number.show()
@@ -889,6 +900,15 @@ static func _acquire_damage_number(parent: Node, display_text: String, style: Th
 	label.pivot_offset = DAMAGE_NUMBER_SIZE * 0.5
 	parent.add_child(label)
 	return label
+
+
+## Copies what DamageNumberLayer needs so a frame never queries 160 themes.
+static func _copy_number_style(label: CombatDamageNumber, style: Theme) -> void:
+	label.font = style.get_font("font", "Label")
+	label.font_size = style.get_font_size("font_size", "Label")
+	label.color = style.get_color("font_color", "Label")
+	label.outline_color = style.get_color("font_outline_color", "Label")
+	label.outline_size = style.get_constant("outline_size", "Label")
 
 
 static func prepare_damage_number_pool(parent: Node) -> void:
@@ -937,12 +957,12 @@ static func _get_damage_number_theme(final_damage: int, is_critical: bool) -> Th
 	style.set_font("font", "Label", DAMAGE_NUMBER_FONT)
 	style.set_font_size("font_size", "Label", DAMAGE_NUMBER_CRITICAL_FONT_SIZE if is_critical else DAMAGE_NUMBER_FONT_SIZE)
 	style.set_color("font_color", "Label", _get_damage_number_color(final_damage))
+	# Outline alone carries contrast. A Label draws its shadow as a separate
+	# pass, so the old shadow set doubled this label's draw calls: up to 160 live
+	# numbers cost 298 draws/frame in the seven-weapon census, half of it shadow.
+	# The review sheet is artifacts/reviews/dn_theme_{before,after}.png.
 	style.set_color("font_outline_color", "Label", Color(0.01, 0.01, 0.015, 0.98))
 	style.set_constant("outline_size", "Label", 4 if is_critical else 3)
-	style.set_color("font_shadow_color", "Label", Color(0.0, 0.0, 0.0, 0.92))
-	style.set_constant("shadow_offset_x", "Label", 2)
-	style.set_constant("shadow_offset_y", "Label", 3)
-	style.set_constant("shadow_outline_size", "Label", 2)
 	_damage_number_themes[key] = style
 	return style
 

@@ -120,6 +120,10 @@ func run() -> void:
 	check(first.is_empty() and second.size()==1 and second[0].amount==1,"fractional rewards accumulate without rounding to full drops")
 	evacuation.elapsed = 120.0
 	check(is_equal_approx(evacuation.reward_multiplier(),0.2),"long-night rewards stop decaying at twenty percent")
+	# The black fog owns its own test; this fixture parks a still player at the
+	# reward floor for 30 seconds, so keep the fog out of the pressure checks.
+	evacuation.config["fog_start_at_minimum_reward"] = false
+	evacuation.config["fog_start_seconds"] = 100000.0
 	for i in 100: manager._process(.3)
 	check(manager.get_living_enemy_count()<=int(manager._difficulty.enemy_limit),"long overtime obeys enemy cap")
 	check(EnemyRegistry.get_registered_enemies().any(func(e): return bool(e.get_meta("evacuation_hunter",false))),"prolonged overtime introduces announced hunters")

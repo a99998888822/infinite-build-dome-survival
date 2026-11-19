@@ -9,6 +9,10 @@ const SHADOW_SHADER = preload("res://shaders/battle/evacuation_shadow.gdshader")
 const LAMP_SHADER = preload("res://shaders/battle/evacuation_lamp.gdshader")
 const RING_PARTICLES := 144
 const RING_COMPANIONS := 18
+## Sparse golden breadcrumbs from the player to the bunker, in 1080p units.
+const GUIDE_DASH_LENGTH := 26.0
+const GUIDE_DASH_GAP := 104.0
+const GUIDE_DASH_START := 46.0
 var phase: NightEvacuation
 var building: Node2D
 var enemy_barrier: EvacuationBunker
@@ -24,6 +28,7 @@ var guide_layer: CanvasLayer
 var guide: Node2D
 var distance_label: Label
 var announcement: Label
+var fog_banner: Label
 var saved_glow_strength := .16
 var glow_material: ShaderMaterial
 var show_arrow := false
@@ -75,6 +80,17 @@ func initialize(owner_phase: NightEvacuation) -> void:
 	announcement.add_theme_constant_override("outline_size",6)
 	announcement.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	guide_layer.add_child(announcement)
+	fog_banner = Label.new()
+	fog_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fog_banner.add_theme_font_override("font",FONT)
+	fog_banner.add_theme_font_size_override("font_size",24)
+	fog_banner.add_theme_color_override("font_color",Color("d9c8ff"))
+	fog_banner.add_theme_color_override("font_outline_color",Color("120e1c"))
+	fog_banner.add_theme_constant_override("outline_size",6)
+	fog_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	fog_banner.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	fog_banner.hide()
+	guide_layer.add_child(fog_banner)
 	guide_layer.hide()
 	var glow := phase.player.get_node_or_null("VisibilityGlow") as CanvasItem
 	if glow != null and glow.material is ShaderMaterial:
@@ -196,6 +212,8 @@ func reset() -> void:
 	ring = null
 	ring_particles.clear()
 	if is_instance_valid(night_rect): night_rect.hide()
+	if is_instance_valid(night_material): night_material.set_shader_parameter("fog_enabled",false)
+	if is_instance_valid(fog_banner): fog_banner.hide()
 	hide_guidance()
 	if glow_material != null: glow_material.set_shader_parameter("strength",saved_glow_strength)
 
@@ -225,8 +243,10 @@ func refresh() -> void:
 	night_material.set_shader_parameter("hero",to_screen(phase.foot_position()+Vector2(0,-38)))
 	night_material.set_shader_parameter("bunker_light_enabled",lit and is_instance_valid(bank))
 	if glow_material != null:
-		var night_glow := saved_glow_strength if MobileProfile.is_mobile() else .36
-		glow_material.set_shader_parameter("strength",lerpf(saved_glow_strength,night_glow,night))
+		# The night overlay already brightens the hero pool, so the sprite glow keeps
+		# its authored strength instead of doubling on top of it.
+		glow_material.set_shader_parameter("strength",saved_glow_strength)
+	_sync_black_fog(size)
 	if not lit or not is_instance_valid(bank): return
 	announcement.size = Vector2(size.x,50*guide_scale)
 	announcement.position = Vector2(0,180*guide_scale)
@@ -269,6 +289,40 @@ func refresh() -> void:
 		distance_label.position.y = clampf(distance_label.position.y, 8, area.end.y + 72 * guide_scale - distance_label.size.y)
 	guide.queue_redraw()
 
+## Pushes the shrinking fog circle and its banner. Runs before the bunker-only
+## early return so the fog is live even while the shelter light is still fading in.
+func _sync_black_fog(size: Vector2) -> void:
+	if not is_instance_valid(night_material): return
+	var enabled: bool = phase.fog_active and is_instance_valid(bank)
+	night_material.set_shader_parameter("fog_enabled",enabled)
+	if enabled:
+		var center := phase.ring_center
+		var screen_center := to_screen(center)
+		var axes := phase.fog_axes()
+		night_material.set_shader_parameter("fog_center",screen_center)
+		# World radii become screen radii through the live canvas transform, so
+		# mobile stretch and camera zoom need no separate math here.
+		night_material.set_shader_parameter("fog_radius",Vector2(
+			maxf(1.0,to_screen(center+Vector2(axes.x,0.0)).x-screen_center.x),
+			maxf(1.0,to_screen(center+Vector2(0.0,axes.y)).y-screen_center.y)))
+		night_material.set_shader_parameter("fog_softness",float(phase.config.get("fog_edge_softness",0.30)))
+		night_material.set_shader_parameter("fog_time",phase.elapsed)
+	_sync_fog_banner(size,enabled)
+
+func _sync_fog_banner(size: Vector2, enabled: bool) -> void:
+	if not is_instance_valid(fog_banner): return
+	fog_banner.visible = enabled and not phase.extraction_pending
+	if not fog_banner.visible: return
+	fog_banner.size = Vector2(size.x,66.0*guide_scale)
+	fog_banner.position = Vector2(0.0,236.0*guide_scale)
+	fog_banner.add_theme_font_size_override("font_size",maxi(12,roundi(22.0*guide_scale)))
+	var tier := phase.fog_damage_per_second()
+	var text := L10n.text("ui.evacuation.black_fog")
+	if tier>1:
+		text += "\n"+L10n.text("ui.evacuation.black_fog_tier") % tier
+	fog_banner.text = text
+	fog_banner.modulate.a = .82+.18*sin(phase.elapsed*2.4)
+
 func guidance_area(view_size: Vector2) -> Rect2:
 	var margin := Vector2(86,150) * guide_scale
 	var area := Rect2(margin, view_size - margin * 2.0)
@@ -281,15 +335,40 @@ func guidance_area(view_size: Vector2) -> Rect2:
 	return area
 
 func _draw_arrow() -> void:
-	if not show_arrow: return
-	var pulse := .85+.15*sin(phase.elapsed*3.2)
-	guide.draw_set_transform(arrow_position,arrow_angle,Vector2.ONE*guide_scale)
-	var polygon := PackedVector2Array([Vector2(27,0),Vector2(0,-23),Vector2(0,-10),Vector2(-24,-10),Vector2(-24,10),Vector2(0,10),Vector2(0,23)])
-	for factor in [1.65,1.35,1.12]:
-		var glow := PackedVector2Array()
-		for point in polygon: glow.append(point*factor)
-		guide.draw_colored_polygon(glow,Color(1,.69,.12,.07*pulse))
-	guide.draw_colored_polygon(polygon,Color(1,.80,.24,pulse))
+	if show_arrow:
+		var pulse := .85+.15*sin(phase.elapsed*3.2)
+		guide.draw_set_transform(arrow_position,arrow_angle,Vector2.ONE*guide_scale)
+		var polygon := PackedVector2Array([Vector2(27,0),Vector2(0,-23),Vector2(0,-10),Vector2(-24,-10),Vector2(-24,10),Vector2(0,10),Vector2(0,23)])
+		for factor in [1.65,1.35,1.12]:
+			var glow := PackedVector2Array()
+			for point in polygon: glow.append(point*factor)
+			guide.draw_colored_polygon(glow,Color(1,.69,.12,.07*pulse))
+		guide.draw_colored_polygon(polygon,Color(1,.80,.24,pulse))
+		guide.draw_set_transform(Vector2.ZERO)
+	_draw_guide_dashes()
+
+## Sparse golden breadcrumbs from the player toward the bunker. The guide layer
+## draws above the night overlay, so they stay readable inside the black fog.
+func _draw_guide_dashes() -> void:
+	if not phase.active or not is_instance_valid(phase.player): return
+	var hero := to_screen(phase.foot_position()+Vector2(0,-38))
+	var target := arrow_position if show_arrow else to_screen(phase.ring_center)
+	var delta := target-hero
+	var length := delta.length()
+	if length<=GUIDE_DASH_START*guide_scale: return
+	var direction := delta/length
+	var pulse := .78+.22*sin(phase.elapsed*2.2)
+	var halo := Color(1.0,.74,.16,.16*pulse)
+	var core := Color(1.0,.86,.34,.92*pulse)
+	var offset := GUIDE_DASH_START*guide_scale
+	var dash := GUIDE_DASH_LENGTH*guide_scale
+	var step := (GUIDE_DASH_LENGTH+GUIDE_DASH_GAP)*guide_scale
+	while offset+dash<length:
+		guide.draw_set_transform(hero+direction*offset,direction.angle(),Vector2.ONE*guide_scale)
+		# Wide dim underlay first so the breadcrumbs read against the dark fog.
+		guide.draw_rect(Rect2(Vector2(0,-5),Vector2(GUIDE_DASH_LENGTH+8,10)),halo)
+		guide.draw_rect(Rect2(Vector2(0,-2),Vector2(GUIDE_DASH_LENGTH,4)),core)
+		offset += step
 	guide.draw_set_transform(Vector2.ZERO)
 
 func _seed_ring_particles() -> void:

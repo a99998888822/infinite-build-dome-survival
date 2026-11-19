@@ -42,7 +42,7 @@ static func weapon_slot_theme() -> Theme:
 	theme.set_color("cast_mode_backdrop", "Button", PALETTE.PANEL_FILL)
 	var feedback := inset(true)
 	feedback.set_content_margin_all(0)
-	feedback.set_border_width_all(1)
+	feedback.set_border_width_all(UIFrameScale.hairline())
 	theme.set_stylebox("reorder_hover", "Button", feedback)
 	theme.set_stylebox("cast_mode_hover", "Button", feedback)
 	return theme
@@ -68,7 +68,7 @@ static func apply_button(button: Button, padding := Vector4(10, 0, 10, 0), warm 
 	var focus := StyleBoxFlat.new()
 	focus.draw_center = false
 	focus.border_color = PALETTE.WARM_ACTIVE
-	focus.set_border_width_all(1)
+	focus.set_border_width_all(UIFrameScale.hairline())
 	focus.anti_aliasing = false
 	button.add_theme_stylebox_override("focus", focus)
 	button.add_theme_color_override("font_color", PALETTE.WARM_TEXT if warm else PALETTE.TEXT)

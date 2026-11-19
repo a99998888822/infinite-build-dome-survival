@@ -29,5 +29,14 @@
   "flank_max_radius": 560.0,
   "reward_decay_start": 15.0,
   "reward_decay_period": 24.0,
-  "minimum_reward_multiplier": 0.2
+  "minimum_reward_multiplier": 0.2,
+  "fog_start_at_minimum_reward": true,
+  "fog_start_seconds": 70.0,
+  "fog_start_padding": 1000.0,
+  "fog_min_radius": 360.0,
+  "fog_shrink_gap": 50.0,
+  "fog_min_shrink_speed": 30.0,
+  "fog_tier_seconds": 10.0,
+  "fog_ground_ratio": 0.659,
+  "fog_edge_softness": 0.30
 }

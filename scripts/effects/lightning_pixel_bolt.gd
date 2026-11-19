@@ -9,6 +9,9 @@ var base_alpha := 1.0
 var cell_size := 2
 var grid_origin := Vector2.ZERO
 var rim_enabled := true
+## Pixels added to the right edge of every merged row rectangle. The raster and
+## the world grid stay on cell_size; only the stroke widens (3px on a 2px grid).
+var stroke_extra_px := 0
 var core_cells: Dictionary = {}
 var rim_cells: Dictionary = {}
 var cached_mesh: ArrayMesh
@@ -160,7 +163,7 @@ func _build_instances(core_rectangles: Array[Rect2i]) -> void:
 	var bounds := Rect2()
 	for rectangle: Rect2i in core_rectangles:
 		var top_left := grid_origin + Vector2(rectangle.position) * cell_size
-		var size := Vector2(rectangle.size) * cell_size
+		var size := Vector2(rectangle.size) * cell_size + Vector2(stroke_extra_px, 0)
 		buffer[cursor] = size.x
 		buffer[cursor + 3] = top_left.x
 		buffer[cursor + 5] = size.y
@@ -178,7 +181,7 @@ func write_quads(rectangles: Array[Rect2i], first_quad: int, vertices: PackedVec
 	var cursor := first_quad * 6
 	for rectangle in rectangles:
 		var top_left := grid_origin + Vector2(rectangle.position) * cell_size
-		var bottom_right := top_left + Vector2(rectangle.size) * cell_size
+		var bottom_right := top_left + Vector2(rectangle.size) * cell_size + Vector2(stroke_extra_px, 0)
 		vertices[first] = Vector3(top_left.x, top_left.y, 0)
 		vertices[first + 1] = Vector3(bottom_right.x, top_left.y, 0)
 		vertices[first + 2] = Vector3(bottom_right.x, bottom_right.y, 0)

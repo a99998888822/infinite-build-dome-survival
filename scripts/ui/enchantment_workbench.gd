@@ -455,7 +455,7 @@ func _operate(action: String, weapon_id: String, item_id: String, target_index: 
 	var success := bool(result.get("success", false))
 	var message := L10n.text("ui.enchantment.unequip_done") if action == "detach" else ("附魔排列已更新。" if action == "move" else "附魔配置已更新。")
 	if action == "replace": message = "附魔已替换，原附魔已归还背包。"
-	feedback_requested.emit(message if success else FinanceUIStyle.reason(str(result.get("reason", ""))), success)
+	feedback_requested.emit(message if success else str(result.get("message", FinanceUIStyle.reason(str(result.get("reason", ""))))), success)
 
 
 func _layout_inventory() -> void:

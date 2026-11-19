@@ -83,6 +83,8 @@ P0 落地后又做了一轮归因，结论**推翻了原来的优先级**：
 
 ### 第八轮：帧时间预算（已实施）
 
+2026-11-17 飞行卡顿修正：已撤销下面实验中的扫掠降频。`ProjectileInstance` 的扫掠同时负责移动，手机 30 Hz 下每两 tick 执行会导致箭、电浆球、长枪碎片和使用该入口的弹射投射物只有 15 Hz 位移。现在所有档位每 tick 移动并结算碰撞，只对装饰特效和伤害数字降级。下列降频性能数据保留为历史实验记录，不代表修正后的性能。
+
 新增 [autoloads/performance_budget.gd](autoloads/performance_budget.gd)（autoload 名 `PerformanceBudget`）：
 
 - 每帧用真实 wall 时钟取一次帧间隔，维护 30 帧滚动窗口，每 0.2 s 求一次 p90；

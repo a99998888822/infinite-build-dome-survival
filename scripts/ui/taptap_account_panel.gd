@@ -20,6 +20,8 @@ var _cloud_retry: Button
 var _cloud_offline: Button
 var _cloud_choices: VBoxContainer
 var _choice_signature := ""
+var _scroll: ScrollContainer
+var _last_cloud_can_continue := false
 
 
 func _ready() -> void:
@@ -81,6 +83,7 @@ func _build_ui() -> void:
 	panel.add_theme_font_override("font", ACCOUNT_FONT)
 	center.add_child(panel)
 	var scroll := TouchScrollContainer.new()
+	_scroll = scroll
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	panel.add_child(scroll)
 	var column := VBoxContainer.new()
@@ -101,6 +104,17 @@ func _build_ui() -> void:
 	_status.add_theme_font_override("font", ACCOUNT_FONT)
 	_status.add_theme_font_size_override("font_size", 30)
 	column.add_child(_status)
+	# Keep cloud recovery actions above account links, including on short screens.
+	_cloud_status = Label.new()
+	_cloud_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_cloud_status.add_theme_font_override("font", ACCOUNT_FONT)
+	_cloud_status.add_theme_font_size_override("font_size", 26)
+	column.add_child(_cloud_status)
+	_cloud_offline = _button("使用本机存档继续", column, func(): cloud.continue_offline())
+	_cloud_retry = _button("同步云存档", column, func(): cloud.retry())
+	_cloud_choices = VBoxContainer.new()
+	_cloud_choices.add_theme_constant_override("separation", 12)
+	column.add_child(_cloud_choices)
 	var links := HBoxContainer.new()
 	links.alignment = BoxContainer.ALIGNMENT_CENTER
 	links.add_theme_constant_override("separation", 24)
@@ -119,16 +133,6 @@ func _build_ui() -> void:
 	_primary = _button("TapTap 登录", column, _on_primary)
 	_logout = _button("切换 TapTap 账号", column, func(): session.logout())
 	_close = _button("返回游戏", column, handle_back)
-	_cloud_status = Label.new()
-	_cloud_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_cloud_status.add_theme_font_override("font", ACCOUNT_FONT)
-	_cloud_status.add_theme_font_size_override("font_size", 26)
-	column.add_child(_cloud_status)
-	_cloud_retry = _button("同步云存档", column, func(): cloud.retry())
-	_cloud_offline = _button("使用本机存档继续", column, func(): cloud.continue_offline())
-	_cloud_choices = VBoxContainer.new()
-	_cloud_choices.add_theme_constant_override("separation", 12)
-	column.add_child(_cloud_choices)
 	_button("退出游戏", column, func(): get_tree().quit())
 	_fit_panel()
 
@@ -177,6 +181,9 @@ func _refresh() -> void:
 	_cloud_retry.visible = show_cloud and cloud.state != "conflict"
 	_cloud_retry.disabled = cloud.is_busy() or cloud.state == "unavailable"
 	_cloud_offline.visible = show_cloud and cloud.can_continue_offline() and not session.can_enter_game()
+	if _cloud_offline.visible and not _last_cloud_can_continue:
+		_scroll.set_deferred("scroll_vertical", 0)
+	_last_cloud_can_continue = _cloud_offline.visible
 	_cloud_choices.visible = show_cloud and cloud.state == "conflict"
 	var choices: Array = cloud.conflict_options() if _cloud_choices.visible else []
 	var signature := JSON.stringify(choices)

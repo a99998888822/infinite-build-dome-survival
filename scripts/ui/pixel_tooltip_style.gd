@@ -8,7 +8,7 @@ const PALETTE = preload("res://scripts/ui/hud_palette.gd")
 func _init() -> void:
 	bg_color = PALETTE.BACKDROP
 	border_color = PALETTE.METAL
-	set_border_width_all(1)
+	set_border_width_all(UIFrameScale.hairline())
 	set_corner_radius_all(0)
 	anti_aliasing = false
 	content_margin_left = 10

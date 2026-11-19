@@ -80,7 +80,6 @@ func capture(key: String, count: int, start: float, layer := "") -> void:
 			if layer=="impact":
 				source.primary.modulate.a = 1.0
 				source.primary.self_modulate.a = 0.0
-				for fork in source.primary.forks + source.extra_forks: fork.hide()
 		if DisplayServer.get_name() != "headless":
 			await RenderingServer.frame_post_draw
 			assert(root.get_texture().get_image().save_png(OUT+key+"/%03d.png"%index)==OK)
@@ -88,7 +87,6 @@ func capture(key: String, count: int, start: float, layer := "") -> void:
 		# Reset layer-only overrides before the next capture.
 		if not layer.is_empty():
 			source.primary.self_modulate.a = 1.0
-			for fork in source.primary.forks + source.extra_forks: fork.show()
 			source.primary.impact.show()
 	definitions[key]={"count":count,"fps":18,"pivot":[240,245]}
 	print("BAKED ",key," frames=",count)

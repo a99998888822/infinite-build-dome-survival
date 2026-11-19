@@ -4,7 +4,7 @@
 
 ## 资源与绘制
 
-- 武器块状动画位于 `assets/sprites/weapons/effects/block_vfx/`；手炮喷焰使用 `shaders/effects/cannon_jet_flame.gdshader`。`build_weapon_block_vfx.py` 保留对应确定性绘制源。
+- 武器块状动画位于 `assets/sprites/weapons/effects/block_vfx/`；手炮喷焰使用 `shaders/effects/cannon_jet_flame.gdshader`。`build_weapon_block_vfx.py` 保留对应确定性绘制源。裂地战锤的岩刺出现沿用正式图集，消失阶段改为切碎岩刺散落淡出，见[战锤碎裂](earth_hammer_shatter_20261118.md)。
 - 三种位移武器复用 `assets/sprites/weapons/mobility/` 中的预加载动画；世界中没有悬浮武器本体。
 - 黑洞保留球体与独立弯曲吸入细线，水流为连片水体，风刃为中宽两尖的刀锋。相关正式入口包含 `shaders/effects/enchantment_blocks.gdshader`；光辉剑保留确认外观。
 - 元素反应复用正式效果脚本、像素图集和批次绘制，修改时同时检查冻结、解冻、导电与雷火等组合路径。

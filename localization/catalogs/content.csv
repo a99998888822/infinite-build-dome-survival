@@ -131,7 +131,7 @@ content.relics.relic_annual_leave_cutback.description,获得时：本金 +100；
 content.relics.relic_annual_leave_cutback.display_name,年假削减方案,Leave Cutbacks
 content.relics.relic_bankruptcy_reorg.description,操作将使本金归零时，先获得操作前随身金币×2的本金及复活次数 +1，再按原金额执行操作；本次取出的金币不参与奖励计算；每局触发一次，最多持有1件,"Before an operation would empty your Principal, gain Principal equal to twice your carried Gold before that operation and +1 Revive, then perform the operation for its original amount. Gold from that withdrawal is excluded from the reward. Triggers once per run. Stack limit: 1."
 content.relics.relic_bankruptcy_reorg.display_name,破产重组,Bankruptcy Reorganization
-content.relics.relic_barrier_crystal.description,每秒护盾 +0.3；元素伤害 +3,Shield Regen +0.3/s; Elemental Damage +3
+content.relics.relic_barrier_crystal.description,每秒护盾 +0.2；元素伤害 +3,Shield Regen +0.2/s; Elemental Damage +3
 content.relics.relic_barrier_crystal.display_name,屏障结晶,Barrier Crystal
 content.relics.relic_berserker_copper_badge.description,近战伤害 +8；护甲 -8,Melee Damage +8; Armor -8
 content.relics.relic_berserker_copper_badge.display_name,狂战士铜质徽章,Berserker's Copper Badge
@@ -313,7 +313,7 @@ content.relics.relic_void_market_key.description,商店选择数量 +1；利率 
 content.relics.relic_void_market_key.display_name,虚市通行钥匙,Void Market Key
 content.relics.relic_void_storage_casket.description,幸运 + 36；负载 + 10；拾取范围 + 10；侵蚀度 + 25,Luck +36; Load Capacity +10; Pickup Range +10; Corruption +25
 content.relics.relic_void_storage_casket.display_name,虚空收纳匣,Void Storage Casket
-content.relics.relic_void_tentacle.description,每波初始护盾 + 20；每秒护盾 + 1；每次护盾归零时侵蚀度 + 1,"Starting Shield +20 each wave; Shield Regen/s +1. Each time your shield is depleted, Corruption +1."
+content.relics.relic_void_tentacle.description,每波初始护盾 + 20；每秒护盾 + 0.5；每次护盾归零时侵蚀度 + 1,"Starting Shield +20 each wave; Shield Regen/s +0.5. Each time your shield is depleted, Corruption +1."
 content.relics.relic_void_tentacle.display_name,虚空触手,Void Tentacle
 content.relics.relic_welfare_cutback.description,获得时：本金 +150；利率 +2 个百分点；最大生命值 -3；护甲 -5；最多持有1件,On acquisition: Principal +150. Interest Rate +2 percentage points; Max HP −3; Armor −5. Stack limit: 1 per run.
 content.relics.relic_welfare_cutback.display_name,福利削减方案,Welfare Cutbacks

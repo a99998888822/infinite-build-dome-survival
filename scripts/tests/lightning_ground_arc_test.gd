@@ -29,25 +29,23 @@ func _run() -> void:
 	# Ground accents remain owned, pause with the bolt, and use no extra RNG.
 	var decorated = fixture()
 	var first = decorated._path_pulses[0].bolt
-	var first_fork = first.forks[0]
 	var core = first.impact
-	check(first.forks.size() == 2 and first.cell_size == 2, "initial ground flash has two thin forks")
+	check(first.forks.is_empty() and first.cell_size == 2 and first.stroke_extra_px == 1, "initial ground flash is one 1.5x trunk without forks")
 	check(core.z_index == CombatRenderWorld.IMPACT_Z and not core.z_as_relative, "small impact core stays above actors")
 	decorated._process(0.06)
-	var fork_alpha: float = first_fork.modulate.a
-	check(fork_alpha > 0.0 and fork_alpha < 1.0, "forks fade before main path")
+	var core_alpha: float = core.modulate.a
+	check(core_alpha > 0.0 and core_alpha < 1.0, "impact core fades before main path")
 	GameGlobal.set_runtime_flag("battle_runtime_paused", true)
 	decorated._process(1.0)
-	check(is_equal_approx(first_fork.modulate.a, fork_alpha), "pause freezes fork accents")
+	check(is_equal_approx(core.modulate.a, core_alpha), "pause freezes the impact accent")
 	GameGlobal.set_runtime_flag("battle_runtime_paused", false)
 	decorated._process(0.06)
-	check(is_zero_approx(first_fork.modulate.a) and is_zero_approx(core.modulate.a), "accents end before initial main flash")
+	check(is_zero_approx(core.modulate.a), "impact accent ends before initial main flash")
 	decorated._process(0.09)
 	var echo = decorated._path_pulses[0].bolt
-	check(echo.forks.size() == 1 and echo.cell_size == 1 and echo.impact == null, "echo is thinner with one fork and no impact core")
-	var echo_fork = echo.forks[0]
+	check(echo.forks.is_empty() and echo.cell_size == 1 and echo.stroke_extra_px == 1 and echo.impact == null, "echo is thinner, un-forked and has no impact core")
 	decorated.free()
-	check(not is_instance_valid(first_fork) and not is_instance_valid(core) and not is_instance_valid(echo_fork), "controller cleanup owns every accent")
+	check(not is_instance_valid(first) and not is_instance_valid(core), "controller cleanup owns every accent")
 	var random_results: Array[int] = []
 	for ground in [false, true]:
 		var rng_fixture := LIGHTNING.new()

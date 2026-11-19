@@ -7,7 +7,7 @@ error.bank.deposit_closed,交易限制：本次不可存款，下波恢复。,Ba
 error.bank.deposit_exceeds_gold,存入金额超过金币余额。,Deposit exceeds your gold balance.
 error.bank.enchantment_configuration,无法配置：请检查武器空槽和附魔归属。,Cannot equip: check weapon slots and enchantment ownership.
 error.bank.enchantment_equipped,已装备的附魔需要先卸下。,Unequip this enchantment before selling.
-error.bank.enchantment_incompatible,此武器不支持该附魔；铸铁榴弹炮暂不支持穿透。,This weapon cannot use that enchantment. The Cast-Iron Grenade Launcher does not currently support Pierce.
+error.bank.enchantment_incompatible,此武器不支持该附魔。,This weapon cannot use that enchantment.
 error.bank.insufficient_gold,金币不足,Not enough gold
 error.bank.insufficient_load,武器负载不足,Insufficient load capacity
 error.bank.insufficient_principal,本金不足,Not enough principal

@@ -15,13 +15,16 @@ static func draw(canvas: CanvasItem, key: String, frame: int, pose:=Transform2D.
 	canvas.draw_texture_rect_region(FRAMES.TEXTURES[key],Rect2((origin+Vector2(clip,0))*scale,(extent-Vector2(clip,0))*scale),Rect2(src+Vector2(clip,0),extent-Vector2(clip,0)),tint)
 	canvas.draw_set_transform(Vector2.ZERO)
 
-static func rock(canvas: CanvasItem, point: Vector2, direction: Vector2, elapsed: float, length: float, child: bool, size: float, clearance: float) -> void:
-	if elapsed<0 or elapsed>=1.25: return
+static func rock_key(point: Vector2, direction: Vector2, length: float, child: bool) -> String:
 	var variant:=posmod(floori(point.dot(direction)/maxf(length,1)),5)
-	var key: String=("branch" if child else "rock")+str(variant)
+	return ("branch" if child else "rock")+str(variant)
+
+static func rock(canvas: CanvasItem, point: Vector2, direction: Vector2, elapsed: float, length: float, child: bool, size: float, clearance: float, alpha: float = 1.0) -> void:
+	if elapsed<0 or elapsed>=1.25 or alpha<=0.0: return
+	var key := rock_key(point,direction,length,child)
 	var scale:=Vector2(length/107.0,1.0)*size
 	var cut: float=(clearance-point.dot(direction))/maxf(scale.x,0.001)
-	draw(canvas,key,mini(22,floori(elapsed*18)),Transform2D(direction.angle(),point),scale,Color.WHITE,cut)
+	draw(canvas,key,mini(22,floori(elapsed*18)),Transform2D(direction.angle(),point),scale,Color(1.0,1.0,1.0,alpha),cut)
 
 static func spear(canvas: CanvasItem, direction: Vector2, tip: float, half_width: float, elapsed: float, duration: float, tint:=Color.WHITE) -> void:
 	if elapsed<0 or elapsed>=duration+0.08: return

@@ -297,7 +297,7 @@ func _style_confirm_button() -> void:
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color("#3d3217")
 	normal.border_color = GOLD
-	normal.set_border_width_all(1)
+	normal.set_border_width_all(UIFrameScale.hairline())
 	normal.set_corner_radius_all(2)
 	normal.content_margin_top = 7
 	normal.content_margin_bottom = 7

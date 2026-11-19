@@ -34,7 +34,7 @@ func _ready() -> void:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("111d1bb3")
 	style.border_color = Color("99845799")
-	style.set_border_width_all(1)
+	style.set_border_width_all(UIFrameScale.hairline())
 	style.content_margin_left = 10
 	style.content_margin_right = 10
 	style.content_margin_top = 8

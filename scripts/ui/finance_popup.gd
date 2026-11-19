@@ -391,7 +391,7 @@ func _build() -> void:
 	var input_focus := StyleBoxFlat.new()
 	input_focus.draw_center = false
 	input_focus.border_color = FinanceFrameSkin.PALETTE.WARM_ACTIVE
-	input_focus.set_border_width_all(1)
+	input_focus.set_border_width_all(UIFrameScale.hairline())
 	input_focus.anti_aliasing = false
 	amount_input.add_theme_stylebox_override("focus", input_focus)
 	amount_input.add_theme_color_override("caret_color", FinanceUIStyle.GOLD)

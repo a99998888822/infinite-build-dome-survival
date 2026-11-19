@@ -2,13 +2,34 @@ extends Node
 
 const SESSION := preload("res://autoloads/taptap_session.gd")
 const PANEL := preload("res://scripts/ui/taptap_account_panel.gd")
+const CLOUD := preload("res://autoloads/cloud_save.gd")
 var checks := 0
 var failures := 0
 var capture_dir := ""
 var resolution := Vector2i(1920, 1080)
 
 
+class LocalProgress extends Node:
+	signal state_changed
+	var restore_count := 0
+	var activation_keys: Array = []
+	var activation_success := true
+	func activate_cloud_account(key: String, _import_legacy: bool) -> bool:
+		activation_keys.append(key)
+		return activation_success
+	func cloud_progress() -> Dictionary:
+		return {"currencies": {"camp_currency": 123}, "upgrade_levels": {"test": 2}}
+	func restore_cloud_progress(_progress: Dictionary) -> bool:
+		restore_count += 1
+		return true
+
+
 class FakeBridge extends RefCounted:
+	signal cloudCompleted(id: int, operation: String, payload: String)
+	signal cloudFailed(id: int, code: int)
+	signal cloudStatus(code: int)
+	var cloud_list_count := 0
+	func cloudList(_owner: String, _request: int) -> void: cloud_list_count += 1
 	signal initializationCompleted(success: bool, code: int, message: String)
 	signal accountRestored(profile: String)
 	signal loginCompleted(profile: String)
@@ -217,11 +238,129 @@ func _run() -> void:
 		restored.login()
 		restored_bridge.loginCompleted.emit('{"open_id":"another-player"}')
 		restored_bridge.complianceResult.emit(restored_bridge.compliance_request, 500)
+	await _test_cloud_backup_failure(config)
+	await _test_background_cloud(config)
 	await _test_gameplay_gate(config)
 	await frames(2)
 	for node in [session, restored, missing, incomplete, consent_session, privacy_only]: node.free()
 	print("TAPTAP_SESSION_TEST checks=%d failures=%d" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+
+func _test_cloud_backup_failure(config: Dictionary) -> void:
+	var bridge := FakeBridge.new()
+	var session := SESSION.new()
+	session.configure(bridge, config, true, true)
+	bridge.initializationCompleted.emit(true, 0, "")
+	bridge.accountRestored.emit('{"open_id":"backup-failure-test"}')
+	bridge.complianceResult.emit(bridge.compliance_request, 500)
+	var cloud := CLOUD.new()
+	var progression := LocalProgress.new()
+	cloud.enabled = true
+	cloud._session = session
+	cloud._progression = progression
+	cloud._active_profile = true
+	cloud._owner = "backup-failure-test"
+	cloud._key = cloud._owner.sha256_text()
+	session.set_cloud_ready(false)
+	# A regular file used as a parent reliably simulates an unwritable backup
+	# directory on Windows and Android, without touching the player's saves.
+	var blocker_path := "user://cloud_backup_failure_%d" % Time.get_ticks_usec()
+	var blocker := FileAccess.open(blocker_path, FileAccess.WRITE)
+	check(blocker != null, "isolated backup failure fixture created")
+	if blocker == null:
+		cloud.free()
+		progression.free()
+		session.free()
+		return
+	blocker.store_string("test")
+	blocker.close()
+	cloud.storage_root = blocker_path.path_join("cloud")
+	var panel := PANEL.new()
+	panel.session = session
+	panel.cloud = cloud
+	add_child(panel)
+	await frames()
+	panel._scroll.scroll_vertical = 500
+	check(not cloud._restore({}), "backup failure cancels cloud restoration")
+	await frames()
+	check(progression.restore_count == 0, "failed backup never overwrites local progress")
+	check(cloud.state == "error" and session.can_enter_game(), "backup failure automatically allows local gameplay")
+	check(not panel.is_open(), "backup failure dismisses gate without requiring a button")
+	check(progression.cloud_progress().currencies.camp_currency == 123, "backup failure preserves local balance")
+	session._compliance_passed = false
+	cloud.state = "error"
+	check(not cloud.can_continue_offline(), "offline recovery cannot bypass compliance")
+	cloud.continue_offline()
+	check(not session.can_enter_game(), "restricted player remains blocked after offline attempt")
+	panel.queue_free()
+	await frames(2)
+	check(DirAccess.remove_absolute(blocker_path) == OK, "isolated backup fixture removed")
+	cloud.free()
+	progression.free()
+	session.free()
+
+
+func _test_background_cloud(config: Dictionary) -> void:
+	for scenario in ["pending", "missing_plugin", "bad_identity", "bad_metadata", "bad_claim", "bad_local"]:
+		var bridge := FakeBridge.new()
+		var session := SESSION.new()
+		session.configure(bridge, config, true, true)
+		var cloud := CLOUD.new()
+		var progression := LocalProgress.new()
+		progression.activation_success = scenario != "bad_local"
+		var fixture := "user://cloud_background_%s_%d" % [scenario, Time.get_ticks_usec()]
+		cloud.storage_root = fixture
+		var owner := "background-player"
+		if scenario in ["bad_identity", "bad_metadata", "bad_claim"]:
+			var filename := "installation.json" if scenario == "bad_identity" else owner.sha256_text() + ".sync.json"
+			if scenario == "bad_claim": filename = "legacy_owner.json"
+			check(cloud._write_json(fixture.path_join(filename), {"invalid": true}), "create corrupt cloud metadata fixture")
+		cloud.configure(null if scenario == "missing_plugin" else bridge, session, progression)
+		check(not session.can_enter_game(), "cloud fallback still requires authentication: " + scenario)
+		bridge.initializationCompleted.emit(true, 0, "")
+		bridge.accountRestored.emit(JSON.stringify({"open_id": owner}))
+		check(not session.can_enter_game(), "cloud fallback still requires compliance: " + scenario)
+		bridge.complianceResult.emit(bridge.compliance_request, 500)
+		check(session.can_enter_game() == (scenario != "bad_local"), "local activation determines access: " + scenario)
+		check(progression.activation_keys == [owner.sha256_text()], "correct account activated: " + scenario)
+		if scenario == "pending":
+			check(cloud.is_busy() and bridge.cloud_list_count == 1, "game opens while cloud request is still pending")
+			bridge.cloudFailed.emit(cloud._request, -1)
+			check(session.can_enter_game() and cloud.state == "error", "network failure preserves gameplay")
+			cloud.retry()
+			cloud._deadline = 0.0
+			cloud._process(0.0)
+			check(session.can_enter_game() and cloud.state == "error", "timeout preserves gameplay")
+			cloud._on_status(300001)
+			check(session.can_enter_game() and bridge.logout_count == 0, "cloud authorization failure cannot log player out")
+			cloud._snapshots = [{"revision": "a".repeat(64), "history": [], "digest": "b".repeat(64), "progress": {"currencies": {"camp_currency": 456}, "upgrade_levels": {}}}]
+			cloud._reconcile()
+			check(session.can_enter_game() and cloud.state == "conflict", "cloud conflict does not block gameplay")
+			check(progression.restore_count == 0, "background cloud response never restores over active local profile")
+			cloud._on_progress_changed()
+			check(cloud.state == "conflict" and cloud._next_sync == 0.0, "unresolved conflict cannot schedule uploads")
+			session.logout()
+			check(not session.can_enter_game() and not cloud._active_profile, "logout clears local profile readiness")
+			bridge.logoutCompleted.emit()
+			session.login()
+			bridge.loginCompleted.emit('{"open_id":"second-background-player"}')
+			bridge.complianceResult.emit(bridge.compliance_request, 500)
+			check(session.can_enter_game() and progression.activation_keys.back() == "second-background-player".sha256_text(), "account switch activates its own local profile before entry")
+		elif scenario != "bad_local":
+			check(bridge.cloud_list_count == 0, "unavailable/corrupt cloud metadata never starts upload flow")
+			cloud.retry()
+			check(progression.activation_keys.size() == 1 and session.can_enter_game(), "cloud retry never reactivates local profile or blocks gameplay: " + scenario)
+			cloud._on_progress_changed()
+			check(bridge.cloud_list_count == 0 and cloud.state in ["error", "unavailable"], "local changes cannot bypass corrupt cloud metadata: " + scenario)
+		for filename in DirAccess.get_files_at(fixture):
+			check(DirAccess.remove_absolute(fixture.path_join(filename)) == OK, "remove isolated cloud fixture file")
+		if DirAccess.dir_exists_absolute(fixture):
+			check(DirAccess.remove_absolute(fixture) == OK, "remove isolated cloud fixture directory")
+		cloud.free()
+		progression.free()
+		session.free()
+	await frames(2)
 
 
 func _test_gameplay_gate(config: Dictionary) -> void:

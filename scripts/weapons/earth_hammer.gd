@@ -5,12 +5,11 @@ signal node_created(index: int, point: Vector2)
 const HAMMER := preload("res://assets/sprites/weapons/earth_hammer/earth_hammer.png")
 const BLOCK_VFX = preload("res://scripts/effects/weapon_block_vfx.gd")
 const APPROVED_VFX = preload("res://scripts/effects/approved_weapon_vfx.gd")
-const CRACKS := preload("res://assets/sprites/weapons/effects/block_vfx/hammer_crack.png")
+const SHATTER = preload("res://scripts/effects/hammer_rock_shatter.gd")
 const HAMMER_VISUAL_SCALE := 2.2
 # Convex outline of the opaque contact pose in the 64px atlas (frame 8).
 const CONTACT_OUTLINE := [Vector2(27,44), Vector2(29,40), Vector2(54,39), Vector2(55,39), Vector2(61,43), Vector2(61,45), Vector2(59,50), Vector2(56,57), Vector2(54,61), Vector2(49,63), Vector2(48,63), Vector2(42,60), Vector2(27,45)]
 const IMPACT_R02 = preload("res://scripts/effects/combat_impact_r02.gd")
-var crack_texture: Texture2D = CRACKS
 var crack_layer: Node2D
 var crack_clearance := 42.0
 var next_node := 0
@@ -40,7 +39,6 @@ var contact_cells: Array[Dictionary] = []
 
 func initialize(source: WeaponInstance, direction: Vector2) -> void:
 	bind_weapon(source, "earth_hammers")
-	crack_texture = CRACKS
 	crack_clearance = maxf(42.0, AttackFootprint.player_clearance(source) + 8.0)
 	crack_layer = Node2D.new()
 	CombatRenderWorld.set_effect_layer(crack_layer, -1)
@@ -126,7 +124,7 @@ func _physics_process(delta: float) -> void:
 			if age <= float(cell.until):
 				_native_damage(cell.origin, cell.direction, cell.length, cell.power, cell.hits)
 		contact_cells = contact_cells.filter(func(cell): return age <= float(cell.until))
-	if age > hit_at + (node_count - 1) * interval + 1.25:
+	if age > hit_at + (node_count - 1) * interval + SHATTER.LIFETIME:
 		cancel()
 	queue_redraw()
 	crack_layer.queue_redraw()
@@ -146,7 +144,7 @@ func _emit_node(index: int, ray: Dictionary) -> void:
 		_queue_contact_cell(start, direction, maxf(0, end_distance - start_offset), 1.0, ray.hits, when)
 		ray.blocked = true
 		return
-	nodes.append({"point": point - global_position, "at": when, "child": false, "direction": direction, "length": spacing})
+	nodes.append({"point": point - global_position, "at": when, "child": false, "direction": direction, "length": spacing, "debris": SHATTER.build(point - global_position, direction, spacing, false, weapon.get_projectile_visual_scale(), SHATTER.piece_count(rays.size(), false))})
 	if index == 0:
 		IMPACT_R02.spawn(get_parent(), point, &"ground", direction, minf(2.5, 1.8 * weapon.get_projectile_visual_scale()))
 	# Resolve the node once; real enemies below do not fire this dispatcher again.
@@ -163,7 +161,7 @@ func _emit_node(index: int, ray: Dictionary) -> void:
 			if not clear_path(self, point, endpoint):
 				_queue_contact_cell(point, branch_direction, contact_length, float(profile.damage_multiplier), ray.hits, when)
 				continue
-			nodes.append({"point": point - global_position, "at": when, "child": true, "direction": branch_direction, "length": branch_length})
+			nodes.append({"point": point - global_position, "at": when, "child": true, "direction": branch_direction, "length": branch_length, "debris": SHATTER.build(point - global_position, branch_direction, branch_length, true, weapon.get_projectile_visual_scale(), SHATTER.piece_count(rays.size(), true))})
 			var branch_event := _ray_proc_event(ray).continue_after_split(profile)
 			branch_event.damage = maxi(1, roundi(branch_event.damage * float(profile.damage_multiplier)))
 			branch_event.elemental_damage_scale *= float(profile.damage_multiplier)
@@ -265,7 +263,12 @@ func _draw_ground_cracks() -> void:
 	if cancelled:
 		return
 	for node in nodes:
-		APPROVED_VFX.rock(crack_layer,node.point,node.direction,age-float(node.at),float(node.length),bool(node.child),weapon.get_projectile_visual_scale(),crack_clearance)
+		var elapsed := age - float(node.at)
+		# The approved rock keeps erupting exactly as before; the moment it would
+		# start sinking it crumbles into falling debris instead.
+		if elapsed < SHATTER.ROCK_TIME:
+			APPROVED_VFX.rock(crack_layer,node.point,node.direction,elapsed,float(node.length),bool(node.child),weapon.get_projectile_visual_scale(),crack_clearance)
+		SHATTER.draw(crack_layer,node.point,node.direction,node.debris,elapsed,crack_clearance)
 	crack_layer.draw_set_transform(Vector2.ZERO)
 
 func _ray_proc_event(ray: Dictionary) -> DamageEvent:

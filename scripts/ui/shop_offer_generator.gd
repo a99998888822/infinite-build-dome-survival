@@ -6,6 +6,13 @@ const OFFER_RELIC: String = "relic"
 const OFFER_WEAPON_UPGRADE: String = "weapon_upgrade"
 
 const RARITIES: Array[String] = ["common", "uncommon", "rare", "epic", "mythic", "legendary"]
+## 稀有度难度的统一倍数：幸运需求整体 ×1.5（解锁点与爬坡长度同步拉长）。
+## 权重曲线按 `luck / LUCK_DIFFICULTY_SCALE` 取样，因此同一幸运值下高稀有度权重
+## 更低，满档点从 530 推到 795；`get_rarity_luck_requirement()` 用同一倍数换算。
+const LUCK_DIFFICULTY_SCALE: float = 1.5
+## 满档（封顶）权重再乘 0.75：曲线走完后高稀有度只剩原来的四分之三，
+## 差额全部回到普通。基值（0 幸运的 罕见 17 / 稀有 5）保持不变。
+const LUCK_RARITY_CEILING_SCALE: float = 0.75
 const RARITY_LUCK_REQUIREMENTS: Dictionary = {
 	"common": 0,
 	"uncommon": 0,
@@ -37,6 +44,9 @@ const SOFT_STAT_GATE_RULES: Dictionary = {
 	# 15 x 1.5 = 22.5, rounded down so the last visible step stays at 12%.
 	"load_capacity": {"reference": 100.0, "step": 20.0, "decay_percent": 22},
 	"interest_rate": {"reference": 5.0, "step": 1.0, "decay_percent": 5},
+	# 每秒护盾没有数值上限，改用供给软上限：0.5/s（一根虚空触手）之前全额刷新，
+	# 之后每多 0.25/s 候选权重 -15%，2.0/s 触底 10%，避免无限叠加同一件遗物。
+	"shield_regen": {"reference": 0.5, "step": 0.25, "decay_percent": 15},
 }
 const FLOOR_STAT_GATE_RULES: Dictionary = {
 	"move_speed": 80.0,
@@ -174,7 +184,8 @@ func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
 
 
 func get_rarity_luck_requirement(rarity: String) -> int:
-	return maxi(0, int(RARITY_LUCK_REQUIREMENTS.get(rarity, 0)))
+	var base_requirement := maxi(0, int(RARITY_LUCK_REQUIREMENTS.get(rarity, 0)))
+	return int(ceil(float(base_requirement) * LUCK_DIFFICULTY_SCALE))
 
 
 func get_relic_offer_weight(relic_data: Dictionary, owned_count: int, stats: Dictionary = {}) -> int:
@@ -273,12 +284,19 @@ func _get_stat_gate_values(context: Dictionary) -> Dictionary:
 
 
 func get_shop_rarity_weights(luck: int) -> Dictionary:
-	var safe_luck := float(maxi(0, luck))
-	var uncommon := 17.0 - 2.0 * _threshold_ramp(safe_luck, 0.0, 240.0, 1.0)
-	var rare := 5.0 + 25.0 * _threshold_ramp(safe_luck, 0.0, 240.0, 0.8)
-	var epic := 25.0 * _threshold_ramp(safe_luck, 40.0, 260.0, 1.15)
-	var mythic := 15.0 * _threshold_ramp(safe_luck, 150.0, 220.0, 1.4)
-	var legendary := 5.0 * _threshold_ramp(safe_luck, 350.0, 180.0, 2.1)
+	# 幸运需求 ×1.5：曲线取样点后移，同样的幸运值给出更低的高稀有度权重。
+	var safe_luck := float(maxi(0, luck)) / LUCK_DIFFICULTY_SCALE
+	# 封顶值 ×0.75：0 幸运的基值不变，只有曲线走完后的满档权重下调。
+	var uncommon_top := 15.0 * LUCK_RARITY_CEILING_SCALE
+	var rare_top := 30.0 * LUCK_RARITY_CEILING_SCALE
+	var epic_top := 25.0 * LUCK_RARITY_CEILING_SCALE
+	var mythic_top := 15.0 * LUCK_RARITY_CEILING_SCALE
+	var legendary_top := 5.0 * LUCK_RARITY_CEILING_SCALE
+	var uncommon := 17.0 + (uncommon_top - 17.0) * _threshold_ramp(safe_luck, 0.0, 240.0, 1.0)
+	var rare := 5.0 + (rare_top - 5.0) * _threshold_ramp(safe_luck, 0.0, 240.0, 0.8)
+	var epic := epic_top * _threshold_ramp(safe_luck, 40.0, 260.0, 1.15)
+	var mythic := mythic_top * _threshold_ramp(safe_luck, 150.0, 220.0, 1.4)
+	var legendary := legendary_top * _threshold_ramp(safe_luck, 350.0, 180.0, 2.1)
 	var uncommon_weight := roundi(uncommon * 100.0)
 	var rare_weight := roundi(rare * 100.0)
 	var epic_weight := roundi(epic * 100.0)

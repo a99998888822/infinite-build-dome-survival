@@ -26,7 +26,7 @@ func _ready() -> void:
 	var hover := StyleBoxFlat.new()
 	hover.bg_color = Color("293c32")
 	hover.border_color = Color("91b8a3")
-	hover.set_border_width_all(1)
+	hover.set_border_width_all(UIFrameScale.hairline())
 	hover.set_corner_radius_all(3)
 	hover.set_content_margin_all(0)
 	for state in ["hover", "pressed", "hover_pressed"]:

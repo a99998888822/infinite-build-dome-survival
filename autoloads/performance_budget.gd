@@ -1,8 +1,6 @@
 extends Node
-## Global frame-time budget. Owns one number: how much decoration and how often
-## swept queries may run. Gameplay never branches on it — damage, hits and status
-## stay identical at every tier, only decoration, visual admission and query
-## cadence change.
+## Global frame-time budget for decorative effects and damage-number admission.
+## Movement and contact resolution run every physics tick at every quality tier.
 ##
 ## Tiers: 2 = full, 1 = reduced, 0 = minimal. The tier is derived from a rolling
 ## p90 of real frame deltas so a device that cannot hold the target degrades
@@ -51,14 +49,6 @@ func tier() -> int:
 
 func is_reduced() -> bool:
 	return _tier <= TIER_REDUCED
-
-
-## Swept contact queries may skip this many physics ticks while still covering
-## the whole travelled distance in one longer sweep, so no hit is lost. Two is the
-## largest skip that kept the measured hit counters flat; three drifted them by
-## about five percent, so the extra decimation is not offered.
-func sweep_period() -> int:
-	return 1 if _tier >= TIER_FULL else 2
 
 
 ## Consecutive decorative effects are admitted at a tighter tier as the budget

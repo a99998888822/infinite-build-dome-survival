@@ -77,8 +77,10 @@ static func _line_for(reaction: String) -> TextLine:
 func _draw() -> void:
 	if _line == null:
 		return
-	_line.draw_outline(get_canvas_item(), Vector2(1, 1), 1, Color(0.03, 0.05, 0.07, 0.7))
-	_line.draw(get_canvas_item(), Vector2(1, 1), Color(0.03, 0.05, 0.07, 0.7))
+	# The 2 px outline below carries contrast on its own. The old 1 px offset
+	# pair added a second shadow copy of every glyph, which doubled this text's
+	# draw calls (48 live reactions cost 124 draws/frame in the stress census).
+	# Review sheet: artifacts/reviews/reaction_text_{before,after}.png.
 	_line.draw_outline(get_canvas_item(), Vector2.ZERO, 2, Color("15212b"))
 	_line.draw(get_canvas_item(), Vector2.ZERO, COLORS[kind])
 

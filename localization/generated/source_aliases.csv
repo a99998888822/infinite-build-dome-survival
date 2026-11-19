@@ -625,6 +625,7 @@ No partial payment is taken. Unpaid debt compounds at the contract rate."
 当前没有需要偿还的贷款。,当前没有需要偿还的贷款。,There is no outstanding loan.
 当前生命：%d → %d,当前生命：%d → %d,Current HP: %d → %d
 当前设备使用系统屏幕尺寸。音量修改会自动保存。,当前设备使用系统屏幕尺寸。音量修改会自动保存。,This device uses the system screen size. Volume changes save automatically.
+当前黑雾侵蚀：每秒 %d 点生命,当前黑雾侵蚀：每秒 %d 点生命,Black fog erosion: %d HP per second
 影响怪物的数量和强度,影响怪物的数量和强度,Affects the number and strength of enemies.
 影响武器的攻击距离与索敌距离。,影响武器的攻击距离与索敌距离。,Affects weapon reach and targeting range.
 影响稀有遗物与升级选项；附魔掉率随幸运递减增长，最多相对提高60%。每波每掉1个附魔，普通怪后续掉率乘45%；前5波最多3个，之后4个。连续两次完成且击杀至少8个敌人的战斗未掉附魔，第二次结算补1个。,影响稀有遗物与升级选项；附魔掉率随幸运递减增长，最多相对提高60%。每波每掉1个附魔，普通怪后续掉率乘45%；前5波最多3个，之后4个。连续两次完成且击杀至少8个敌人的战斗未掉附魔，第二次结算补1个。,"Affects rare relics and upgrade offers. Enchantment drop bonuses diminish with Luck, up to a relative +60%. Each enchantment drop multiplies further normal-enemy chances that wave by 45%; the cap is 3 in waves 1–5, then 4. After two completed battles with at least 8 kills each and no enchantment drops, the second settlement grants one."
@@ -830,6 +831,7 @@ Attacks default to auto; mobility skills default to manual. Each skill's setting
 木质弓箭,木质弓箭,Wooden Bow
 未持有,未持有,Not owned
 未知,未知,Unknown
+未知黑雾来临，请尽快前往地堡，接触黑雾将承受巨量伤害,未知黑雾来临，请尽快前往地堡，接触黑雾将承受巨量伤害,The unknown black fog closes in. Reach the bunker: touching it deals massive damage.
 未结算,未结算,Not settled
 未解锁,未解锁,Not unlocked
 本局商店价格-15%，每次购买商品理智-2。,本局商店价格-15%，每次购买商品理智-2。,Shop prices -15% this run; each item purchase costs 2 sanity.
@@ -881,7 +883,8 @@ Bank actions refresh next wave."
 正常开战,正常开战,Fight Normally
 正式版可用,正式版可用,Full release only
 正攻速冷却倍率 = 1 / (1 + log2(1 + attack_speed / 100) / 3)。100 点保留 75% 冷却，300 点保留 60%。负攻速沿用 1 / (1 + attack_speed / 300)。不加快武器动作与喷射频率。,正攻速冷却倍率 = 1 / (1 + log2(1 + attack_speed / 100) / 3)。100 点保留 75% 冷却，300 点保留 60%。负攻速沿用 1 / (1 + attack_speed / 300)。不加快武器动作与喷射频率。,"Positive attack speed: cooldown multiplier = 1 / (1 + log2(1 + attack_speed / 100) / 3). At 100, cooldown is 75%; at 300, 60%. Negative attack speed uses 1 / (1 + attack_speed / 300). Does not speed up attack animations or spray ticks."
-此武器不支持该附魔；铸铁榴弹炮暂不支持穿透。,此武器不支持该附魔；铸铁榴弹炮暂不支持穿透。,This weapon cannot use that enchantment. The Cast-Iron Grenade Launcher does not currently support Pierce.
+此武器不支持该附魔。,此武器不支持该附魔。,This weapon cannot use that enchantment.
+此武器不支持该附魔；铸铁榴弹炮暂不支持穿透。,此武器不支持该附魔。,This weapon cannot use that enchantment.
 此武器暂不支持%s附魔,此武器暂不支持%s附魔,This weapon does not support %s enchantments yet
 武器,武器,Weapon
 武器下方图标切换自动／手动 · ESC 返回,武器下方图标切换自动／手动 · ESC 返回,Toggle Auto/Manual below each weapon · ESC to return
@@ -923,7 +926,8 @@ Pellets [color=#7FD88F]+1[/color]"
 每次成功收到利息后，通用伤害 + 2%，理智值 - 1；每局最多持有 1 件,每次成功收到利息后，通用伤害 + 2%，理智值 - 1；每局最多持有 1 件,Each positive interest payment received grants All Damage +2% and Sanity −1. Stack limit: 1 per run.
 每次结算利息时，每张支票独立有10%的概率让这次结算翻倍（命中几次多翻几倍），最多持有8张,每次结算利息时，每张支票独立有10%的概率让这次结算翻倍（命中几次多翻几倍），最多持有8张,"When interest settles, every ticket independently has a 10% chance to double that payout; each hit stacks another multiplier. Up to 8 copies."
 每波免费刷新：%d → %d,每波免费刷新：%d → %d,Free shop rerolls per wave: %d → %d
-每波初始护盾 + 20；每秒护盾 + 1；每次护盾归零时侵蚀度 + 1,每波初始护盾 + 20；每秒护盾 + 1；每次护盾归零时侵蚀度 + 1,"Starting Shield +20 each wave; Shield Regen/s +1. Each time your shield is depleted, Corruption +1."
+每波初始护盾 + 20；每秒护盾 + 0.5；每次护盾归零时侵蚀度 + 1,每波初始护盾 + 20；每秒护盾 + 0.5；每次护盾归零时侵蚀度 + 1,"Starting Shield +20 each wave; Shield Regen/s +0.5. Each time your shield is depleted, Corruption +1."
+每波初始护盾 + 20；每秒护盾 + 1；每次护盾归零时侵蚀度 + 1,每波初始护盾 + 20；每秒护盾 + 0.5；每次护盾归零时侵蚀度 + 1,"Starting Shield +20 each wave; Shield Regen/s +0.5. Each time your shield is depleted, Corruption +1."
 每波初始护盾 +4,每波初始护盾 +4,Starting Shield each wave +4
 每波初始护盾 +6；元素伤害 +2,每波初始护盾 +6；元素伤害 +2,Starting Shield each wave +6; Elemental Damage +2
 每波利息 %d%%,每波利息 %d%%,Interest: %d%% per wave
@@ -949,7 +953,8 @@ Pellets [color=#7FD88F]+1[/color]"
 每秒恢复护盾，优先补满已有上限；溢出部分使当前护盾与上限一起增长。,每秒恢复护盾，优先补满已有上限；溢出部分使当前护盾与上限一起增长。,"Restores shield each second, filling existing capacity first. Excess restoration increases both current shield and capacity."
 每秒恢复的生命值；负值会抵扣正向回血，战斗结算时以 0 为下限（不会掉血），面板仍显示真实数值。,每秒恢复的生命值；负值会抵扣正向回血，战斗结算时以 0 为下限（不会掉血），面板仍显示真实数值。,"Health restored each second. Negative values offset positive regeneration; the combat result is floored at 0, so this cannot drain HP. The panel shows the actual stat."
 每秒护盾,每秒护盾,Shield Regen/s
-每秒护盾 +0.3；元素伤害 +3,每秒护盾 +0.3；元素伤害 +3,Shield Regen +0.3/s; Elemental Damage +3
+每秒护盾 +0.2；元素伤害 +3,每秒护盾 +0.2；元素伤害 +3,Shield Regen +0.2/s; Elemental Damage +3
+每秒护盾 +0.3；元素伤害 +3,每秒护盾 +0.2；元素伤害 +3,Shield Regen +0.2/s; Elemental Damage +3
 每级 %s%s,每级 %s%s,Per level: %s%s
 每级生命+1,每级生命+1,Max HP +1 per level
 每经过 3 波，额外触发一次利息结算,每经过 3 波，额外触发一次利息结算,"Every 3 waves, trigger one extra interest settlement."

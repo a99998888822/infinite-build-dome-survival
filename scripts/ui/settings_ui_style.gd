@@ -22,7 +22,7 @@ static func credit() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()
 	style.bg_color = Color("#28382f")
 	style.border_color = Color("#536b59")
-	style.set_border_width_all(1)
+	style.set_border_width_all(UIFrameScale.hairline())
 	style.set_corner_radius_all(3)
 	style.content_margin_left = 10.0
 	style.content_margin_right = 10.0

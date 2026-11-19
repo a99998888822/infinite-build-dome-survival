@@ -345,9 +345,9 @@ func _run_survival_relic_checks() -> bool:
 	player.reset_wave_shield()
 	player._physics_process(1.0)
 	passed = _print_check_result("survival relic shield regen retains starting shield", player.current_shield == 6 and player.current_shield_capacity == 6) and passed
-	player._physics_process(3.0)
-	passed = _print_check_result("survival relic shield regen after four seconds", player.current_shield == 7 and player.current_shield_capacity == 7) and passed
 	player._physics_process(4.0)
+	passed = _print_check_result("survival relic shield regen after five seconds", player.current_shield == 7 and player.current_shield_capacity == 7) and passed
+	player._physics_process(5.0)
 	passed = _print_check_result("survival relic shield regen continues while full", player.current_shield == 8 and player.current_shield_capacity == 8) and passed
 
 	passed = _print_check_result("survival relic low sanity movement", player.add_relic("relic_lost_wayfarer_greave")) and passed
@@ -702,28 +702,29 @@ func _run_weapon_checks() -> bool:
 	}
 	var shop_candidates := shop_generator.build_shop_candidate_pool(shop_context)
 	var shop_rarity_weights := shop_generator.get_shop_rarity_weights(100)
-	var epic_threshold_weights := shop_generator.get_shop_rarity_weights(40)
-	var mythic_threshold_weights := shop_generator.get_shop_rarity_weights(150)
-	var legendary_threshold_weights := shop_generator.get_shop_rarity_weights(350)
-	var epic_after_threshold_weights := shop_generator.get_shop_rarity_weights(41)
-	var mythic_after_threshold_weights := shop_generator.get_shop_rarity_weights(155)
-	var legendary_after_threshold_weights := shop_generator.get_shop_rarity_weights(360)
+	var epic_luck := shop_generator.get_rarity_luck_requirement("epic")
+	var mythic_luck := shop_generator.get_rarity_luck_requirement("mythic")
+	var legendary_luck := shop_generator.get_rarity_luck_requirement("legendary")
+	var epic_after_threshold_weights := shop_generator.get_shop_rarity_weights(epic_luck + 15)
+	var mythic_after_threshold_weights := shop_generator.get_shop_rarity_weights(mythic_luck + 15)
+	var legendary_after_threshold_weights := shop_generator.get_shop_rarity_weights(legendary_luck + 15)
 	var rarity_weight_sum := 0
 	for rarity in ShopOfferGenerator.RARITIES:
 		rarity_weight_sum += int(shop_rarity_weights.get(rarity, 0))
 	passed = _print_check_result("shop rarity weights normalized", rarity_weight_sum == 10000) and passed
 	var rarity_luck_gate_check := (
-		int(shop_generator.get_shop_rarity_weights(39).get("epic", 0)) == 0
-		and int(epic_threshold_weights.get("epic", 0)) == 0
+		int(shop_generator.get_shop_rarity_weights(epic_luck - 1).get("epic", 0)) == 0
+		and int(shop_generator.get_shop_rarity_weights(epic_luck).get("epic", 0)) == 0
 		and int(epic_after_threshold_weights.get("epic", 0)) > 0
-		and int(epic_threshold_weights.get("mythic", 0)) == 0
-		and int(mythic_threshold_weights.get("mythic", 0)) == 0
+		and int(shop_generator.get_shop_rarity_weights(epic_luck).get("mythic", 0)) == 0
+		and int(shop_generator.get_shop_rarity_weights(mythic_luck).get("mythic", 0)) == 0
 		and int(mythic_after_threshold_weights.get("mythic", 0)) > 0
-		and int(mythic_threshold_weights.get("legendary", 0)) == 0
-		and int(legendary_threshold_weights.get("legendary", 0)) == 0
+		and int(shop_generator.get_shop_rarity_weights(mythic_luck).get("legendary", 0)) == 0
+		and int(shop_generator.get_shop_rarity_weights(legendary_luck).get("legendary", 0)) == 0
 		and int(legendary_after_threshold_weights.get("legendary", 0)) > 0
 	)
 	passed = _print_check_result("shop rarity luck gates", rarity_luck_gate_check) and passed
+	passed = _print_check_result("luck difficulty scale", is_equal_approx(ShopOfferGenerator.LUCK_DIFFICULTY_SCALE, 1.5) and epic_luck == 60 and mythic_luck == 225 and legendary_luck == 525) and passed
 	var shop_context_with_candidates := shop_context.duplicate(true)
 	shop_context_with_candidates["candidate_pool"] = shop_candidates
 	var shop_type_weights := shop_generator.get_shop_type_weights(shop_context_with_candidates)
@@ -750,14 +751,14 @@ func _run_weapon_checks() -> bool:
 	passed = _print_check_result("weapon upgrade shop price", discounted_weapon_cost == 32) and passed
 	var locked_epic_upgrade_context := shop_context.duplicate(true)
 	locked_epic_upgrade_context["equipped_weapons"] = [{"weapon_id": "weapon_void_blade", "level": 3}]
-	locked_epic_upgrade_context["luck"] = 39
+	locked_epic_upgrade_context["luck"] = shop_generator.get_rarity_luck_requirement("epic") - 1
 	var unlocked_epic_upgrade_context := locked_epic_upgrade_context.duplicate(true)
-	unlocked_epic_upgrade_context["luck"] = 40
+	unlocked_epic_upgrade_context["luck"] = shop_generator.get_rarity_luck_requirement("epic")
 	var locked_mythic_upgrade_context := shop_context.duplicate(true)
 	locked_mythic_upgrade_context["equipped_weapons"] = [{"weapon_id": "weapon_void_blade", "level": 4}]
-	locked_mythic_upgrade_context["luck"] = 149
+	locked_mythic_upgrade_context["luck"] = shop_generator.get_rarity_luck_requirement("mythic") - 1
 	var unlocked_mythic_upgrade_context := locked_mythic_upgrade_context.duplicate(true)
-	unlocked_mythic_upgrade_context["luck"] = 150
+	unlocked_mythic_upgrade_context["luck"] = shop_generator.get_rarity_luck_requirement("mythic")
 	var locked_epic_upgrade_absent := true
 	for candidate in shop_generator.build_shop_candidate_pool(locked_epic_upgrade_context):
 		if str(candidate.get("offer_type", "")) == ShopOfferGenerator.OFFER_WEAPON_UPGRADE:

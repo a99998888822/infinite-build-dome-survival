@@ -1237,6 +1237,7 @@ func _build_shop_context() -> Dictionary:
 		"projectile_count": _get_shop_stat("projectile_count"),
 		"shop_offer_count_bonus": _get_shop_stat("shop_offer_count_bonus"),
 		"interest_rate": _get_shop_stat("interest_rate"),
+		"shield_regen": _get_shop_stat("shield_regen"),
 	}
 
 
@@ -1608,8 +1609,10 @@ func submit_enchantment_operation(action: String, weapon_id: String, item_id: St
 	if action in ["attach", "replace"] and _bound_player != null:
 		var weapon := _bound_loadout.get_weapon_instance(weapon_id)
 		var item := _bound_player.item_inventory.find_item(item_id)
-		if weapon != null and not weapon.get_attachment_incompatibility(item, target_index if action == "replace" else -1).is_empty():
-			return {"success": false, "reason": "incompatible_enchantment"}
+		if weapon != null:
+			var incompatibility := weapon.get_attachment_incompatibility(item, target_index if action == "replace" else -1)
+			if not incompatibility.is_empty():
+				return {"success": false, "reason": "incompatible_enchantment", "message": incompatibility}
 	_transaction_busy = true
 	var success := false
 	if action == "attach":
