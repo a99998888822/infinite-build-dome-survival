@@ -6,7 +6,7 @@ ui.settings.disable_screen_shake,去除屏幕震动,Disable screen shake
 ui.loading.dungeon,正在进入地下城,Entering the dungeon
 ui.evacuation.title,夜幕降临,NIGHTFALL
 ui.hud.interest_estimate,利率 %s%% · 预计利息 %d,Rate %s%% · Est. interest %d
-ui.weapon.load_help,持有的武器不能超过负载,Your weapons must fit within the load capacity
+ui.weapon.load_help,出战武器和已装附魔共享负载；备用武器不占负载,Active weapons and their enchantments share load capacity. Reserve weapons cost no load.
 ui.menu.qq_group,加入QQ群 1042673422,Join QQ group 1042673422
 ui.evacuation.elapsed,逗留 %ds,STAY %ds
 ui.evacuation.open,夜幕降临 · 地堡已开放，跟随金色指引避难。,Night falls · Follow the golden arrow to shelter.
@@ -14,8 +14,6 @@ ui.evacuation.hunters,追猎者正在逼近 · 前往地堡避难！,Hunters are
 ui.evacuation.distance,地堡 · %d 米,BUNKER · %d m
 ui.evacuation.enter,进入光圈避难,ENTER TO TAKE SHELTER
 ui.evacuation.pressure,增援 ×%.1f · 新增敌人收益 %d%%,Reinforcements ×%.1f · New enemy rewards %d%%
-ui.evacuation.black_fog,未知黑雾来临，请尽快前往地堡，接触黑雾将承受巨量伤害,"The unknown black fog closes in. Reach the bunker: touching it deals massive damage."
-ui.evacuation.black_fog_tier,当前黑雾侵蚀：每秒 %d 点生命,Black fog erosion: %d HP per second
 ui.guide.replay,重看操作指引,Replay control guide
 ui.settings.controls.hide_combat_guide,隐藏新手教程,Hide beginner tutorial
 ui.guide.after_rewards,处理完开局奖励后，将自动显示操作指引。,The control guide will appear after you finish the opening rewards.
@@ -493,7 +491,9 @@ ui.shop.title,局内商店,Shop
 ui.shop.unavailable,不可购买,Unavailable
 ui.shop.upgrade_reward,升级奖励,Level-Up Reward
 ui.shop.upgrade_to_level,%s 升至%d级,%s to Lv.%d
+ui.shop.weapon_initial_enchantment,自带附魔：%s,Starts with: %s
 ui.shop.weapon_upgrade,武器升级,Weapon Upgrade
+ui.shop.weapon_variant,负载 %d · 附魔槽 %d/%d,Load %d · Slots %d/%d
 ui.synergy.current_stacks,[color=%s]（当前 %d 层）[/color],[color=%s] (current stacks: %d)[/color]
 ui.synergy.current_value,[color=%s]%s[/color]（当前 %d）,[color=%s]%s[/color] (current: %d)
 ui.synergy.damage_against,对 %s 伤害+%s,Damage against %s +%s

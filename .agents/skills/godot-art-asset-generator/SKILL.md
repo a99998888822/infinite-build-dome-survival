@@ -5,23 +5,22 @@ description: Generate, transform, and validate Godot-ready pixel-art sprites and
 
 # Godot Art Asset Generator
 
-Use this skill for project art generation through `https://www.rightapi.ai`. Keep generated resources reviewable and do not overwrite shipped assets until the user explicitly approves them.
+Use this skill for project art generation through RightAPI. Keep generated resources reviewable and do not overwrite shipped assets until the user explicitly approves them.
 
 ## Credentials and API
 
-- Read `NANOBANANA_API_TOKEN` from the process environment first; on Windows, if it is absent there, automatically read the same variable from the current user environment registry.
+- Token 1 (`NANOBANANA_API_TOKEN`) supports legacy Nano Banana (`nano-banana-2`, `nano-banana-2-lite`, `nano-banana-pro`) and GPT Image (`gpt-image-2`, `gpt-image-2-vip`, `gpt-image-2.5`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst`, `gpt-image-2.6`, `gpt-image-2.6-flare`, `gpt-image-2.6-sunburst`).
+- Token 2 (`NANOBANANA_API_TOKEN2`) supports `gemini-3-pro-image-preview`, `gemini-nano-banana-2.1`, `gpt-image-2`, and GPT Image 2.5/2.6 Flare and Sunburst. Use `--token-slot 2` explicitly for shared GPT models when that channel is needed; by default they use Token 1.
+- Read only the selected variable, first from the process environment, then from the Windows user environment registry. Never fall back to the other token or switch tokens on an API error. Resume with the slot recorded in the task log.
 - Never write the token to this skill, project files, logs, command history, generated metadata, or an inline shell assignment. If it is missing from both locations, stop and ask the user to set it locally; never paste or echo the secret.
-- Use the RightCodes asynchronous image endpoint `https://www.rightapi.ai/draw/v1/images/generations`.
-- Send `Authorization: Bearer $NANOBANANA_API_TOKEN` and JSON with `model`, `prompt`, and `async: true` (plus supported image parameters when needed).
-- The submission response contains `task_id`; poll `GET https://www.rightapi.ai/v1/tasks/{task_id}` without the `/draw` prefix until `status` is `completed`.
-- Continue polling for `queued` and `in_progress`; stop with a sanitized error for `failed`, unexpected status, timeout, or completed tasks without `data[].url`/supported result data.
-- Supported models: `nano-banana-2-lite`, `nano-banana-2`, `nano-banana-pro`, `gpt-image-2`, `gpt-image-2-vip`, `gpt-image-2.5`, `gpt-image-2.5-flare`, and `gpt-image-2.5-sunburst`.
-- Prefer `nano-banana-2` for pixel sprites; use `nano-banana-2-lite` for quick drafts and a GPT image model when the user requests higher fidelity or the Nano model fails to produce a usable image.
-- Use `nano-banana-pro` when the user explicitly requests that model for a high-fidelity character or illustration.
-- The response commonly contains a Markdown image URL. Download that URL immediately to a review output under `artifacts/generated/`; do not assume the API returns base64.
+- Select the documented model and its API channel; use `RIGHTAPI_BASE_URL` or `--base-url` to override `https://rightapi.io` when needed.
+- Send bearer authorization and JSON with `async: true`. Use Gemini `generateContent` for the Token 2 Gemini models, the legacy Draw route for Token 1 Nano Banana, and OpenAI Images generation or edits for GPT Image. See `references/rightapi.md` for commands and dimensions.
+- Save `task_id` and poll `GET /v1/tasks/{task_id}` on the submission host. Stop on `failed`, `expired`, `canceled`, or an unexpected status. A successful result can omit `status`.
+- Prefer `gemini-nano-banana-2.1` for pixel sprites and drafts. Use `gemini-3-pro-image-preview` when explicitly requested for higher-fidelity character or illustration work. Verify model availability in the console for the configured channel before retrying a model-not-found error.
+- Download the result URL immediately to a review output under `artifacts/generated/`; the API does not return base64.
 - Before any paid request, validate the token, model name, reference paths, image MIME types, and output path locally.
 - Default to one image (`n=1`) and one submission. Do not generate variants or retry a request after a submission response unless the user explicitly approves another paid attempt.
-- As soon as a submission returns `task_id`, persist it in `artifacts/generated/.rightapi_tasks.jsonl` without storing the token, prompt, or base64 image data.
+- As soon as a submission returns `task_id`, persist it and the token slot in `artifacts/generated/.rightapi_tasks.jsonl` without storing the token, prompt, or base64 image data.
 - If polling fails, times out, or the client crashes after submission, resume with the saved task ID before submitting anything new. Never treat an unknown task state as a reason to create another task.
 
 Use the bundled `scripts/rightapi_generate.py` for requests. It submits the asynchronous draw task, polls the task endpoint, validates HTTP status and JSON at every step, extracts the completed image URL, and validates the downloaded image body. Never treat an empty response, prose-only response, missing task ID, failed task, timeout, or non-image response as a generated asset. Save each attempt under a unique output filename so stale files cannot be mistaken for a new result.
@@ -45,7 +44,7 @@ Use the bundled `scripts/rightapi_generate.py` for requests. It submits the asyn
 - Separate network time from local processing in progress reports: record preflight/inspection, asynchronous polling, post-processing, and Godot validation as distinct phases.
 - For a background that is already compositionally suitable, do not purchase a second variant merely to improve minor details. Keep the first valid result and report limitations unless the user explicitly approves another paid attempt.
 - For targeted image revisions, treat the user's requested canvas and aspect ratio as hard acceptance gates. After download, check the raw dimensions before opening, cropping, compositing, or generating previews. If the result is not the requested layout, stop immediately and report failure; do not spend additional tokens on local repair.
-- Use a bounded polling timeout appropriate to the task, normally 300 seconds or less. A long timeout is not a reason to keep processing a failed result.
+- Use a bounded polling timeout appropriate to the task; the helper defaults to 600 seconds.
 
 ## Cost and recovery workflow
 
@@ -55,7 +54,7 @@ Use the bundled `scripts/rightapi_generate.py` for requests. It submits the asyn
 4. Poll the saved task ID. If the process stops, run the same command with `--resume-task <task_id>`; do not submit a duplicate request.
 5. Download only a validated image URL. Record completion and output path in the task log.
 6. Only retry after a pre-submission failure such as a local validation error or a clearly rejected HTTP request with no `task_id`. Never retry after a 2xx response, a gzip/JSON parsing error, or an unknown task status until the original task has been queried.
-7. Use `nano-banana-2-lite` for optional exploratory drafts and `nano-banana-pro` only for an approved final. Do not spend final-model credits on speculative prompt experiments.
+7. Use `gemini-nano-banana-2.1` for optional exploratory drafts and `gemini-3-pro-image-preview` only for an approved final. Do not spend final-model credits on speculative prompt experiments.
 8. For a user-approved retry, submit one request only. If the returned image fails dimensions, aspect ratio, composition, or explicit content constraints, do not auto-retry, locally repaint, create contact sheets, or run extra preview iterations. Return the failure and wait for a new approval before any additional paid request.
 
 ## Sprite rules
@@ -70,7 +69,7 @@ Use the bundled `scripts/rightapi_generate.py` for requests. It submits the asyn
 
 ### Characters and monsters
 
-Use `nano-banana-2` for character identity and reference consistency. Use `nano-banana-2-lite` for rough pose exploration and `gpt-image-2.5-sunburst` for a high-quality final keyframe when needed. Do not trust an AI-generated spritesheet to have correct grid cells or a real walk cycle. Generate idle, walk, attack, hurt, and other keyframes as separate images using the same reference character, then align their baseline, crop, resize, and assemble the sheet or Godot `SpriteFrames` resource.
+Use `gemini-nano-banana-2.1` for character identity and rough pose exploration, or `gpt-image-2.5-sunburst` for a high-quality final keyframe when needed. Do not trust an AI-generated spritesheet to have correct grid cells or a real walk cycle. Generate idle, walk, attack, hurt, and other keyframes as separate images using the same reference character, then align their baseline, crop, resize, and assemble the sheet or Godot `SpriteFrames` resource.
 
 Prompt for a keyframe should specify the reference silhouette, facing direction, fixed canvas, stable feet baseline, pose, limited palette, thick outline, contrast against the actual project background, transparent background, and the negative constraints `anti-aliasing, blur, sub-pixel, photorealistic, 3d render, text, watermark`.
 
@@ -78,7 +77,7 @@ For this project, inspect the target before choosing dimensions. Combat assets c
 
 ### Scene props and small assets
 
-Use `nano-banana-2-lite` for rapid variants of rocks, trees, ruins, pickups, weapon icons, effects, and decorative pieces. Use `gpt-image-2` when the request needs a precise count or arranged object board. It is usually safer to generate a large image with isolated objects and generous spacing, then detect connected regions and export individual PNGs. Do not rely on the model to produce mathematically seamless tiles or exact tiny `16x16` tiles; generate a larger source and manually or programmatically correct edges.
+Use `gemini-nano-banana-2.1` for rapid variants of rocks, trees, ruins, pickups, weapon icons, effects, and decorative pieces. Use `gpt-image-2` when the request needs a precise count or arranged object board. It is usually safer to generate a large image with isolated objects and generous spacing, then detect connected regions and export individual PNGs. Do not rely on the model to produce mathematically seamless tiles or exact tiny `16x16` tiles; generate a larger source and manually or programmatically correct edges.
 
 ### UI layout and decoration
 
@@ -92,15 +91,15 @@ Use `gpt-image-2.5-sunburst` for final large scenes, parallax backgrounds, and m
 
 | Need | Model | Generation approach | Required post-processing |
 | --- | --- | --- | --- |
-| Player or monster idle frame | `nano-banana-2` | One frame plus reference image | Nearest resize, palette reduction, alpha cleanup |
-| Player or monster walk cycle | `nano-banana-2` | Independent keyframes, then assemble | Baseline/pivot alignment and frame validation |
-| Many small props or icons | `nano-banana-2-lite` | Batch concepts or isolated object board | Connected-region crop and common canvas |
+| Player or monster idle frame | `gemini-nano-banana-2.1` | One frame plus reference image | Nearest resize, palette reduction, alpha cleanup |
+| Player or monster walk cycle | `gemini-nano-banana-2.1` | Independent keyframes, then assemble | Baseline/pivot alignment and frame validation |
+| Many small props or icons | `gemini-nano-banana-2.1` | Batch concepts or isolated object board | Connected-region crop and common canvas |
 | Precise prop arrangement | `gpt-image-2` | Spaced object board | Region extraction and standardized sizing |
 | UI layout study | `gpt-image-2` | Text-free layout reference | Rebuild with Godot controls |
 | UI panel decoration | `gpt-image-2` or `gpt-image-2.5` | Individual panel or ornament | Alpha cleanup and nine-patch/layer integration |
 | Battle background | `gpt-image-2.5-sunburst` | Separate depth layers | Parallax composition and color matching |
 | Large panorama | `gpt-image-2-vip` or `gpt-image-2.5-sunburst` | Split regions or layers | Stitching, crop, and runtime validation |
-| Character selection illustration | `nano-banana-2`, `nano-banana-pro`, or `gpt-image-2.5-sunburst` | Single illustration with references | Transparent/plain background and composition check |
+| Character selection illustration | `gemini-nano-banana-2.1`, `gemini-3-pro-image-preview`, or `gpt-image-2.5-sunburst` | Single illustration with references | Transparent/plain background and composition check |
 
 ### Prompt patterns
 
@@ -143,8 +142,8 @@ When transparency is unavailable, prefer a connected-component flood fill from t
 ## Failure prevention and recovery
 
 - Do not silently switch models. If the selected model returns an empty `choices` array, non-JSON output, a timeout, or no image URL, report the exact failure class and either retry the same model once or state the explicit fallback model before using it.
-- RightCodes image generation is asynchronous. Do not call the chat-completions endpoint for image generation and do not expect the submit response to contain the final image. Always submit with `async: true`, retain `task_id`, poll the site-level task endpoint, and only download after `status=completed`.
-- The official Images payload uses top-level `prompt`, `n`, `size`, `imageSize`, `async`, and optional `image` data-URL array. Do not use `messages[].content[].image_url` for this endpoint.
+- RightCodes image generation is asynchronous. Do not call the chat-completions endpoint for image generation. Always submit with `async: true`, retain `task_id`, and poll until the task returns a result URL or a terminal error.
+- Match the parameters to the model protocol: OpenAI Images uses pixel `size`; Gemini uses `aspectRatio` and `imageSize` in `generationConfig.imageConfig`.
 - Treat a 2xx submission as billable/active until proven otherwise. Persist its task ID before parsing any later response fields.
 - Handle gzip/deflate response bodies before JSON decoding and accept official `data[0].url` or Gemini-compatible candidate results.
 - Use browser-like headers only as a compatibility measure; do not loop on Cloudflare 403/1010. Report the block and stop after one pre-task retry.

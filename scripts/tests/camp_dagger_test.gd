@@ -195,9 +195,9 @@ func _run() -> void:
 
 func check_shop() -> void:
 	var generator := ShopOfferGenerator.new()
-	var context := {"load_capacity": 100, "current_load": 88, "luck": 0}
-	check(generator.build_shop_candidate_pool(context).any(func(offer): return offer.target_id == DAGGER), "dagger fits exactly twelve remaining load")
-	context.current_load = 89
+	var context := {"load_capacity": 100, "current_load": 87, "luck": 0}
+	check(generator.build_shop_candidate_pool(context).any(func(offer): return offer.target_id == DAGGER and offer.load_cost == 13), "compact dagger fits exactly thirteen remaining load")
+	context.current_load = 88
 	check(not generator.build_shop_candidate_pool(context).any(func(offer): return offer.target_id == DAGGER), "shop rejects insufficient capacity")
 	context.current_load = 0
 	context.owned_weapon_ids = [DAGGER]

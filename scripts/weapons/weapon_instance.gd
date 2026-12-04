@@ -82,7 +82,7 @@ var _last_attack_visual_frame: int = -1
 var _last_projectile_visual_frame: int = -1
 
 
-func initialize(target_weapon_id: String, player: PlayerController) -> bool:
+func initialize(target_weapon_id: String, player: PlayerController, variant: Dictionary = {}) -> bool:
 	var data := DataRegistry.get_record("weapons", target_weapon_id)
 	if data.is_empty():
 		push_error("[WeaponInstance] missing weapon config: %s" % target_weapon_id)
@@ -96,6 +96,10 @@ func initialize(target_weapon_id: String, player: PlayerController) -> bool:
 	trade_upgrade_sources.clear()
 	battle_title.clear()
 	weapon_data = data
+	if not variant.is_empty():
+		weapon_data = data.duplicate()
+		weapon_data["load_cost"] = int(variant.get("base_load_cost", data.get("load_cost", 0)))
+		weapon_data["attachment_slots"] = int(variant.get("attachment_slots", data.get("attachment_slots", 1)))
 	owner_player = player
 	level = 1
 	runtime_stats = data.get("base_stats", {}).duplicate(true)
@@ -556,7 +560,10 @@ func get_next_upgrade_rarity() -> String:
 
 
 func get_load_cost() -> int:
-	return int(weapon_data.get("load_cost", 0))
+	var total := int(weapon_data.get("load_cost", 0))
+	for item in _attached_item_instances:
+		total += ItemInventory.get_load_cost(item)
+	return total
 
 
 func get_hit_radius() -> float:

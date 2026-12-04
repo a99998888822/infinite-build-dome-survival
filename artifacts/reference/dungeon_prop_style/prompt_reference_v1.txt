@@ -1,0 +1,8 @@
+Create a high-resolution 3-by-2 concept board of these six dungeon props: [list].
+Isolate each prop on transparency with generous margins and no overlapping objects, labels, or floor tiles.
+
+Match the reference's forms and tones, not its pixel grid. Use flat solid fills and crisp edges, two to three tones per face, and six to ten large planes per prop. Draw a dark outer contour thin enough to reduce to one pixel at 64 by 64. No gradients, brush texture, dithering, speckle, grid, or glow.
+
+Use orthographic top-down construction at about 41 degrees above the ground. Show top planes; draw horizontal circles as 1.52:1 wide ellipses and show the far inner wall of pits. No perspective convergence or horizon.
+
+Use only the sixteen tones in palette_16.pal. Deliver the source at high resolution without imitating pixel art; Picxel creates the pixel grid during reduction.

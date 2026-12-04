@@ -150,7 +150,7 @@ func _run() -> void:
 	check(ground is CavernMeadowBackdrop,"production uses the configured grassland")
 	check(ground.ground_textures.is_empty() and ground.detail_textures.is_empty(),"retired ground patches are absent")
 	check(ground.grass_textures.size()==4 and ground.rubble_textures.size()==9,"approved grass and all B/Q rubble are loaded")
-	check(ground.ground_material.get_shader_parameter("surface_texture").resource_path=="res://assets/sprites/background/meadow/pit-ground.png","ground uses the current pit texture")
+	check(ground.ground_material.shader!=null and ground.ground_material.shader.resource_path=="res://shaders/terrain/meadow_ground.gdshader","ground uses the production procedural surface")
 	check(is_equal_approx(ground.ground_material.get_shader_parameter("projection_y"),AttackFootprint.ELLIPSE_RATIO),"surface tilt uses the weapon footprint ratio")
 	var scenery_count := 0
 	for nodes: Array in ground.cells.values(): scenery_count += nodes.size()

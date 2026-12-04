@@ -1,6 +1,9 @@
 // Shared in every receiver; p is on the uncompressed world ground plane.
 uniform sampler2D cloud_texture : filter_linear, repeat_enable;
 uniform float sun_time = 0.0;
+// Whole-cloud offset. Each battle sets a different one so the shadow pattern itself
+// changes, not just its drift phase.
+uniform vec2 cloud_shift = vec2(0.0);
 uniform vec2 sun_center = vec2(80.0, 30.0);
 uniform vec2 sun_radius = vec2(1620.0, 1250.0);
 const float GROUND_Y = 0.6590909;
@@ -14,7 +17,7 @@ float opening_at(vec2 p) {
 }
 
 vec2 drifting_cloud(vec2 p) {
-	return p - sun_time * vec2(34.0, 16.0);
+	return p - sun_time * vec2(34.0, 16.0) + cloud_shift;
 }
 
 float cloud_at(vec2 p) {

@@ -1,5 +1,4 @@
 {
-  "surface_texture": "res://assets/sprites/background/meadow/pit-ground.png",
   "surface_context": "res://assets/sprites/background/meadow/pit-ground-context.png",
   "floor_color": [
     0.26,

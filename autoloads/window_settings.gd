@@ -15,7 +15,7 @@ const RESOLUTION_PRESETS: Array[Vector2i] = [
 	Vector2i(2560, 1440),
 ]
 const DEFAULT_RESOLUTION_INDEX: int = 5
-const DEFAULT_FULLSCREEN: bool = false
+const DEFAULT_FULLSCREEN: bool = true
 const LEGACY_RESOLUTION_PRESETS: Array[Vector2i] = [
 	Vector2i(1280, 720),
 	Vector2i(1366, 768),

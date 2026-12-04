@@ -1,0 +1,197 @@
+{
+  "revision": "r04/trees",
+  "source_board": "raw/board.png",
+  "generator": {
+    "model": "gpt-image-2",
+    "size": "1024x1024",
+    "reference": "artifacts/generated/battle_nature_scatter/r04/reference_forest_tone.png"
+  },
+  "render": "high-resolution painted source art; pixel pass follows",
+  "scale": {
+    "screen_px_per_metre": 50.0,
+    "display_scale": 2.0,
+    "camera_elevation_deg": 41.2
+  },
+  "assets": [
+    {
+      "id": "conifer_tall",
+      "group": "tree",
+      "hires_size": [
+        119,
+        296
+      ],
+      "target_pixels": [
+        18,
+        45
+      ],
+      "screen_size_2x": [
+        36,
+        90
+      ],
+      "metres": [
+        0.72,
+        1.8
+      ]
+    },
+    {
+      "id": "conifer_broad",
+      "group": "tree",
+      "hires_size": [
+        280,
+        216
+      ],
+      "target_pixels": [
+        30,
+        23
+      ],
+      "screen_size_2x": [
+        60,
+        46
+      ],
+      "metres": [
+        1.2,
+        0.92
+      ]
+    },
+    {
+      "id": "conifer_young",
+      "group": "tree",
+      "hires_size": [
+        148,
+        215
+      ],
+      "target_pixels": [
+        19,
+        28
+      ],
+      "screen_size_2x": [
+        38,
+        56
+      ],
+      "metres": [
+        0.76,
+        1.12
+      ]
+    },
+    {
+      "id": "tree_bare_forked",
+      "group": "tree",
+      "hires_size": [
+        193,
+        248
+      ],
+      "target_pixels": [
+        25,
+        32
+      ],
+      "screen_size_2x": [
+        50,
+        64
+      ],
+      "metres": [
+        1.0,
+        1.28
+      ]
+    },
+    {
+      "id": "tree_bare_gnarled",
+      "group": "tree",
+      "hires_size": [
+        224,
+        272
+      ],
+      "target_pixels": [
+        28,
+        34
+      ],
+      "screen_size_2x": [
+        56,
+        68
+      ],
+      "metres": [
+        1.12,
+        1.36
+      ]
+    },
+    {
+      "id": "stump_dead",
+      "group": "tree",
+      "hires_size": [
+        158,
+        160
+      ],
+      "target_pixels": [
+        18,
+        18
+      ],
+      "screen_size_2x": [
+        36,
+        36
+      ],
+      "metres": [
+        0.72,
+        0.72
+      ]
+    },
+    {
+      "id": "shrub_round",
+      "group": "tree",
+      "hires_size": [
+        198,
+        143
+      ],
+      "target_pixels": [
+        23,
+        17
+      ],
+      "screen_size_2x": [
+        46,
+        34
+      ],
+      "metres": [
+        0.92,
+        0.68
+      ]
+    },
+    {
+      "id": "shrub_spiky",
+      "group": "tree",
+      "hires_size": [
+        203,
+        166
+      ],
+      "target_pixels": [
+        20,
+        16
+      ],
+      "screen_size_2x": [
+        40,
+        32
+      ],
+      "metres": [
+        0.8,
+        0.64
+      ]
+    },
+    {
+      "id": "sapling_twin",
+      "group": "tree",
+      "hires_size": [
+        173,
+        172
+      ],
+      "target_pixels": [
+        26,
+        26
+      ],
+      "screen_size_2x": [
+        52,
+        52
+      ],
+      "metres": [
+        1.04,
+        1.04
+      ]
+    }
+  ]
+}

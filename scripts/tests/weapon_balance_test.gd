@@ -33,6 +33,7 @@ func _run() -> void:
 	var loadout := WeaponLoadout.new()
 	host.add_child(loadout)
 	check(loadout.initialize(player) and loadout.get_load_capacity() == 100, "normal character starts with capacity one hundred")
+	loadout.reserve_capacity = 0
 	var generator := ShopOfferGenerator.new()
 	for weapon_id in LOADS:
 		if weapon_id == "weapon_iron_grenade_cannon":
@@ -43,7 +44,7 @@ func _run() -> void:
 				"duration": -1, "stack_rule": "unique"})
 		var offers := generator.build_shop_candidate_pool(shop_context(loadout))
 		var match_offer := offers.filter(func(offer): return offer.target_id == weapon_id and offer.offer_type == "new_weapon")
-		check(match_offer.size() == 1 and match_offer[0].load_cost == LOADS[weapon_id], "shop advertises current load for " + weapon_id)
+		check(match_offer.size() == 1 and loadout.can_add_weapon(weapon_id, match_offer[0].weapon_variant), "shop offers a fitting variant for " + weapon_id)
 		check(loadout.try_buy_weapon(weapon_id), "distinct weapon fits available capacity: " + weapon_id)
 	check(loadout.get_total_load_cost() == 127 and loadout.get_weapon_instances().size() == 5,
 		"five weapons exactly fill the expanded capacity")
@@ -76,12 +77,12 @@ func _run() -> void:
 
 	loadout.remove_weapon("weapon_iron_grenade_cannon")
 	player.add_runtime_modifier({"id": "balance_capacity", "source_type": "test", "source_id": "balance_capacity",
-		"target_scope": "player", "stat": "load_capacity", "operation": "add_flat", "value": -1,
+		"target_scope": "player", "stat": "load_capacity", "operation": "add_flat", "value": -4,
 		"duration": -1, "stack_rule": "unique"})
 	var tight_offers := generator.build_shop_candidate_pool(shop_context(loadout))
 	check(not tight_offers.any(func(offer): return offer.target_id == "weapon_iron_grenade_cannon")
 		and not loadout.try_buy_weapon("weapon_iron_grenade_cannon") and loadout.get_total_load_cost() == 95,
-		"shop and purchase both reject grenade when only thirty-one load remains")
+		"shop and purchase both reject grenade when only twenty-eight load remains")
 	player.remove_runtime_modifiers_by_source("test", "balance_capacity")
 	check(loadout.try_buy_weapon("weapon_iron_grenade_cannon"), "grenade is purchasable again after restoring capacity")
 	await check_attack_ranges(loadout, player)

@@ -1,0 +1,197 @@
+{
+  "revision": "r04/stones",
+  "source_board": "raw/board.png",
+  "generator": {
+    "model": "gpt-image-2",
+    "size": "1024x1024",
+    "reference": "artifacts/generated/battle_nature_scatter/r04/reference_forest_tone.png"
+  },
+  "render": "high-resolution painted source art; pixel pass follows",
+  "scale": {
+    "screen_px_per_metre": 50.0,
+    "display_scale": 2.0,
+    "camera_elevation_deg": 41.2
+  },
+  "assets": [
+    {
+      "id": "boulder_round",
+      "group": "stone",
+      "hires_size": [
+        295,
+        251
+      ],
+      "target_pixels": [
+        29,
+        25
+      ],
+      "screen_size_2x": [
+        58,
+        50
+      ],
+      "metres": [
+        1.16,
+        1.0
+      ]
+    },
+    {
+      "id": "slab_flat",
+      "group": "stone",
+      "hires_size": [
+        309,
+        127
+      ],
+      "target_pixels": [
+        35,
+        14
+      ],
+      "screen_size_2x": [
+        70,
+        28
+      ],
+      "metres": [
+        1.4,
+        0.56
+      ]
+    },
+    {
+      "id": "chunk_angular",
+      "group": "stone",
+      "hires_size": [
+        199,
+        194
+      ],
+      "target_pixels": [
+        24,
+        23
+      ],
+      "screen_size_2x": [
+        48,
+        46
+      ],
+      "metres": [
+        0.96,
+        0.92
+      ]
+    },
+    {
+      "id": "rock_stacked_pair",
+      "group": "stone",
+      "hires_size": [
+        278,
+        206
+      ],
+      "target_pixels": [
+        30,
+        22
+      ],
+      "screen_size_2x": [
+        60,
+        44
+      ],
+      "metres": [
+        1.2,
+        0.88
+      ]
+    },
+    {
+      "id": "rock_cluster_three",
+      "group": "stone",
+      "hires_size": [
+        299,
+        204
+      ],
+      "target_pixels": [
+        29,
+        20
+      ],
+      "screen_size_2x": [
+        58,
+        40
+      ],
+      "metres": [
+        1.16,
+        0.8
+      ]
+    },
+    {
+      "id": "rock_split",
+      "group": "stone",
+      "hires_size": [
+        248,
+        185
+      ],
+      "target_pixels": [
+        25,
+        19
+      ],
+      "screen_size_2x": [
+        50,
+        38
+      ],
+      "metres": [
+        1.0,
+        0.76
+      ]
+    },
+    {
+      "id": "stone_single",
+      "group": "stone",
+      "hires_size": [
+        155,
+        117
+      ],
+      "target_pixels": [
+        17,
+        13
+      ],
+      "screen_size_2x": [
+        34,
+        26
+      ],
+      "metres": [
+        0.68,
+        0.52
+      ]
+    },
+    {
+      "id": "pebbles_handful",
+      "group": "stone",
+      "hires_size": [
+        178,
+        164
+      ],
+      "target_pixels": [
+        15,
+        14
+      ],
+      "screen_size_2x": [
+        30,
+        28
+      ],
+      "metres": [
+        0.6,
+        0.56
+      ]
+    },
+    {
+      "id": "rubble_heap_low",
+      "group": "stone",
+      "hires_size": [
+        255,
+        151
+      ],
+      "target_pixels": [
+        23,
+        14
+      ],
+      "screen_size_2x": [
+        46,
+        28
+      ],
+      "metres": [
+        0.92,
+        0.56
+      ]
+    }
+  ]
+}

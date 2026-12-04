@@ -883,6 +883,10 @@ func _drain_pending_spawns() -> void:
 	if _pending_spawns.is_empty() or not running or _wave_finish_queued:
 		return
 	var evacuating_phase: bool = is_instance_valid(evacuation) and evacuation.is_active()
+	# The night lockdown closes the spawn channels for good; owed bodies must not be
+	# paid out afterwards, even if the queue was refilled behind the phase's back.
+	if evacuating_phase and evacuation.is_locked_down():
+		return
 	if cleanup_active and not evacuating_phase:
 		return
 	var room := maxi(0, int(_difficulty.enemy_limit) - get_living_enemy_count()) if evacuating_phase else ordinary_spawn_room()

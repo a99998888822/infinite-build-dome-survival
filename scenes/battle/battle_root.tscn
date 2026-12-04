@@ -95,6 +95,7 @@ script = ExtResource("27_utility")
 
 [node name="Backdrop" type="Node2D" parent="CombatRenderWorld"]
 script = ExtResource("24_wetland")
+grass_clusters_enabled = false
 scenery_config_path = "res://data_config/cavern_meadow_battlefield.json"
 
 [node name="StoneBrickFloor" type="Sprite2D" parent="CombatRenderWorld"]

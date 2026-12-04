@@ -1,68 +1,47 @@
 # RightAPI reference
 
-Base URL: `https://www.rightapi.ai`
+The bundled helper defaults to `https://rightapi.io`. Set `RIGHTAPI_BASE_URL` or pass `--base-url` when the RightAPI console provides a different channel host.
 
-RightCodes drawing is asynchronous. Image generation uses:
+| Slot | Environment variable | Model IDs |
+| --- | --- | --- |
+| 1 | `NANOBANANA_API_TOKEN` | `gpt-image-2`, `gpt-image-2-vip`, `gpt-image-2.5`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst`, `gpt-image-2.6`, `gpt-image-2.6-flare`, `gpt-image-2.6-sunburst`, `nano-banana-2`, `nano-banana-2-lite`, `nano-banana-pro` |
+| 2 | `NANOBANANA_API_TOKEN2` | `gemini-3-pro-image-preview`, `gemini-nano-banana-2.1`, `gpt-image-2`, `gpt-image-2.5-flare`, `gpt-image-2.5-sunburst`, `gpt-image-2.6-flare`, `gpt-image-2.6-sunburst` |
+
+Gemini defaults to slot 2. Other models default to slot 1. For a shared GPT Image model, select the desired channel explicitly with `--token-slot 1` or `--token-slot 2`. An unsupported pairing or a missing selected token stops locally without an API call.
+
+Run from the project root:
+
+```powershell
+$generator = '.agents/skills/godot-art-asset-generator/scripts/rightapi_generate.py'
+python $generator --model gemini-nano-banana-2.1 --token-slot 2 --aspect-ratio 16:9 --image-size 1K --image assets/sprites/player/actions/novice_96/idle.png --prompt 'Create an idle animation sheet' --output artifacts/generated/gemini_idle.png
+python $generator --model nano-banana-2 --token-slot 1 --aspect-ratio 16:9 --image-size 2K --prompt 'Create an idle animation sheet' --output artifacts/generated/legacy_idle.png
+python $generator --model gpt-image-2 --token-slot 2 --size 1536x1024 --prompt 'Create an idle animation sheet' --output artifacts/generated/gpt_idle.png
+```
+
+## OpenAI Images
 
 ```text
-POST https://www.rightapi.ai/draw/v1/images/generations
-Authorization: Bearer $NANOBANANA_API_TOKEN
-Content-Type: application/json
+POST {BASE_URL}/v1/images/generations
+GET  {BASE_URL}/v1/tasks/{task_id}
 ```
 
-Example request shape:
+The JSON payload uses `model`, `prompt`, `n`, `size` (pixel dimensions such as `1536x1024`), and `async: true`. Reference images use the top-level `image` array of data URLs. Image edits use `/v1/images/edits`.
 
-```json
-{
-  "model": "nano-banana-2",
-  "prompt": "Generate one transparent pixel-art sprite...",
-  "async": true
-}
-```
-
-For the Images-compatible endpoint, reference images are passed as a top-level `image` array of data URLs, not as OpenAI chat `messages` content parts:
-
-```json
-{
-  "model": "nano-banana-pro",
-  "prompt": "Use the supplied references for style only...",
-  "n": 1,
-  "size": "9:16",
-  "imageSize": "2K",
-  "async": true,
-  "image": ["data:image/png;base64,..."]
-}
-```
-
-The submission response returns a task ID. Poll the task endpoint, which is site-level and does not include `/draw`:
+## Gemini
 
 ```text
-GET https://www.rightapi.ai/v1/tasks/{task_id}
-Authorization: Bearer $NANOBANANA_API_TOKEN
+POST {BASE_URL}/v1beta/models/{model}:generateContent
+GET  {BASE_URL}/v1/tasks/{task_id}
 ```
 
-Poll while `status` is `queued`, `processing`, or `in_progress`. When `status` is `completed`, read the image URL from `data[0].url` (or the documented compatible result field). When `status` is `failed`, report `error.message` and do not create an output asset. Apply a bounded timeout and a short polling interval.
+Use `gemini-3-pro-image-preview` or `gemini-nano-banana-2.1`. Put the prompt and references in `contents[].parts`; reference images use `inline_data` with pure base64 and a MIME type. Use `generationConfig.imageConfig.aspectRatio` and `imageSize` (`1K`, `2K`, or `4K`).
 
-Operational rule: write the returned `task_id` to a local task log immediately after submission. If the client fails during polling, query that task ID again; do not submit a duplicate image request. A 2xx submission followed by a client-side gzip or JSON parsing error must be treated as an active task, not as a safe-to-retry failure.
+## Legacy Nano Banana
 
-The completed Images response is shaped like:
+The legacy adapter submits `POST {BASE_URL}/draw/v1/images/generations`, with `model`, `prompt`, `n`, `async`, `size` (aspect ratio, not pixel dimensions), and `imageSize`. Optional references are sent as a top-level `image` array of data URLs. Use the slot 1 channel host that exposes this legacy route.
 
-```text
-{"data":[{"url":"https://cdn.example.com/results/task.png"}]}
-```
+## Async results
 
-Extract the URL, download it, and inspect the actual file. Do not use `/v1/chat/completions` for drawing tasks. Models advertised by this project are:
+Always send `async: true`, persist `task_id`, and poll every few seconds. OpenAI results return `data[].url`. Gemini results return the image URL in `candidates[].content.parts[].text`. A completed response may omit `status`; the terminal failure statuses are `failed`, `expired`, and `canceled`. Never retry a submission that already returned a task ID.
 
-- `nano-banana-2-lite`
-- `nano-banana-2`
-- `nano-banana-pro`
-- `gpt-image-2`
-- `gpt-image-2-vip`
-- `gpt-image-2.5`
-- `gpt-image-2.5-flare`
-- `gpt-image-2.5-sunburst`
-
-Do not put a real token in examples, fixtures, logs, or source control.
-## Token lookup
-
-The bundled generator reads `NANOBANANA_API_TOKEN` from the process environment. On Windows, when the process variable is absent, it falls back to the current user's `HKCU\Environment` value with the same name. It never prints or persists the token.
+Do not put API tokens in examples, fixtures, logs, or source control.

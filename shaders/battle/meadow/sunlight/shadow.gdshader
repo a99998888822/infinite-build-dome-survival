@@ -9,5 +9,5 @@ void fragment() {
 	float edge = sin(SCREEN_UV.x*view_size.x/129.0)*5.0+sin(SCREEN_UV.x*view_size.x/47.0)*2.0;
 	float depth = smoothstep(fade_start+edge,fade_end+edge,SCREEN_UV.y*view_size.y);
 	float direct = sun_at(ground_plane(object_root));
-	COLOR = vec4(.048,.058,.060,texture(TEXTURE,UV).a*(.05+.24*direct)*depth);
+	COLOR = vec4(.048,.058,.060,texture(TEXTURE,UV).a*(.07+.30*direct)*depth);
 }

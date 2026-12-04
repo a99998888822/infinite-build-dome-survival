@@ -147,6 +147,9 @@ func configure(value: Dictionary, unavailable: String, gold: int) -> void:
 	if new_weapon:
 		var weapon := DataRegistry.get_record("weapons", str(offer.get("target_id", "")))
 		_description.text = L10n.source(str(weapon.get("shop_description", weapon.get("description", offer.get("description", "")))))
+		var summary := ShopOfferGenerator.get_weapon_variant_summary(offer)
+		if not summary.is_empty():
+			_description.text = summary + "\n" + _description.text
 	# Keep item details on the title, so an empty purchase tooltip cannot
 	# inherit the card's text through Godot's parent tooltip lookup.
 	tooltip_text = ""

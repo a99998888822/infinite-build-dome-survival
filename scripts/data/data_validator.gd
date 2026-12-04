@@ -971,6 +971,10 @@ func _validate_augmentation_records(records: Array) -> void:
 			continue
 		var path := "augmentations[%d:%s]" % [record_index, str(record.get("id", ""))]
 		_validate_rarity(record, path)
+		_validate_non_negative_int(record, "load_cost", path)
+		var load_cost: Variant = record.get("load_cost", 0)
+		if not (load_cost is int or load_cost is float) or float(load_cost) < 2.0 or float(load_cost) > 6.0:
+			errors.append("%s.load_cost must be between 2 and 6." % path)
 		if record.has("enchantment_type") and not record.enchantment_type in ["buff", "spell", "element"]:
 			errors.append("%s.enchantment_type must be buff, spell or element." % path)
 		var weapon_bonuses: Variant = record.get("weapon_bonuses", {})

@@ -11,6 +11,12 @@
 - The user's preferred visual reference is the existing copper lamp's spray flame (`scripts/effects/copper_lamp_flame.gd` and `shaders/effects/copper_lamp_flame.gdshader`). Keep future spell VFX coherent with its pixel-art style: clear stepped silhouettes, broad color clusters, restrained particles, and readable palette steps. Preserve each element's own colors and identity.
 - Adapt pixelfx techniques to the current project's effects. Do not wholesale replace project effects with pixelfx originals. Compare the current effect, candidate references, and proposed adaptation direction on a review page before implementing the corresponding VFX refactor.
 
+## Dungeon prop art direction
+
+- The approved style sample is `artifacts/reference/dungeon_prop_style/source_board_r04.png`; the full rule set, palette, prompt template and acceptance thresholds live in [docs/asset/dungeon_prop_art_style.md](docs/asset/dungeon_prop_art_style.md). Generate new dungeon props, obstacles and scene pieces in that style, and reduce world props to **64x64** (2x display), not 128.
+- In short: flat solid fills with hard edges and a dark contour that lands on exactly one source pixel at 64, two to three tones per face, six to ten planes per prop, orthographic top-down. No oil-paint brushwork, gradients, speckle or pixel grid in the source; the pixel look comes only from the Picxel reduction step, which must pass the locked 16-colour palette.
+- The shipped near-view corner artwork is finished asset. Use it as tone and construction reference only; never regenerate it, and never reuse its pixel grid as a style reference.
+
 ## External-image pixel art workflow
 
 For requests to pixelize supplied high-resolution images, convert references into pixel-art assets, process character expressions, or use Picxel on image files, read `.agents/skills/picxel-external-images/SKILL.md` and use that project workflow. It accepts external files, requires no image-generation tool or image API key, and records AI-guided local pixel repairs honestly. Prefer it over the global Picxel generation workflow for these tasks. Source-code reviews and replacement of already completed assets do not start a new conversion task.

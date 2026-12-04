@@ -33,6 +33,7 @@ func add_item_from_base(
 	var item := {
 		"item_instance_id": "item_%06d" % _next_instance_number,
 		"base_item_id": base_item_id,
+		"load_cost": int(base_data.get("load_cost", 0)),
 		"category": str(base_data.get("category", "augmentation")),
 		"enchantment_type": str(base_data.get("enchantment_type", "")),
 		"rarity": str(base_data.get("rarity", "common")),
@@ -62,6 +63,13 @@ func get_items() -> Array[Dictionary]:
 		result.append(item.duplicate(true))
 	result.sort_custom(Callable(self, "_compare_acquired_order"))
 	return result
+
+
+static func get_load_cost(item: Dictionary) -> int:
+	if item.has("load_cost"):
+		return int(item.load_cost)
+	var base_id := str(item.get("base_item_id", ""))
+	return 0 if base_id.is_empty() else int(DataRegistry.get_record("augmentations", base_id).get("load_cost", 0))
 
 
 func take_unequipped_item_for_trade(item_instance_id: String) -> Dictionary:

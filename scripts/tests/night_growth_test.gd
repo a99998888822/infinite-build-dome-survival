@@ -14,6 +14,10 @@ func run() -> void:
 	get_tree().current_scene = game
 	await frames(12)
 	await boot()
+	# The lockdown owns its own test; this fixture needs the reinforcement channels
+	# to stay open across the long samples below.
+	evacuation.config["lockdown_at_minimum_reward"] = false
+	evacuation.config["lockdown_start_seconds"] = 100000.0
 	# Use the real countdown and renderer, including the frame before nightfall.
 	for sample in [[11.0,0.0],[10.0,0.0],[5.0,0.15625],[0.0,0.5]]:
 		manager.wave_time_left = sample[0]
@@ -35,6 +39,8 @@ func run() -> void:
 		check(is_equal_approx(float(evacuation.visual.night_material.get_shader_parameter("darkness")),sample[1]*0.88),"renderer receives night strength")
 		if review: await capture("night_%02d" % int(sample[0]))
 	# Every sample is a fresh instance with same-wave/difficulty stats underneath.
+	check(is_equal_approx(float(evacuation.config.health_growth_rate), 1.0), "night health growth runs at double the pressure slope")
+	var health_rate := float(evacuation.config.health_growth_rate)
 	var first: EnemyController
 	var first_hp := 0
 	var first_damage := 0.0
@@ -44,7 +50,7 @@ func run() -> void:
 		var enemy := result.enemy as EnemyController
 		check(enemy != null,"new enemy at night "+str(sample[0]))
 		if enemy == null: continue
-		check(absf(enemy.get_stat("max_hp")-float(result.hp)*(1.0+(float(sample[1])-1.0)*0.5))<=1.0,"spawn HP factor at "+str(sample[0]))
+		check(absf(enemy.get_stat("max_hp")-float(result.hp)*(1.0+(float(sample[1])-1.0)*health_rate))<=1.0,"spawn HP factor at "+str(sample[0]))
 		# Stats are integers, so an early-wave fractional base can differ by one
 		# point from the rounded spawn value multiplied by the night factor.
 		var expected_damage := minf(float(result.damage)*float(sample[2]), enemy.night_damage_limit(float(result.damage)))
@@ -205,7 +211,7 @@ func verify_damage_cap() -> void:
 	var enemy := spawn_probe(100000.0).enemy as EnemyController
 	check(enemy != null, "long-night sample exists")
 	if enemy == null: return
-	check(enemy.get_stat("max_hp") > 1000.0, "half-speed health growth remains unbounded")
+	check(enemy.get_stat("max_hp") > 1000.0, "doubled health growth remains unbounded")
 	var raw := enemy.player_attack_damage("melee_damage")
 	var mitigation := player.get_stat("damage_taken_percent") / 100.0
 	check(roundi(raw * mitigation) <= 33, "night damage rounds below one third of max HP after armor")

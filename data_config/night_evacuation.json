@@ -13,7 +13,7 @@
   "route_half_width": 170.0,
   "entrance_spawn_clearance": 360.0,
   "health_growth_start": 0.0,
-  "health_growth_rate": 0.5,
+  "health_growth_rate": 1.0,
   "damage_growth_start": 20.0,
   "pressure_double_seconds": 30.0,
   "pressure_late_gain_per_period": 0.35,
@@ -30,13 +30,6 @@
   "reward_decay_start": 15.0,
   "reward_decay_period": 24.0,
   "minimum_reward_multiplier": 0.2,
-  "fog_start_at_minimum_reward": true,
-  "fog_start_seconds": 70.0,
-  "fog_start_padding": 1000.0,
-  "fog_min_radius": 360.0,
-  "fog_shrink_gap": 50.0,
-  "fog_min_shrink_speed": 30.0,
-  "fog_tier_seconds": 10.0,
-  "fog_ground_ratio": 0.659,
-  "fog_edge_softness": 0.30
+  "lockdown_at_minimum_reward": true,
+  "lockdown_start_seconds": 70.0
 }

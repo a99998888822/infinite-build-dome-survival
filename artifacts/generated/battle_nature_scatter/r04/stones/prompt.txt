@@ -1,0 +1,34 @@
+A single object board of nine separate SMALL stones and rock clusters for a 2D top-down game, arranged in a strict 3-column x 3-row grid on a fully transparent background. Every object is small: nothing is wider than about one and a half metres. Each object stands alone inside its cell with wide empty margins; objects never touch, overlap, or cast shadows onto each other.
+
+THE ATTACHED SHEET: the left part shows the shape language (many small scattered props in one meadow, each with its own character). The right part is the colour truth: swatch ladders sampled from the target game's props. Copy no object from the sheet; use its value range.
+
+TONE - first acceptance gate:
+- Dark and muted, as if under a dim cave sky. These stones stand on a grey-green floor and must read as dark shapes, never as light grey rocks.
+- Stone: mid tone #393943 to #475150; lit tops no brighter than #537a73, only a few small faces reach #779a96; seams and undersides down to #15111c.
+- A single tiny lichen patch of #779a96 is allowed on at most two stones.
+- No white, no bright highlight, no rim light, no sandy brown, no blue-grey marble. Overall average brightness near 20 percent of white.
+
+RENDERING: hand-painted 2D game art at high resolution. Broad colour planes with one darker tone inside each plane, a thin dark contour, crisp readable silhouette, restrained surface detail: hairline cracks, chipped corners, one split face, a little grit. This is NOT pixel art: no pixel grid, no blocky steps, no dithering, no posterised bands. No photorealistic texture, no 3D render.
+
+DETAIL BUDGET - three scales for every object: (1) a chunky irregular silhouette with chipped edges; (2) six to ten large planes each split into two or three neighbouring tones; (3) material detail inside the silhouette. Never scatter loose gravel or specks around a stone.
+
+CAMERA - the battlefield looks down at the ground from 41 degrees. Ground-plane circles read as 1.52:1 wide ellipses, so every stone shows a broad top face, a narrow front face and a dark base; vertical faces are compressed to about 0.75 of their true height. No horizon line, no vanishing point, no perspective convergence.
+
+TOP ROW, left to right:
+1. ROUND BOULDER, about 1.5 m wide and 1.0 m tall: one big dome with a wide lit top, three chipped facets, a deep dark base.
+2. FLAT SLAB, about 1.4 m wide and 0.6 m tall: a broad thin plate lifted slightly at one corner, edge chips.
+3. ANGULAR CHUNK, about 1.0 m wide and 0.9 m tall: sharp broken planes, one clean split face.
+
+MIDDLE ROW, left to right:
+4. STACKED PAIR, about 1.2 m wide and 1.1 m tall: a big slab with a smaller stone leaning on it.
+5. CLUSTER OF THREE, about 1.3 m wide and 0.8 m tall: three stones of different size, each clearly separated by a dark gap.
+6. SPLIT ROCK, about 1.0 m wide and 0.9 m tall: one wedge-shaped stone with a wide crack running through it.
+
+BOTTOM ROW, left to right:
+7. SINGLE STONE, about 0.7 m wide and 0.5 m tall: two planes, a chipped corner.
+8. HANDFUL OF PEBBLES, about 0.6 m wide and 0.3 m tall: four small stones with distinct gaps.
+9. LOW RUBBLE HEAP, about 0.9 m wide and 0.4 m tall: five or six broken fragments heaped into a low mound, dark gaps between them.
+
+Keep the relative sizes as written.
+
+Absolutely no text, letters, numbers, watermark, signature, border or frame.

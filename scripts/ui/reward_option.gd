@@ -522,7 +522,9 @@ func _stop_icon_float() -> void:
 
 
 func _build_description_text(offer: Dictionary) -> String:
-	return L10n.source(str(offer.get("description", "")))
+	var description := L10n.source(str(offer.get("description", "")))
+	var summary := ShopOfferGenerator.get_weapon_variant_summary(offer)
+	return description if summary.is_empty() else summary + "\n" + description
 
 
 func _on_card_mouse_entered() -> void:

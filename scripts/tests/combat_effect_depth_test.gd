@@ -37,7 +37,9 @@ func _run() -> void:
 	get_window().unfocusable = true
 	get_window().size = Vector2i(1280,720)
 	get_tree().node_added.connect(func(node: Node):
-		if node is CavernPopulationBackdrop: node.population_seed = 20261022)
+		if node is CavernGrasslandBackdrop:
+			node.population_seed = 20261022
+			node.grass_clusters_enabled = true)
 	game = load("res://scenes/core/game_root.tscn").instantiate() as GameRoot
 	get_window().add_child(game)
 	get_tree().current_scene = game

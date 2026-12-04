@@ -10,7 +10,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data_config/cavern_meadow_battlefield.json"))
-	config.surface_texture = CavernSunlightBackdrop.CLOUD_TEXTURE.resource_path
+	# The surface is procedural now; only the placement context is still an asset.
 	config.surface_context = CavernSunlightBackdrop.ROCK_FACE_MASK.resource_path
 	var path := "user://cavern_config_source_test_%d.json" % Time.get_ticks_usec()
 	var file := FileAccess.open(path, FileAccess.WRITE)
@@ -30,18 +30,21 @@ func _run() -> void:
 	add_child(backdrop)
 	backdrop._setup()
 	backdrop.set_process(false)
-	var texture := backdrop.ground_material.get_shader_parameter("surface_texture") as Texture2D
+	# The ground is procedural now, so the surface texture no longer reaches the
+	# material; what still has to survive setup is the configured context image that
+	# drives scenery sampling, plus the tilt every ground receiver uses.
+	var shader_ok := backdrop.ground_material.shader != null \
+		and backdrop.ground_material.shader.resource_path == "res://shaders/terrain/meadow_ground.gdshader"
 	var expected_context := CavernSunlightBackdrop.ROCK_FACE_MASK.get_image()
 	if expected_context.is_compressed(): expected_context.decompress()
-	var texture_ok := texture != null and texture.resource_path == str(config.surface_texture)
 	var context_ok := backdrop.surface_context.get_data() == expected_context.get_data()
-	print("PASS " if texture_ok else "FAIL ", "configured texture survives production sunlight shader setup")
+	print("PASS " if shader_ok else "FAIL ", "ground material runs the production procedural shader")
 	print("PASS " if context_ok else "FAIL ", "configured context drives terrain sampling after grassland setup")
 	backdrop.detach_player()
 	backdrop.free()
 	horizon.free()
 	player.free()
 	DirAccess.remove_absolute(path)
-	var failures := int(not texture_ok) + int(not context_ok)
+	var failures := int(not shader_ok) + int(not context_ok)
 	print("CAVERN_CONFIG_SOURCE_TEST checks=2 failures=", failures)
 	get_tree().quit(1 if failures else 0)

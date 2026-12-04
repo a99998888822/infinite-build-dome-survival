@@ -109,8 +109,8 @@ func equip_weapon(weapon_id: String) -> bool:
 	return _equip_weapon_internal(weapon_id, "equip")
 
 
-func try_buy_weapon(weapon_id: String) -> bool:
-	return _equip_weapon_internal(weapon_id, "purchase")
+func try_buy_weapon(weapon_id: String, variant: Dictionary = {}) -> bool:
+	return _equip_weapon_internal(weapon_id, "purchase", variant)
 
 
 func remove_weapon(weapon_id: String) -> void:
@@ -185,6 +185,8 @@ func request_manual_attachment_replacement(weapon_id: String, item_instance_id: 
 		return false
 	if not ATTACHABLE_ITEM_CATEGORIES.has(str(item.get("category", ""))):
 		return false
+	if not can_afford_attachment(weapon, item, target_index):
+		return false
 	var replaced := weapon.replace_attachment_instance(target_index, item)
 	if replaced.is_empty():
 		return false
@@ -207,6 +209,8 @@ func attach_item_to_weapon(weapon_id: String, item_instance_id: String) -> bool:
 	if not ATTACHABLE_ITEM_CATEGORIES.has(str(item.get("category", ""))):
 		return false
 	if not weapon.get_attachment_incompatibility(item).is_empty():
+		return false
+	if not can_afford_attachment(weapon, item):
 		return false
 	var equipped_weapon_id := str(item.get("equipped_weapon_id", ""))
 	if equipped_weapon_id == weapon_id:
@@ -371,8 +375,31 @@ func get_total_load_cost() -> int:
 	return total
 
 
-func can_add_weapon(weapon_id: String) -> bool:
-	return get_total_load_cost() + _get_weapon_load_cost(weapon_id) <= _get_load_capacity() or reserve_weapons.size() < reserve_capacity
+func can_add_weapon(weapon_id: String, variant: Dictionary = {}) -> bool:
+	var cost := int(variant.get("base_load_cost", _get_weapon_load_cost(weapon_id)))
+	cost += ItemInventory.get_load_cost({"base_item_id": variant.get("initial_attachment_id", "")})
+	if owner_player != null and owner_player.item_inventory != null:
+		for item in owner_player.item_inventory.get_equipped_items_for_weapon(weapon_id):
+			cost += ItemInventory.get_load_cost(item)
+	return _can_add_load(cost) or reserve_weapons.size() < reserve_capacity
+
+
+func can_afford_attachment(weapon: WeaponInstance, item: Dictionary, replacing_index: int = -1) -> bool:
+	if not weapon_instances.has(weapon):
+		return true
+	var delta := ItemInventory.get_load_cost(item)
+	var source := get_weapon_instance(str(item.get("equipped_weapon_id", "")))
+	if weapon_instances.has(source):
+		delta = 0
+	if replacing_index >= 0:
+		var attachments := weapon.get_attached_item_instances()
+		if replacing_index < attachments.size():
+			delta -= ItemInventory.get_load_cost(attachments[replacing_index])
+	return delta <= 0 or _can_add_load(delta)
+
+
+func _can_add_load(cost: int) -> bool:
+	return get_total_load_cost() + cost <= _get_load_capacity()
 
 
 func get_load_capacity() -> int:
@@ -403,7 +430,7 @@ func tick(delta: float) -> void:
 			_try_attack_with_weapon(weapon)
 
 
-func _equip_weapon_internal(weapon_id: String, action: String) -> bool:
+func _equip_weapon_internal(weapon_id: String, action: String, variant: Dictionary = {}) -> bool:
 	if owner_player == null:
 		_fail(weapon_id, "missing_owner_player")
 		return false
@@ -416,21 +443,31 @@ func _equip_weapon_internal(weapon_id: String, action: String) -> bool:
 	if not MobileProfile.weapon_available(weapon_id):
 		_fail(weapon_id, "platform_unavailable")
 		return false
-	if not can_add_weapon(weapon_id):
+	if not can_add_weapon(weapon_id, variant):
 		var reason := "load_capacity_exceeded_on_purchase" if action == "purchase" else "load_capacity_exceeded"
 		_fail(weapon_id, reason)
 		return false
 
 	var weapon := WeaponInstance.new()
-	if not weapon.initialize(weapon_id, owner_player):
+	if not weapon.initialize(weapon_id, owner_player, variant):
 		_fail(weapon_id, "initialize_failed")
 		return false
+	var initial_id := str(variant.get("initial_attachment_id", ""))
+	var inventory := owner_player.item_inventory
+	var starting_items: Array[Dictionary] = []
+	if inventory != null:
+		starting_items = inventory.get_equipped_items_for_weapon(weapon_id)
+	if not initial_id.is_empty():
+		var initial_data := DataRegistry.get_record("augmentations", initial_id)
+		if inventory == null or initial_data.is_empty() or not weapon.has_available_attachment_slot() or not weapon.get_attachment_incompatibility(initial_data).is_empty():
+			_fail(weapon_id, "incompatible_enchantment")
+			return false
+		weapon.attach_item_instance(inventory.add_item_from_base(initial_id, "weapon_offer", weapon_id))
 	weapon.principal_getter = Callable(self, "get_current_principal")
 	weapon.use_active_range_rules = active_combat_enabled
-	if owner_player.item_inventory != null:
-		for starting_item in owner_player.item_inventory.get_equipped_items_for_weapon(weapon_id):
-			if not weapon.attach_item_instance(starting_item):
-				owner_player.item_inventory.clear_equipped_weapon(str(starting_item.get("item_instance_id", "")))
+	for starting_item in starting_items:
+		if not weapon.attach_item_instance(starting_item):
+			inventory.clear_equipped_weapon(str(starting_item.get("item_instance_id", "")))
 	if get_total_load_cost() + weapon.get_load_cost() <= _get_load_capacity():
 		weapon_instances.append(weapon)
 	else:

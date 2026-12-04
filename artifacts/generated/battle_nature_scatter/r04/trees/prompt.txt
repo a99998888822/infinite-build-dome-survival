@@ -1,0 +1,35 @@
+A single object board of nine separate SMALL forest props for a 2D top-down game, arranged in a strict 3-column x 3-row grid on a fully transparent background. Every object is small: nothing is taller than about two metres, and the largest object is only about a third of its cell height. Each object stands alone inside its cell with wide empty margins; objects never touch, overlap, or cast shadows onto each other.
+
+THE ATTACHED SHEET: the left part shows the shape language to follow - many small trees of clearly different species packed into one meadow: dark conifers, bare branching trees, and low rounded shrubs. The right part is the colour truth: swatch ladders sampled from the target game's props. Copy no object from the sheet; use its shapes and its value range.
+
+TONE - first acceptance gate:
+- Dark and muted, as if under a dim cave sky. These props stand on a grey-green floor and must read as dark shapes, never as bright objects.
+- Conifer needles: mid tone #46605a to #537a73, lit tips no brighter than #779a96, gaps and undersides down to #15111c.
+- Bark and bare branches: mid tone #211926 to #412e3c, lit edge no brighter than #4d3133, core to #0c090d.
+- Shrubs: the same muted grey-teal as the conifers.
+- No white, no bright highlight, no rim light, no light grey wood, no yellow-green, no autumn orange. Overall average brightness near 22 percent of white, not 35 percent or more.
+
+RENDERING: hand-painted 2D game art at high resolution. Broad colour planes with one darker tone inside each plane, a thin dark contour, crisp readable silhouette, restrained surface detail: needle clumps, bark ridges, split branch ends. This is NOT pixel art: no pixel grid, no blocky steps, no dithering, no posterised bands. No photorealistic texture, no 3D render.
+
+DETAIL BUDGET - three scales for every object: (1) a chunky irregular silhouette with chipped edges; (2) six to ten large planes each split into two or three neighbouring tones; (3) material detail inside the silhouette. Never scatter loose specks, needles or gravel around a prop.
+
+CAMERA - the battlefield looks down at the ground from 41 degrees. Ground-plane circles read as 1.52:1 wide ellipses, low masses show their top faces, vertical faces are compressed to about 0.75 of their true height, and every tree shows the top of its crown. No horizon line, no vanishing point, no perspective convergence.
+
+TOP ROW, left to right - three conifers, needle masses built from angular clumps, never a smooth triangle:
+1. TALL THIN conifer, about 0.7 m wide and 2.1 m tall: narrow spire, four tiers of chunky needle clumps, short dark trunk.
+2. BROAD SQUAT conifer, about 1.2 m wide and 1.3 m tall: wide layered skirt, the crown top clearly visible.
+3. YOUNG CONIFER, about 0.8 m wide and 1.1 m tall: three uneven tiers, a few gaps showing the trunk.
+
+MIDDLE ROW, left to right - three bare branching trees with no leaves:
+4. FORKED BARE TREE, about 1.0 m wide and 1.9 m tall: clean two-way fork, four or five stubby branches, dark maroon bark.
+5. GNARLED BARE TREE, about 1.1 m wide and 1.5 m tall: twisted trunk, one limb bent sideways, torn bark scar.
+6. DEAD STUMP, about 0.7 m wide and 0.6 m tall: broken splintered top, two short root spurs.
+
+BOTTOM ROW, left to right - three low shrubs and saplings:
+7. ROUND SHRUB, about 0.9 m wide and 0.8 m tall: three overlapping needle clumps, no visible trunk.
+8. SPIKY SHRUB, about 0.8 m wide and 0.9 m tall: five sharp needle fans spreading up and out.
+9. TWIN SAPLING, about 0.6 m wide and 1.2 m tall: two thin stems from one root, a handful of short branches.
+
+Keep the relative sizes as written: all nine are small, and the conifers are the largest.
+
+Absolutely no text, letters, numbers, watermark, signature, border or frame.

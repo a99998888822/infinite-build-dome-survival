@@ -23,7 +23,7 @@
   "files": [
     {
       "path": "scripts/picxel.py",
-      "sha256": "841f0518af62f99a932634cd0b7ca953308fec168915692018518f2f2289797f",
+      "sha256": "8fa42b7a92cc01b062fbdc805b910adffd60b7f83e7ed6276f98aa7787644589",
       "upstream_sha256": "d9a4c463b44c68fc28005ff94ff61366c85baeed938b89c80d71a506ac6f3912"
     },
     {
@@ -32,12 +32,12 @@
     },
     {
       "path": "scripts/panel.py",
-      "sha256": "750902a3eeb3244f5a88dc12c311fe8e0c568cd7db77ba4d09f2b357ce9771f3",
+      "sha256": "7a91785c23438a32ce543002030bd7e48322de66891ae2faa9669febcd03acf7",
       "upstream_sha256": "895b009053be6da098a9e1122ae3979644a1f8e778764e4ee7cb2b1bce141639"
     },
     {
       "path": "scripts/panel.html",
-      "sha256": "f2f3b1180f1fb4300ec07e2c1f1fe43695db38de7a3a957498eaafc0845eb8d8",
+      "sha256": "70b0e48bbf03669f04a09e979f8a5b56bcebe50115247d378718a34c5443c496",
       "upstream_sha256": "d5527b9136e1f47aeba282e7cd22b712003ea9c03bc655ae320aadde4bb6471a"
     },
     {
@@ -58,7 +58,7 @@
     },
     {
       "path": "SPEC.md",
-      "sha256": "945971f140b1d797b90e7856fa4757353f115bb45ac48aab8eedecdaaf72bf70",
+      "sha256": "d66601bc23c131fc65055018ae1ba97fc257ab748e426b61c6da81b9395957cc",
       "upstream_sha256": "65f06dbfb30a845f88ef61299ef0f739680196f19484ba177ef795afb8f2e398"
     },
     {
@@ -72,6 +72,7 @@
     "2026-10-21: project 96/192px support across grid validation, panel and SPEC; optional preserve_canvas imports registered sprite frames without per-pose fitting; default palette target remains 128.",
     "2026-10-22: add 12/24/36 native grids and panel choices; rectangular ground assets use transparent-row cropping after review, without resized delivery.",
     "2026-10-22: add 372px native portrait grids across import, validation and the project panel; no image-model API used.",
-    "2026-10-22: add independent 48px settlement thumbnail grids across import, validation, delivery and panel sizes; retain direct high-resolution source conversion."
+    "2026-10-22: add independent 48px settlement thumbnail grids across import, validation, delivery and panel sizes; retain direct high-resolution source conversion.",
+    "2026-11-24: add 72px native grids (SIZES in picxel.py/panel.py, panel size button, SPEC and SKILL size list) on user request for 64/72/96 output; no image-model API used."
   ]
 }

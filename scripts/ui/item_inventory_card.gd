@@ -186,6 +186,9 @@ func _build_tooltip(include_title := true) -> String:
 		_get_type_label(),
 		L10n.source(str(RARITY_LABELS.get(rarity, L10n.text("ui.common.unknown")))),
 	])
+	var load_cost := ItemInventory.get_load_cost(item_instance)
+	if load_cost > 0:
+		lines.append(L10n.text("ui.weapon.stats.load") % load_cost)
 	var description := L10n.source(str(item_instance.get("description", "")))
 	if not description.is_empty():
 		lines.append("[color=#FFFFFF]%s[/color]" % description)

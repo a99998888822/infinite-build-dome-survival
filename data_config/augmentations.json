@@ -1,6 +1,7 @@
 [
   {
     "id": "scroll_tornado",
+    "load_cost": 6,
     "release_locked": false,
     "display_name": "龙卷",
     "description": "命中时生成沿攻击方向移动的龙卷，持续3秒，每0.5秒造成25%元素伤害。经过火池变为火龙卷，经过冰场变为霜龙卷，分别施加燃烧或冰冷。",
@@ -14,6 +15,7 @@
   },
   {
     "id": "scroll_radial",
+    "load_cost": 6,
     "release_locked": false,
     "display_name": "环射",
     "description": "投射物数量+2，所有投射物向四周均匀发射。与卫星互斥。",
@@ -23,6 +25,7 @@
   },
   {
     "id": "scroll_orbit",
+    "load_cost": 5,
     "release_locked": false,
     "display_name": "环绕",
     "description": "投射物改为环绕自身飞行。冷却时间决定绕行一圈的时间，攻击距离决定半径，数量决定同时环绕的弹体数。",
@@ -32,6 +35,7 @@
   },
   {
     "id": "scroll_giant",
+    "load_cost": 5,
     "release_locked": false,
     "display_name": "巨弹",
     "description": "将此前形成的投射物融铸为一枚巨弹，合计伤害；数量越多，体积越大。",
@@ -41,6 +45,7 @@
   },
   {
     "id": "scroll_guard",
+    "load_cost": 3,
     "release_locked": false,
     "display_name": "格挡",
     "description": "攻击可以击毁敌方投射物。消弹不触发命中附魔，也不消耗穿透次数。",
@@ -50,6 +55,7 @@
   },
   {
     "id": "scroll_satellite",
+    "load_cost": 6,
     "release_locked": false,
     "display_name": "卫星",
     "description": "投射物数量+1，保留一枚主弹，其余投射物环绕主弹飞行。新增弹体使用原始单弹伤害和体积。与环射互斥。",
@@ -59,6 +65,7 @@
   },
   {
     "id": "scroll_might",
+    "load_cost": 2,
     "release_locked": false,
     "display_name": "巨力",
     "description": "全部伤害增加20%",
@@ -74,6 +81,7 @@
   },
   {
     "id": "scroll_wisdom",
+    "load_cost": 2,
     "release_locked": false,
     "display_name": "智慧",
     "description": "元素伤害增加30%",
@@ -89,6 +97,7 @@
   },
   {
     "id": "scroll_multishot",
+    "load_cost": 5,
     "display_name": "多投",
     "description": "投射物数量+1",
     "enchantment_type": "buff",
@@ -103,6 +112,7 @@
   },
   {
     "id": "scroll_domain",
+    "load_cost": 4,
     "display_name": "领域",
     "description": "伤害范围+30",
     "enchantment_type": "buff",
@@ -117,6 +127,7 @@
   },
   {
     "id": "scroll_precision",
+    "load_cost": 2,
     "release_locked": false,
     "display_name": "会心",
     "description": "暴击率增加25%",
@@ -132,6 +143,7 @@
   },
   {
     "id": "scroll_lethality",
+    "load_cost": 2,
     "release_locked": false,
     "display_name": "致命",
     "description": "暴击伤害增加50%",
@@ -147,6 +159,7 @@
   },
   {
     "id": "scroll_haste",
+    "load_cost": 2,
     "release_locked": false,
     "display_name": "迅捷",
     "description": "攻击速度+25%",
@@ -162,6 +175,7 @@
   },
   {
     "id": "scroll_bounce",
+    "load_cost": 5,
     "release_locked": false,
     "display_name": "弹跳",
     "description": "首次命中时，在命中位置立刻追加一次攻击",
@@ -176,6 +190,7 @@
   },
   {
     "id": "scroll_water",
+    "load_cost": 3,
     "display_name": "水流",
     "description": "命中时对周围敌人造成一次45%元素伤害并打湿5秒，使其减速20%",
     "enchantment_type": "element",
@@ -197,6 +212,7 @@
   },
   {
     "id": "scroll_light_sword",
+    "load_cost": 5,
     "display_name": "光辉剑",
     "description": "命中后召唤纯白大剑，延迟0.5秒落下，造成65%元素伤害并施加感光。\n感光：下一次受伤增加30%，随后消耗",
     "enchantment_type": "element",
@@ -219,6 +235,7 @@
   },
   {
     "id": "scroll_black_hole",
+    "load_cost": 5,
     "display_name": "黑洞",
     "description": "吸附附近敌人0.85秒，造成一次45%元素伤害并施加2秒致盲",
     "enchantment_type": "element",
@@ -240,6 +257,7 @@
   },
   {
     "id": "scroll_fire",
+    "load_cost": 3,
     "display_name": "火焰",
     "description": "命中后施加燃烧，每0.5秒造成10%元素伤害；散落种子可形成持续3秒的火焰池",
     "enchantment_type": "element",
@@ -275,6 +293,7 @@
   },
   {
     "id": "scroll_explosion",
+    "load_cost": 2,
     "release_locked": false,
     "display_name": "震荡",
     "description": "命中时释放震荡波，向四周推开附近敌人",
@@ -298,6 +317,7 @@
   },
   {
     "id": "scroll_lightning",
+    "load_cost": 5,
     "display_name": "电火花",
     "description": "命中后释放闪电链，对当前目标和范围内另一个目标造成55%元素伤害，并施加0.5s麻痹",
     "enchantment_type": "element",
@@ -360,6 +380,7 @@
   },
   {
     "id": "scroll_electric_spark",
+    "load_cost": 4,
     "display_name": "落雷",
     "description": "命中后延迟0.5秒后从高空劈下闪电，造成60%元素伤害",
     "enchantment_type": "element",
@@ -402,6 +423,7 @@
   },
   {
     "id": "scroll_split",
+    "load_cost": 6,
     "display_name": "分裂",
     "description": "生成2个45%原伤害的子攻击",
     "enchantment_type": "spell",
@@ -434,6 +456,7 @@
   },
   {
     "id": "scroll_pierce",
+    "load_cost": 2,
     "display_name": "穿透",
     "description": "投射物命中目标后仍可继续飞行，额外命中2个敌人",
     "enchantment_type": "spell",
@@ -476,6 +499,7 @@
   },
   {
     "id": "scroll_ice",
+    "load_cost": 3,
     "display_name": "结霜",
     "description": "命中点生成持续3秒的寒冰领域，敌人首次接触时受到25%元素伤害并减速40%",
     "enchantment_type": "element",
@@ -513,6 +537,7 @@
   },
   {
     "id": "scroll_wind",
+    "load_cost": 5,
     "display_name": "风刃",
     "description": "命中后释放月牙风刃，造成70%元素伤害并推开敌人",
     "enchantment_type": "element",

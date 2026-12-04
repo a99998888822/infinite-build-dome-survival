@@ -65,6 +65,9 @@ const PAID_NEW_WEAPON_WEIGHTS := [18, 12, 6, 3, 1]
 const FREE_NEW_WEAPON_WEIGHTS := [12, 6, 3, 1, 1]
 const HIGH_LOAD_NEW_WEAPON_THRESHOLD := 50
 const HIGH_LOAD_NEW_WEAPON_MULTIPLIER := 2
+const WEAPON_VARIANT_PROFILES := [Vector3i(-3, 0, 20), Vector3i(-1, 0, 10), Vector3i(0, 0, 35), Vector3i(2, 0, 10), Vector3i(5, 1, 22), Vector3i(10, 2, 3)]
+const INITIAL_ENCHANTMENT_CHANCE := 0.20
+const INITIAL_ENCHANTMENTS := ["scroll_guard", "scroll_might", "scroll_wisdom", "scroll_precision", "scroll_lethality", "scroll_haste", "scroll_pierce", "scroll_split"]
 
 
 func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
@@ -97,8 +100,11 @@ func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
 			continue
 		if not unlocked_weapon_ids.is_empty() and not unlocked_weapon_ids.has(weapon_id):
 			continue
-		var weapon_load_cost := int(weapon_data.get("load_cost", 0))
-		if load_capacity > 0 and current_load + weapon_load_cost > load_capacity and int(context.get("reserve_slots_available", 0)) <= 0:
+		var available_load := -1
+		if context.has("load_capacity") and int(context.get("reserve_slots_available", 0)) <= 0:
+			available_load = maxi(0, load_capacity - current_load)
+		var weapon_variant := _roll_weapon_variant(weapon_data, available_load)
+		if weapon_variant.is_empty():
 			continue
 		var weapon_tags := _to_string_array(weapon_data.get("tags", []))
 		candidates.append(_build_candidate_entry({
@@ -109,7 +115,8 @@ func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
 			"target_id": weapon_id,
 			"display_name": str(weapon_data.get("display_name", weapon_id)),
 			"icon": str(weapon_data.get("icon", "")),
-			"load_cost": int(weapon_data.get("load_cost", 0)),
+			"load_cost": int(weapon_variant.base_load_cost) + ItemInventory.get_load_cost({"base_item_id": weapon_variant.initial_attachment_id}),
+			"weapon_variant": weapon_variant,
 			"description": str(weapon_data.get("description", "")),
 			"bond_id": str(weapon_data.get("bond_id", "")),
 			"tags": weapon_tags,
@@ -181,6 +188,48 @@ func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
 	for candidate in candidates:
 		ShopPricing.apply(candidate, context)
 	return candidates
+
+
+func _roll_weapon_variant(data: Dictionary, available_load: int) -> Dictionary:
+	var base_load := int(data.get("load_cost", 0))
+	var base_slots := int(data.get("attachment_slots", 1))
+	var profiles: Array[Dictionary] = []
+	for profile in WEAPON_VARIANT_PROFILES:
+		var cost := maxi(1, base_load + profile.x)
+		if available_load < 0 or cost <= available_load:
+			profiles.append({"base_load_cost": cost, "attachment_slots": base_slots + profile.y, "weight": profile.z})
+	var result := _pick_weighted_candidate(profiles)
+	if result.is_empty():
+		return result
+	result.erase("weight")
+	result["initial_attachment_id"] = ""
+	if int(result.attachment_slots) <= 0 or randf() >= INITIAL_ENCHANTMENT_CHANCE:
+		return result
+	var eligible: Array[String] = []
+	for id in INITIAL_ENCHANTMENTS:
+		var item := DataRegistry.get_record("augmentations", id)
+		if item.is_empty() or bool(item.get("release_locked", false)):
+			continue
+		if available_load >= 0 and int(result.base_load_cost) + ItemInventory.get_load_cost(item) > available_load:
+			continue
+		if item.get("effect_ids", []).any(func(effect): return effect in data.get("unsupported_effects", []) or not AttackPatternPlan.supports(str(data.id), str(effect))):
+			continue
+		eligible.append(id)
+	if not eligible.is_empty():
+		result.initial_attachment_id = eligible.pick_random()
+	return result
+
+
+static func get_weapon_variant_summary(offer: Dictionary) -> String:
+	var variant: Dictionary = offer.get("weapon_variant", {})
+	if variant.is_empty():
+		return ""
+	var initial_id := str(variant.get("initial_attachment_id", ""))
+	var occupied := 0 if initial_id.is_empty() else 1
+	var summary := L10n.text("ui.shop.weapon_variant") % [int(offer.get("load_cost", 0)), occupied, int(variant.attachment_slots)]
+	if occupied > 0:
+		summary += "\n" + L10n.text("ui.shop.weapon_initial_enchantment") % L10n.record_text(DataRegistry.get_record("augmentations", initial_id), "display_name")
+	return summary
 
 
 func get_rarity_luck_requirement(rarity: String) -> int:

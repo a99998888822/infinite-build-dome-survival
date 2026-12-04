@@ -1524,7 +1524,7 @@ func get_offer_unavailable_reason(offer: Dictionary, check_gold: bool = true) ->
 		ShopOfferGenerator.OFFER_NEW_WEAPON:
 			if _bound_loadout == null or _bound_loadout.has_weapon(target):
 				return "weapon_already_owned"
-			if not _bound_loadout.can_add_weapon(target):
+			if not _bound_loadout.can_add_weapon(target, offer.get("weapon_variant", {})):
 				return "load_capacity_exceeded"
 		ShopOfferGenerator.OFFER_WEAPON_UPGRADE:
 			var weapon := _bound_loadout.get_weapon_instance(target) if _bound_loadout != null else null
@@ -1613,6 +1613,8 @@ func submit_enchantment_operation(action: String, weapon_id: String, item_id: St
 			var incompatibility := weapon.get_attachment_incompatibility(item, target_index if action == "replace" else -1)
 			if not incompatibility.is_empty():
 				return {"success": false, "reason": "incompatible_enchantment", "message": incompatibility}
+			if not _bound_loadout.can_afford_attachment(weapon, item, target_index if action == "replace" else -1):
+				return {"success": false, "reason": "load_capacity_exceeded", "message": L10n.text("error.bank.insufficient_load")}
 	_transaction_busy = true
 	var success := false
 	if action == "attach":
@@ -1721,7 +1723,7 @@ func _apply_shop_offer(offer_type: String, target_id: String, offer: Dictionary,
 		ShopOfferGenerator.OFFER_RELIC:
 			return _bound_player != null and _bound_player.add_relic(target_id)
 		ShopOfferGenerator.OFFER_NEW_WEAPON:
-			return _bound_loadout != null and _bound_loadout.try_buy_weapon(target_id)
+			return _bound_loadout != null and _bound_loadout.try_buy_weapon(target_id, offer.get("weapon_variant", {}))
 		ShopOfferGenerator.OFFER_WEAPON_UPGRADE:
 			if _bound_loadout == null:
 				return false

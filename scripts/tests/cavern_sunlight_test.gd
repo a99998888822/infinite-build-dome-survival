@@ -20,7 +20,13 @@ func _ready() -> void:
 		if arg.begins_with("--capture-dir="): output = arg.trim_prefix("--capture-dir=")
 		if arg == "--record": record = true
 		if arg == "--depth-only": depth_only = true
+	get_tree().node_added.connect(_enable_review_grass)
 	_run.call_deferred()
+
+func _enable_review_grass(node: Node) -> void:
+	if node is CavernSunlightBackdrop and not node.is_node_ready():
+		check(not node.grass_clusters_enabled, "production battle disables grass clusters by default")
+		node.grass_clusters_enabled = true
 
 func frames(count: int = 6) -> void:
 	for i in count: await get_tree().process_frame

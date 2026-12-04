@@ -511,28 +511,6 @@ func take_damage(raw_damage: int, source_id: String = "") -> int:
 	return shield_damage + health_damage
 
 
-## Night fog erodes health directly: shields, armor and invincibility frames do not
-## apply, so the per-second tiers stay exact even while enemies are hitting.
-func apply_black_fog_damage(amount: int) -> int:
-	if not alive or _resolving_death or amount <= 0 or evacuation_sheltered:
-		return 0
-	var previous_hp := current_hp
-	current_hp = maxi(current_hp - amount, 0)
-	var maximum_hp := int(get_stat("max_hp"))
-	var dealt := previous_hp - current_hp
-	if dealt <= 0:
-		return 0
-	health_damage_taken.emit(previous_hp, current_hp, maximum_hp)
-	_apply_damage_flash()
-	_refresh_relic_dynamic_effects()
-	hp_changed.emit(current_hp, maximum_hp, current_shield)
-	if current_hp <= 0:
-		_die("black_fog")
-	if alive:
-		damage_taken.emit(dealt, "black_fog")
-	return dealt
-
-
 func _apply_damage_flash() -> void:
 	if sprite == null:
 		return

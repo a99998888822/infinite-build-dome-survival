@@ -613,7 +613,7 @@ func _run_weapon_checks() -> bool:
 	var initialized := loadout.initialize(player)
 	var starting_weapons_equipped := loadout.get_weapon_instances().size() == 2 and loadout.has_weapon("weapon_void_blade") and loadout.has_weapon("weapon_dash_blade")
 	passed = _print_check_result("weapon loadout initialize", initialized and starting_weapons_equipped) and passed
-	passed = _print_check_result("weapon load cost", loadout.get_total_load_cost() == 42 and loadout.get_load_capacity() == 100) and passed
+	passed = _print_check_result("weapon and starter enchantment load cost", loadout.get_total_load_cost() == 47 and loadout.get_load_capacity() == 100) and passed
 
 	var weapon := loadout.get_weapon_instance("weapon_void_blade")
 	passed = _print_check_result("weapon instance lookup", weapon != null) and passed
