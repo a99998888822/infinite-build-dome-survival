@@ -102,18 +102,22 @@ func _run() -> void:
 	report("TOTAL interest=%d rate=%.1f%% principal=%d max_dividend=×%d max_settles=%d" % [
 		total_interest, finance.get_interest_rate(), finance.principal, max_multiplier, max_settles])
 
-	# Interest no longer buys Talent Points; the settlement only reads waves, kills,
-	# damage and survival time.
-	var drained := {"waves": WAVES, "kills": 0, "damage": 0, "seconds": 0.0}
+	# Bank interest is part of the settlement's gold line now, so a rich bank can
+	# cross a digit tier; anything below the three-digit start still pays nothing.
+	var drained := {"waves": 2, "kills": 0, "damage": 0, "seconds": 0.0}
 	var without_interest := RunSettlement.build(drained, true, "1")
 	var with_interest: Dictionary = drained.duplicate(true)
 	with_interest["interest"] = total_interest
 	with_interest["gold"] = 50000000
 	var rich := RunSettlement.build(with_interest, true, "1")
-	report("SETTLE interest=%d ignored=%s base=%d" % [
-		total_interest, str(without_interest.camp_currency == rich.camp_currency), without_interest.base_camp_currency])
-	check(without_interest.camp_currency == rich.camp_currency, "interest and gold never buy talent points")
-	check(without_interest.contributions[3] == 0, "the harness records no survival time, so that share stays zero")
+	var near_miss: Dictionary = drained.duplicate(true)
+	near_miss["interest"] = 99
+	var below_tier := RunSettlement.build(near_miss, true, "1")
+	report("SETTLE interest=%d gold_row=%d waves=%d base=%d" % [
+		total_interest, int(rich.contributions[1]), int(without_interest.contributions[0]), int(without_interest.base_talent_points)])
+	check(without_interest.talent_points == 6 and int(without_interest.contributions[1]) == 0, "a two-wave clear without bank interest pays only its wave points")
+	check(below_tier.talent_points == without_interest.talent_points, "interest below the gold tier threshold stays worthless")
+	check(rich.talent_points > without_interest.talent_points and int(rich.contributions[1]) > 0, "bank interest and picked-up gold now feed the settlement gold tier")
 
 	print("INTEREST_BALANCE_COMPLETE checks=%d failures=%d" % [checks, failures])
 	game.queue_free()

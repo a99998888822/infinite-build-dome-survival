@@ -33,6 +33,7 @@ error.bank.transaction_used,本波已办理存取，下波恢复。,Bank action 
 error.bank.transactions_closed,交易限制：本次银行存取已关闭，下波恢复。,Bargain restriction: bank actions are closed until next wave.
 error.bank.upgrade_requirements_changed,升级条件已改变,Upgrade requirements have changed
 error.bank.weapon_already_owned,已拥有此武器,Weapon already owned
+error.bank.weapon_not_unlocked,该武器尚未在天赋树中解锁,Unlock this weapon in the talent tree first
 error.bank.withdraw_exceeds_principal,取出金额超过本金。,Withdrawal exceeds your principal.
 error.main_menu.battle_start_failed,进入战斗失败，请重试,Could not start battle. Please try again.
 error.main_menu.no_characters,没有可用角色,No available characters
@@ -51,6 +52,7 @@ ui.weapon.pattern.satellite,主弹 1 枚 · 卫星 %d 枚,1 main shot · %d sate
 log.challenge.accepted_prefix,接受下一波挑战：,Accepted next-wave challenge: 
 log.challenge.completed,挑战完成：结息后自动存入 %d 金币，本金额外 +%d、幸运 +%d。,Challenge complete: automatically deposited %d gold after interest; bonus principal +%d and Luck +%d.
 log.challenge.principal_granted,下一波挑战：本金 +%d（当前 %d）,Next-wave challenge: principal +%d (now %d)
+log.combat.bunker_tax,地堡吸取 %d 金币，收税 %d（%d%%），到手 %d。,"The bunker swept %d gold, took %d (%d%%) and paid out %d."
 log.combat.gold_earned,战斗获得 %d 金币%s,Combat earnings: %d gold%s
 log.combat.incomplete_wave_suffix,（本波未完成）, (wave unfinished)
 log.finance.bankruptcy_reorganization,破产重组：本金 +%d（当前 %d），复活次数 +1,Bankruptcy Reorganization: principal +%d (now %d); revives +1

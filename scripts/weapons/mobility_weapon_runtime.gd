@@ -203,6 +203,12 @@ func expire_return() -> void:
 	if not _jump_active: phase = "done"
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_mobility", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if not ready_to_tick(): return
 	age += delta
 	phase_age += delta
@@ -242,6 +248,6 @@ func _release_jump() -> void:
 	if weapon != null and is_instance_valid(weapon.owner_player):
 		var player := weapon.owner_player
 		player.cancel_mobility_motion(self)
-		if _jump_active and player.action_animator.action in ["jump_forward", "jump_backward"]:
-			player.action_animator.reset()
+		if _jump_active:
+			player.action_animator.finish_mobility_action()
 	_jump_active = false

@@ -77,9 +77,9 @@ func _run() -> void:
 	manager._process(0.01)
 	check(evacuation.active,"night starts when the wave timer expires")
 	check(not evacuation.lockdown and not evacuation.is_locked_down(),"the arena is open when night begins")
-	var floor_seconds := 15.0 + 24.0 * log(1.0 / 0.2) / log(2.0)
+	var floor_seconds := 12.0 + 18.0 * log(1.0 / 0.15) / log(2.0)
 	check(is_equal_approx(evacuation.lockdown_start_elapsed(),floor_seconds),"the lockdown follows the reward floor")
-	check(absf(evacuation.lockdown_start_elapsed() - 70.7260) < 0.01,"the reward floor lands at 70.7 seconds")
+	check(absf(evacuation.lockdown_start_elapsed() - 61.2654) < 0.01,"the reward floor lands at 61.3 seconds")
 
 	# 2. Reinforcements still arrive before the floor.
 	evacuation.elapsed = 20.0
@@ -139,11 +139,10 @@ func _run() -> void:
 	check(evacuation.spawn_deferred("enemy_mutated_grub") == null,"the owed-body payout refuses new bodies")
 	check(evacuation.spawn_multiplier() > 1.0,"the night clock keeps running behind the lockdown")
 
-	# 7. The night overlay keeps drawing, without any fog and without breadcrumbs.
+	# 7. Guidance keeps drawing through the lockdown; the screen is never darkened.
 	evacuation.elapsed = floor_seconds + 2.0
 	evacuation.visual.refresh()
-	var material: ShaderMaterial = evacuation.visual.night_material
-	check(material.get_shader_parameter("fog_enabled") == null,"the night shader has no fog mask")
+	check(evacuation.visual.get("night_rect") == null,"there is no screen-darkening overlay")
 	check(evacuation.visual.get("fog_banner") == null,"there is no black-fog banner")
 	check(not evacuation.visual.has_method("_sync_black_fog") and not evacuation.visual.has_method("_sync_fog_banner"),"fog syncing is gone")
 	check(not evacuation.visual.has_method("_draw_guide_dashes"),"the breadcrumb dashes are gone")

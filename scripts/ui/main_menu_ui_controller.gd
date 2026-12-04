@@ -72,6 +72,7 @@ func _ready() -> void:
 	dungeon_loading.finished.connect(_on_dungeon_entry_finished)
 	_setup_role_select_runtime_ui()
 	_apply_start_page_assets()
+	_apply_menu_icon_metrics()
 	if title_art != null:
 		title_art.get_parent().resized.connect(_layout_title_art)
 	_create_language_selector()
@@ -98,6 +99,58 @@ func _ready() -> void:
 	if battle_result_panel != null:
 		battle_result_panel.back_requested.connect(_on_result_back_pressed)
 	call_deferred("_bind_to_main_flow")
+
+
+func _apply_menu_icon_metrics() -> void:
+	# Glyphs and button skins both come straight from the icon sheet, so neither
+	# the texture nor the box can drift away from the sheet's regions.
+	_place_menu_icon(start_battle_button, "icon.menu_battle")
+	_place_menu_icon(camp_entry_button, "icon.menu_talent")
+	_place_menu_icon(settings_button, "icon.menu_settings")
+	_place_menu_icon(quit_button, "icon.menu_quit")
+	_place_menu_button_styles(start_battle_button)
+	_place_menu_button_styles(camp_entry_button)
+	_place_menu_button_styles(settings_button)
+	_place_menu_button_styles(quit_button)
+
+
+func _place_menu_button_styles(button: Button) -> void:
+	if button == null:
+		return
+	button.add_theme_stylebox_override("normal", _menu_button_style("button.normal", 10.0, 10.0))
+	button.add_theme_stylebox_override("hover", _menu_button_style("button.hover", 10.0, 10.0))
+	button.add_theme_stylebox_override("pressed", _menu_button_style("button.normal", 12.0, 8.0))
+	button.add_theme_stylebox_override("hover_pressed", _menu_button_style("button.normal", 12.0, 8.0))
+	button.add_theme_stylebox_override("disabled", _menu_button_style("button.normal", 10.0, 10.0))
+	button.add_theme_stylebox_override("focus", _menu_button_style("button.focus", 10.0, 10.0))
+
+
+func _menu_button_style(icon_id: String, margin_top: float, margin_bottom: float) -> StyleBoxTexture:
+	var style := StyleBoxTexture.new()
+	style.texture = UiIconSheet.atlas(icon_id)
+	style.texture_margin_left = 6.0
+	style.texture_margin_top = 6.0
+	style.texture_margin_right = 6.0
+	style.texture_margin_bottom = 6.0
+	style.content_margin_left = 28.0
+	style.content_margin_top = margin_top
+	style.content_margin_right = 28.0
+	style.content_margin_bottom = margin_bottom
+	return style
+
+
+func _place_menu_icon(button: Button, icon_id: String) -> void:
+	if button == null or not UiIconSheet.has_region(icon_id):
+		return
+	var icon := button.get_node_or_null("Icon") as TextureRect
+	if icon == null:
+		return
+	var icon_size := float(UiIconSheet.menu_size())
+	icon.texture = UiIconSheet.atlas(icon_id)
+	icon.offset_left = 36.0
+	icon.offset_right = 36.0 + icon_size
+	icon.offset_top = -icon_size * 0.5
+	icon.offset_bottom = icon_size * 0.5
 
 
 func _create_qq_entry() -> void:
@@ -162,7 +215,7 @@ func _apply_mobile_menu_metrics() -> void:
 	content_margin.anchor_bottom = 0.965
 	title_area.custom_minimum_size.y = MOBILE_TITLE_HEIGHT
 	middle_spacer.custom_minimum_size.y = MOBILE_MIDDLE_SPACER
-	# Keep the authored button height (93) and spacing; only the band above it
+	# Keep the authored button height (78) and spacing; only the band above it
 	# shrinks, so all four buttons stay reachable and thumb-sized.
 	button_area.custom_minimum_size.y = button_row.get_combined_minimum_size().y
 

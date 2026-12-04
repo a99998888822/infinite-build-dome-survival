@@ -1,5 +1,7 @@
 extends "res://scripts/tests/pixel_combat_effect_test.gd"
 
+const DIAGNOSTICS = preload("res://scripts/battle/combat_diagnostics.gd")
+
 
 func plasma_fixture(positions: Array) -> void:
 	await setup(positions)
@@ -22,6 +24,14 @@ func enemy_radius(index: int = 0) -> float:
 
 
 func _run() -> void:
+	if "--only=sweep-geometry" in OS.get_cmdline_user_args():
+		await check_sweep_geometry()
+		await _finish()
+		return
+	if "--only=empty-impacts" in OS.get_cmdline_user_args():
+		await check_empty_enchantment_impacts()
+		await _finish()
+		return
 	await plasma_fixture([Vector2(80, 0), Vector2(30, 38), Vector2(-100, 0)])
 	var ball := shot()
 	await frames()
@@ -125,12 +135,109 @@ func _run() -> void:
 	check(not weapon.build_full_stats_text().contains("命中半径") and weapon.get_hit_radius() == 12, "tooltip omits contact radius while the twelve-pixel hit shape stays unchanged")
 	await check_contact_speed_recovery()
 	await check_enchantment_damage()
+	await check_empty_enchantment_impacts()
+	await check_sweep_geometry()
+	await _finish()
+
+
+func _finish() -> void:
 	host.queue_free()
 	await frames()
 	AudioManager.stop_combat_sfx()
 	await get_tree().create_timer(0.1).timeout
 	print("PLASMA_CONTACT_TEST checks=", checks, " failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+func check_sweep_geometry() -> void:
+	await plasma_fixture([Vector2(40, 0), Vector2(54, 9), Vector2(62, -7), Vector2(75, 11)])
+	var attack := CircleShape2D.new()
+	attack.radius = 12.0
+	var capsule := CapsuleShape2D.new()
+	capsule.radius = 11.0
+	capsule.height = 34.0
+	var box := RectangleShape2D.new()
+	box.size = Vector2(26.0, 10.0)
+	var polygon := ConvexPolygonShape2D.new()
+	polygon.points = PackedVector2Array([Vector2(-12, -8), Vector2(8, -12), Vector2(13, 9), Vector2(-5, 12)])
+	var shapes: Array[Shape2D] = [CircleShape2D.new(), capsule, box, polygon]
+	for index in enemies.size():
+		var body := enemies[index].get_node(^"CollisionShape2D") as CollisionShape2D
+		body.shape = shapes[index]
+		body.position = Vector2(2.0, -1.5) * index
+		body.rotation = 0.27 * index
+		body.scale = Vector2(1.0 + 0.1 * index, 1.0 - 0.1 * index)
+	var original_setting := AttackFootprint.reuse_sweep_geometry
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 741
+	var exact := true
+	var coverage := Vector3i.ZERO
+	for index in 1024:
+		var enemy := enemies[index % enemies.size()]
+		var origin := Vector2(rng.randf_range(-5.0, 90.0), rng.randf_range(-35.0, 35.0))
+		var pose := Transform2D(0.0, origin)
+		var motion := Vector2(rng.randf_range(-60.0, 90.0), rng.randf_range(-30.0, 30.0))
+		if index % 8 == 0: motion = Vector2.ZERO
+		if index % 11 == 0: motion = Vector2(0.000001, 0.0)
+		AttackFootprint.reuse_sweep_geometry = false
+		var baseline := AttackFootprint.body_entry_fraction(attack, pose, motion, enemy)
+		AttackFootprint.reuse_sweep_geometry = true
+		var prepared := AttackFootprint.body_entry_fraction(attack, pose, motion, enemy)
+		exact = exact and baseline == prepared
+		if baseline == 0.0: coverage.x += 1
+		elif is_inf(baseline): coverage.y += 1
+		else: coverage.z += 1
+	check(exact and coverage.x > 0 and coverage.y > 0 and coverage.z > 0,
+		"1024 mixed-shape sweeps match the legacy fractions exactly across resting hits, misses and moving hits")
+	var enemy := enemies[0]
+	var body := enemy.get_node(^"CollisionShape2D") as CollisionShape2D
+	var pose := Transform2D.IDENTITY
+	var motion := Vector2(140.0, 0.0)
+	var before := AttackFootprint.body_entry_fraction(attack, pose, motion, enemy)
+	enemy.position.x += 5.0
+	var after := AttackFootprint.body_entry_fraction(attack, pose, motion, enemy)
+	check(is_finite(before) and is_finite(after) and after > before, "the next sweep reads a transform changed in the same physics frame")
+	body.disabled = true
+	check(is_inf(AttackFootprint.body_entry_fraction(attack, pose, motion, enemy)), "sweep ignores disabled shape")
+	body.disabled = false
+	var layer := enemy.collision_layer
+	enemy.collision_layer = 0
+	check(is_inf(AttackFootprint.body_entry_fraction(attack, pose, motion, enemy)), "sweep respects enemy collision layer")
+	enemy.collision_layer = layer
+	body.shape = null
+	check(is_inf(AttackFootprint.body_entry_fraction(attack, pose, motion, enemy)), "sweep ignores missing shape resource")
+	body.shape = shapes[0]
+	enemy.alive = false
+	check(is_inf(AttackFootprint.body_entry_fraction(attack, pose, motion, enemy)), "sweep ignores dead targets")
+	enemy.alive = true
+	if "--benchmark-sweep-geometry" in OS.get_cmdline_user_args():
+		benchmark_sweep_geometry(attack)
+	AttackFootprint.reuse_sweep_geometry = original_setting
+
+
+func benchmark_sweep_geometry(attack: CircleShape2D) -> void:
+	var motion := Vector2(140.0, 0.0)
+	var poses: Array[Transform2D] = []
+	for index in 64:
+		poses.append(Transform2D(0.0, Vector2(0.0, index * 0.7 - 20.0)))
+	var results: Dictionary = {}
+	var checksums: Array[float] = []
+	for reuse in [false, true, true, false, true, false]:
+		AttackFootprint.reuse_sweep_geometry = reuse
+		var checksum := 0.0
+		var started := Time.get_ticks_usec()
+		for iteration in 32:
+			for pose in poses:
+				for enemy in enemies:
+					var fraction := AttackFootprint.body_entry_fraction(attack, pose, motion, enemy)
+					if is_finite(fraction): checksum += fraction
+		var elapsed := (Time.get_ticks_usec() - started) / 1000.0
+		var samples: Array = results.get("reuse" if reuse else "legacy", [])
+		samples.append(elapsed)
+		results["reuse" if reuse else "legacy"] = samples
+		checksums.append(checksum)
+	check(checksums[0] > 0.0 and checksums.all(func(value): return value == checksums[0]), "sweep benchmark returns the same sum of contact fractions")
+	print("SWEEP_GEOMETRY_BENCHMARK ", JSON.stringify({"candidates_per_sample": 32 * poses.size() * enemies.size(), "ms": results}))
 
 
 func check_contact_speed_recovery() -> void:
@@ -211,3 +318,47 @@ func check_enchantment_damage() -> void:
 	var ordinary := DamageEvent.create({"damage": 12, "element_damage_bonus": 2})
 	check(ordinary.get_elemental_base_damage() == 14.0 and ordinary.get_elemental_damage(0.55) == 8,
 		"ordinary weapon elemental damage retains its original scale")
+
+
+func check_empty_enchantment_impacts() -> void:
+	var original_skip := ProjectileInstance.skip_empty_plasma_impacts
+	var original_water_limit := EffectScheduler.projectile_split_water_limit
+	var original_diagnostics := DIAGNOSTICS.enabled
+	for skip in [false, true]:
+		await plasma_fixture([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO])
+		ProjectileInstance.skip_empty_plasma_impacts = skip
+		EffectScheduler.projectile_split_water_limit = true
+		weapon._attached_item_instances = [
+			{"effect_ids": ["fire"], "item_instance_id": "prefix"},
+			{"effect_ids": ["split"], "item_instance_id": "split_slot"},
+			{"effect_ids": ["electric_spark"], "item_instance_id": "spark"},
+			{"effect_ids": ["water"], "item_instance_id": "water_slot"},
+		]
+		var ball := shot()
+		ball.damage_event.split_child = true
+		ball.damage_event.enchantment_start = 2
+		ball.damage_event.mark_projectile_split()
+		var budget := ball.damage_event.proc_budget
+		budget[DamageEvent.PROJECTILE_SPLIT_WATER_USED] = true
+		budget["spark"] = EffectScheduler.split_proc_limit - 1
+		DIAGNOSTICS.reset()
+		DIAGNOSTICS.enabled = true
+		var hit_order: Array[int] = []
+		ball.plasma_target_hit.connect(func(target, _damage): hit_order.append(target.get_instance_id()))
+		ball._process_plasma_tick(enemies)
+		check(budget["spark"] == EffectScheduler.split_proc_limit and not budget.has("prefix") and not budget.has("water_slot"),
+			"plasma consumes the last live suffix slot without revisiting the prefix or reopening capped water")
+		check(DIAGNOSTICS.counters.get(&"enchantment.electric_spark") == 1 and DIAGNOSTICS.counters.get(&"plasma_empty_impacts") == 3
+			and DIAGNOSTICS.counters.get(&"plasma_empty_impacts_skipped", 0) == (2 if skip else 0),
+			"only repeated empty impacts can bypass the dispatcher")
+		check(enemies.all(func(enemy): return enemy.current_hp == 9988) and hit_order == enemies.map(func(enemy): return enemy.get_instance_id())
+			and ball._plasma_enchant_casts.values() == [1, 1, 1, 1], "every target keeps its direct hit, signal order and per-target accounting")
+		EffectScheduler.projectile_split_water_limit = false
+		ball._process_plasma_tick(enemies)
+		check(budget["water_slot"] == EffectScheduler.split_proc_limit and DIAGNOSTICS.counters.get(&"enchantment.water") == EffectScheduler.split_proc_limit,
+			"the following tick rechecks the suffix and respects the legacy water limit")
+		DIAGNOSTICS.enabled = false
+	DIAGNOSTICS.reset()
+	DIAGNOSTICS.enabled = original_diagnostics
+	EffectScheduler.projectile_split_water_limit = original_water_limit
+	ProjectileInstance.skip_empty_plasma_impacts = original_skip

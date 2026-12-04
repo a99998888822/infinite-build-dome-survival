@@ -63,5 +63,41 @@ func _ready() -> void:
 	check(measured._order.is_empty(), "dense owner cleanup removes every task")
 	for task_owner in owners: task_owner.free()
 	measured.free()
+	_check_combat_queue()
 	print("COMBAT_SCHEDULER failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+func _check_combat_queue() -> void:
+	var scheduler := SCHEDULER.new()
+	add_child(scheduler)
+	scheduler.set_process(false)
+	var owner := Node.new()
+	add_child(owner)
+	var trace: Array[String] = []
+	var batches := [0]
+	scheduler.enqueue_combat(func(live_owner: Node) -> bool:
+		trace.append("parent")
+		scheduler.enqueue_combat(func(_child_owner: Node) -> bool:
+			trace.append("continuation")
+			batches[0] += 1
+			return batches[0] == 2, live_owner, true)
+		return true, owner)
+	scheduler.enqueue_combat(func(_live_owner: Node) -> bool:
+		trace.append("next")
+		return true, owner)
+	GameGlobal.set_runtime_flag("battle_runtime_paused", true)
+	scheduler._process(1.0)
+	check(trace.is_empty() and scheduler.combat_queue_stats().pending == 2, "combat queue holds FIFO while paused")
+	GameGlobal.set_runtime_flag("battle_runtime_paused", false)
+	for frame in 4: scheduler._process(0.0)
+	check(trace == ["parent", "continuation", "continuation", "next"], "continuation stays ahead of later commands")
+	for index in 128:
+		scheduler.enqueue_combat(func(_live_owner: Node) -> bool: return true, owner)
+	scheduler._process(0.0)
+	check(scheduler.combat_queue_stats().pending >= 96, "combat queue limits work in one frame")
+	owner.free()
+	for frame in 16: scheduler._process(0.0)
+	check(scheduler.combat_queue_stats().pending == 0 and scheduler.combat_queue_stats().cancelled >= 96,
+		"combat queue cancels commands from a freed scene")
+	scheduler.free()

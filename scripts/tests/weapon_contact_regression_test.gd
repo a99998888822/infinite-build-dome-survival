@@ -129,7 +129,8 @@ func _controls() -> void:
 			player.position = point
 			runtime._physics_process(0.23)
 		elif id != STAR:
-			tick(runtime, 1.05 if id == HAMMER else 0.55 if id in [FLAIL, GRENADE] else 0.32)
+			# The tentacle needs its whole scrape, not just a single impact tick.
+			tick(runtime, 1.05 if id == HAMMER else 0.65 if id == TENTACLE else 0.55 if id in [FLAIL, GRENADE] else 0.32)
 		check(enemies[0].current_hp < 10000, "in-range stationary control damages " + id)
 		record("stationary_control")
 
@@ -203,15 +204,21 @@ func _plasma_growth() -> void:
 	record("plasma_growth_contact", {"core_radius": visible_core.radius, "hit_radius": weapon.get_hit_radius()})
 
 func _tentacle_timing() -> void:
-	await prepare(TENTACLE, [Vector2(80, 90)])
+	# Out of reach but still in front of the caster, so the sweep ignores it.
+	await prepare(TENTACLE, [Vector2(80, 240)])
 	var limb := start_cast() as MutantTentacle
 	tick(limb, limb.hit_time + 0.001)
 	enemies[0].position = Vector2(80, 0)
 	await frames()
-	check(limb.rectangle_contacts(Vector2.ZERO, Vector2.RIGHT, weapon.get_attack_range(), weapon.get_hit_radius()).has(enemies[0]), "tentacle late entrant body overlaps damage rectangle")
+	check(limb.fan_contacts(Vector2.ZERO, Vector2.RIGHT, weapon.get_attack_range(), limb.fan_arc()).has(enemies[0]), "tentacle late entrant body overlaps the damage fan")
+	tick(limb, 0.02)
+	check(limb.attacking and limb.visible and enemies[0].current_hp == 10000, "the scrape damages nothing before it reaches the entrant")
+	tick(limb, limb.sweep_duration * 0.5)
+	check(enemies[0].current_hp < 10000, "the sweep damages a late entrant as the limb passes the aim")
+	var before := enemies[0].current_hp
 	tick(limb, 0.05)
-	check(limb.attacking and limb.visible and enemies[0].current_hp == 10000, "tentacle visible recovery does not deal additional damage")
-	record("tentacle_single_impact_timing", {"hit_time": limb.hit_time, "motion_duration": limb.motion_duration})
+	check(enemies[0].current_hp == before, "visible recovery does not deal additional damage")
+	record("tentacle_sweep_timing", {"coil": limb.hit_time, "sweep": limb.sweep_duration, "motion_duration": limb.motion_duration})
 
 func _surface_controls() -> void:
 	for id in [SPEAR, DAGGER, COIN, CANNON, DASH, STAR]:

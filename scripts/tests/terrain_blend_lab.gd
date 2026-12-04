@@ -1,4 +1,4 @@
-extends Node2D
+﻿extends Node2D
 ## Standalone lab for the procedural ground field + pixel-stepped cloud shadow.
 ##
 ## Deliberately independent of the battle scene: it owns its own parameters and
@@ -25,6 +25,13 @@ const GROUND_SLIDERS := {
 	"rim_width": ["接缝亮边 rim_width", 0.0, 0.03, 0.001],
 	"tuft_cell": ["草簇网格 tuft_cell", 4.0, 24.0, 1.0],
 	"tuft_rate": ["草簇稀疏 tuft_rate", 0.5, 0.99, 0.005],
+	"tuft_contrast": ["疏密对比 tuft_contrast", 0.0, 8.0, 0.1],
+	"tuft_bias": ["疏多密少 tuft_bias", 0.0, 0.20, 0.005],
+	"tuft_dense": ["密处再减半 tuft_dense", 0.0, 1.0, 0.05],
+	"tuft_floor": ["疏处倍率 tuft_floor", 0.0, 1.0, 0.05],
+	"tuft_ceiling": ["密处倍率 tuft_ceiling", 0.5, 16.0, 0.5],
+	"tuft_bright_share": ["浅色草点占比 tuft_bright_share", 0.0, 1.0, 0.05],
+	"tuft_tone": ["草点贴近地块 tuft_tone", 0.0, 1.0, 0.05],
 	"tuft_seam_clear": ["草簇避让接缝 tuft_seam_clear", 0.0, 0.080, 0.0025],
 	"grain_rate": ["沙粒密度 grain_rate", 0.0, 0.2, 0.005],
 	"speck_rate": ["沙深点密度 speck_rate", 0.0, 0.06, 0.002],
@@ -72,8 +79,15 @@ const GROUND_DEFAULTS := {
 	"stray_radius": 0.030,
 	"stray_threshold": 0.88,
 	"stray_amount": 0.03,
-	"tuft_cell": 9.0,
-	"tuft_rate": 0.92,
+	"tuft_cell": 7.0,
+	"tuft_rate": 0.915,
+	"tuft_contrast": 5.0,
+	"tuft_bias": 0.06,
+	"tuft_dense": 0.33,
+	"tuft_floor": 0.0,
+	"tuft_ceiling": 22.0,
+	"tuft_bright_share": 0.30,
+	"tuft_tone": 0.85,
 	"tuft_seam_clear": 0.025,
 	"grain_rate": 0.05,
 	"speck_rate": 0.015,

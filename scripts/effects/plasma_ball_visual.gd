@@ -18,13 +18,19 @@ var _ground: Node2D
 var _arcs: Array[Dictionary] = []
 
 
-func initialize(source: WeaponInstance, identity: String) -> void:
+func initialize(source: WeaponInstance, identity: String, trace: Callable = Callable()) -> void:
 	weapon = source
 	phase = float(absi(identity.hash()) % 1000) * 0.01
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var started := Time.get_ticks_usec() if trace.is_valid() else 0
 	_prepare_core_frames()
+	if started > 0:
+		trace.call("plasma_core_frames", started, source.weapon_id)
+		started = Time.get_ticks_usec()
 	_ground = PIXEL.layer(self, 5, _draw_ground)
 	advance(0.0)
+	if started > 0:
+		trace.call("plasma_ground_and_arcs", started, source.weapon_id)
 
 
 func advance(delta: float) -> void:

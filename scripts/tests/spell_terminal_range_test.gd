@@ -89,9 +89,16 @@ func _run() -> void:
 		check(ice.get_terminal_footprint_axes().is_equal_approx(axes),"frost-only ice retains its collision footprint")
 		ice._process(0.65)
 		check_hits("ice crystal growth does not repeat damage")
+		var other_origin := Vector2(5000, 5000)
+		IceFieldEffect.spawn(host,other_origin,weapon,event)
+		var other_ice: IceFieldEffect
+		for child in host.get_children():
+			if child is IceFieldEffect and child != ice: other_ice = child
+		check(other_ice != null and other_ice._ground_shape == ice._ground_shape, "equal ice fields share immutable collision geometry")
 		ice.expand_from_wind()
 		check(ice.get_terminal_footprint_axes().is_equal_approx(axes*1.35),"wind-expanded frost retains its collision footprint")
 		check(ice._ground_shape.get_rect().size.is_equal_approx(axes*2.7),"expanded ice physics matches terminal visual")
+		check(other_ice != null and other_ice._ground_shape.get_rect().size.is_equal_approx(axes*2), "wind growth leaves neighboring ice geometry unchanged")
 
 		axes = FOOTPRINT.axes(30.0*multiplier)
 		await fixture("scroll_electric_spark",axes,bonus)

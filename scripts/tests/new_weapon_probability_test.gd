@@ -6,7 +6,11 @@ const EXPECTED := {
 	"weapon_plasma_cannon": 80, "weapon_kunyu_ritual_tome": 80,
 	"weapon_earth_hammer": 80, "weapon_meteor_flail": 80, "weapon_hand_cannon": 80,
 	"weapon_furnace": 90, "weapon_saber": 90,
+	"weapon_iron_grenade_cannon": 80, "weapon_rentier_purse": 90,
+	"weapon_copper_lamp": 90, "weapon_camp_dagger": 100, "weapon_star_tome": 80,
+	"weapon_mutant_tentacle": 90,
 }
+const TOTAL_WEIGHT := 1390
 const SAMPLES := 6000
 var generator := ShopOfferGenerator.new()
 var checks := 0
@@ -25,16 +29,18 @@ func check(ok: bool, label: String) -> void:
 
 
 func _run() -> void:
+	CampProgression.begin_transient_session()
+	TalentTestSupport.grant_weapon_talent_unlocks()
 	check(DataRegistry.get_load_errors().is_empty(), "all configs validate")
 	var context := {"owned_weapon_ids": [], "equipped_weapons": [], "load_capacity": 1000, "current_load": 0, "luck": 0}
 	var pool := generator.build_shop_candidate_pool(context)
 	var weapons := generator._filter_candidates_by_type(pool, ShopOfferGenerator.OFFER_NEW_WEAPON)
-	check(weapons.size() == EXPECTED.size(), "all ten available weapons covered")
+	check(weapons.size() == EXPECTED.size(), "all sixteen unlocked weapons covered")
 	var total := 0
 	for weapon in weapons:
 		check(int(weapon.weight) == EXPECTED[weapon.target_id], "configured weight " + str(weapon.target_id))
 		total += int(weapon.weight)
-	check(total == 860, "weights normalized across available individual weapons")
+	check(total == TOTAL_WEIGHT, "weights normalized across available individual weapons")
 	for kind in [ShopOfferGenerator.OFFER_RELIC, ShopOfferGenerator.OFFER_WEAPON_UPGRADE]:
 		check(generator._filter_candidates_by_type(pool, kind).all(func(c): return c.weight == 100), "other candidate weights unchanged")
 	_test_distribution(weapons)
@@ -64,7 +70,7 @@ func _test_distribution(weapons: Array[Dictionary]) -> void:
 		check(valid, mode + " always draws exactly one eligible weapon")
 		for id in EXPECTED:
 			var observed := float(counts.get(id, 0)) / SAMPLES
-			check(absf(observed - float(EXPECTED[id]) / 860.0) < 0.015, mode + " per-weapon probability " + id)
+			check(absf(observed - float(EXPECTED[id]) / float(TOTAL_WEIGHT)) < 0.015, mode + " per-weapon probability " + id)
 		print("NEW_WEAPON_DISTRIBUTION ", mode, " ", JSON.stringify(counts))
 		for index in 64:
 			seed(index)
@@ -120,7 +126,7 @@ func _test_constraints() -> void:
 		check(offers.size() == 1 and offers[0].candidate_id not in previous, "previous-page exclusions and one weapon per shelf retained")
 	context.current_load = 75
 	weapons = generator._filter_candidates_by_type(generator.build_shop_candidate_pool(context), ShopOfferGenerator.OFFER_NEW_WEAPON)
-	check(weapons.size() == 2 and weapons.all(func(c): return c.target_id in ["weapon_plasma_cannon", "weapon_furnace"]), "weapon must fit remaining load")
+	check(not weapons.is_empty() and weapons.all(func(c): return int(c.load_cost) <= 25), "weapon must fit remaining load")
 	context.current_load = 100
 	check(generator._filter_candidates_by_type(generator.build_shop_candidate_pool(context), ShopOfferGenerator.OFFER_NEW_WEAPON).is_empty(), "full load excludes all new weapons")
 	context.current_load = 42

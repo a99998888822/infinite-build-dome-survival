@@ -30,6 +30,12 @@ func configure(enemy: Node2D) -> void:
 
 
 func _process(_delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(_delta)
+	FrameProfiler.finish(&"fx_ground_shadow", profiled)
+
+
+func _process_body(_delta: float) -> void:
 	refresh()
 
 

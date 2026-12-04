@@ -39,6 +39,7 @@
   },
   {
     "id": "weapon_plasma_cannon",
+    "talent_unlock": "camp_upgrade_unlock_plasma_cannon",
     "shop_weight": 80,
     "combat_tags": ["远程", "投射物"],
     "shop_description": "发射缓慢的球状闪电，接触球体的敌人会持续受到灼击，最多5次",
@@ -128,6 +129,7 @@
   },
   {
     "id": "weapon_kunyu_ritual_tome",
+    "talent_unlock": "camp_upgrade_unlock_kunyu_tome",
     "shop_weight": 80,
     "combat_tags": ["范围", "法阵"],
     "shop_description": "施展法阵，每0.35s点名一次造成伤害",
@@ -195,6 +197,7 @@
   },
   {
     "id": "weapon_copper_lamp",
+    "talent_unlock": "camp_upgrade_unlock_copper_lamp",
     "release_locked": false,
     "shop_weight": 90,
     "combat_tags": ["扇形", "范围"],
@@ -222,7 +225,8 @@
   },
   {
     "id": "weapon_mutant_tentacle",
-    "release_locked": true,
+    "release_locked": false,
+    "talent_unlock": "camp_upgrade_unlock_mutant_tentacle",
     "shop_weight": 90,
     "combat_tags": ["近战", "范围"],
     "shop_description": "卷曲展开后瞬间拍地。",
@@ -234,9 +238,10 @@
     "rarity": "uncommon", "attack_kind": "melee", "tags": ["melee"],
     "load_cost": 28, "max_level": 5,
     "active_cooldown_ms": 3500,
-    "attack_interval_ms": 2400, "attack_range": 280, "hit_radius": 33,
+    "attack_interval_ms": 2400, "attack_range": 210, "hit_radius": 33,
     "projectile_speed": 0, "spread_angle": 24, "projectile_behavior": "mutant_tentacle",
-    "player_damage_coefficient": 1.2, "tentacle_hit_ms": 100, "tentacle_motion_ms": 220,
+    "player_damage_coefficient": 1.2, "tentacle_hit_ms": 140, "tentacle_motion_ms": 420,
+    "tentacle_arc_degrees": 160, "tentacle_sweep_reverse": false,
     "unsupported_effects": ["pierce"],
     "base_stats": {"melee_damage": 40, "attack_speed": 0, "crit_chance": 5, "crit_damage": 150, "projectile_count": 1},
     "level_upgrades": {
@@ -355,6 +360,7 @@
   },
   {
     "id": "weapon_meteor_flail",
+    "talent_unlock": "camp_upgrade_unlock_meteor_flail",
     "shop_weight": 80,
     "combat_tags": ["近战", "扇形", "范围"],
     "shop_description": "流星锤头挥击前方扇面",
@@ -462,6 +468,7 @@
   },
   {
     "id": "weapon_furnace",
+    "talent_unlock": "camp_upgrade_unlock_furnace",
     "display_name": "刚焰炉",
     "description": "冷却结束时自动弹开周围敌人，喷出火圈并点燃。投射物数量增加火圈数；分裂在外沿生成小火簇。",
     "shop_description": "受到伤害时弹开周围敌人，喷出火圈并点燃。投射物数量增加火圈数；分裂在外沿生成小火簇。",

@@ -1,6 +1,8 @@
 extends RefCounted
 class_name DamageEvent
 
+const PROJECTILE_SPLIT_WATER_USED := 0
+
 static var _next_feedback_attack_id := 1
 
 
@@ -107,6 +109,11 @@ func continue_after_split(profile: Dictionary) -> DamageEvent:
 	child.enchantment_start = int(profile.get("enchantment_start", 0))
 	child.split_child = true
 	return child
+
+
+func mark_projectile_split() -> void:
+	if not proc_budget.has(PROJECTILE_SPLIT_WATER_USED):
+		proc_budget[PROJECTILE_SPLIT_WATER_USED] = false
 
 
 func get_elemental_base_damage() -> float:

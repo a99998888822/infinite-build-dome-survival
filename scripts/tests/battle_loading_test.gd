@@ -81,17 +81,13 @@ func run() -> void:
 				var scenery := live_battle.loadout._get_visual_root().get_node("Backdrop") as CavernSunlightBackdrop
 				rock_matches = rock_matches and rock.is_visible_in_tree() and rock.get_viewport() == live_battle.player.get_viewport() and rock.texture == scenery.prop_textures[0] and rock.material.shader == CavernSunlightBackdrop.ROCK_SHADER and rock.material.get_shader_parameter("face_mask") == CavernSunlightBackdrop.ROCK_FACE_MASK and rock.material.get_shader_parameter("cloud_texture") == CavernSunlightBackdrop.CLOUD_TEXTURE
 				rock_matches = rock_matches and not scenery.lit_objects.has(rock) and not scenery.occluding_rocks.has(rock)
-			var night_layer := loading._modal_sample.get_node_or_null("EntryNightWarmup") as CanvasLayer
-			if night_layer != null:
+			var visual: Node2D = flow._bound_wave_manager.evacuation.visual
+			var shaders := []
+			for child in loading._samples.get_children():
+				if child is CanvasItem and child.material is ShaderMaterial:
+					shaders.append(child.material.shader)
+			if not shaders.is_empty():
 				night_prepared = true
-				var visual: Node2D = flow._bound_wave_manager.evacuation.visual
-				var night_sample := night_layer.get_child(0) as ColorRect
-				# CanvasLayer redirects drawing; get_viewport() still reports tree ancestry.
-				night_matches = night_matches and night_layer.layer < loading.layer and night_sample.is_visible_in_tree() and night_layer.custom_viewport == visual.night_layer.custom_viewport and night_layer.custom_viewport == get_tree().root and night_sample.material == visual.night_material and not visual.night_rect.visible
-				var shaders := []
-				for child in loading._samples.get_children():
-					if child is CanvasItem and child.material is ShaderMaterial:
-						shaders.append(child.material.shader)
 				for shader in [visual.BANK_SHADER, visual.SHADOW_SHADER, visual.LAMP_SHADER]:
 					night_matches = night_matches and shaders.has(shader)
 				night_matches = night_matches and loading._samples.find_children("*", "CollisionObject2D", true, false).is_empty()
@@ -113,11 +109,11 @@ func run() -> void:
 	check(not loading.visible and not bool(GameGlobal.get_runtime_flag("battle_loading", true)), "loading barrier releases on success")
 	check(flow.current_state == MainFlowCoordinator.STATE_WAVE_COMBAT and not bool(GameGlobal.get_runtime_flag("battle_runtime_paused", true)), "combat starts and resumes after reveal")
 	var battle := (game.get_node("SceneDirector") as GameSceneDirector).battle_root as BattleRoot
-	check(night_prepared and night_matches, "entry draws night and shelter materials in their real viewports without gameplay bodies")
+	check(night_prepared and night_matches, "entry draws the shelter materials in the world viewport without gameplay bodies")
 	check(rock_prepared and rock_matches and modal_covered, "entry draws the rock receiver in the world viewport under black without registering scenery")
 	var evacuation: NightEvacuation = battle.wave_manager.evacuation
 	check(night_rng_recorded and evacuation.rng.state == night_rng_state, "night preparation does not consume shelter placement randomness")
-	check(not evacuation.active and evacuation.spawned_count == 0 and evacuation.visual.building == null and not evacuation.visual.night_rect.visible, "entry leaves night, shelter and pursuit inactive")
+	check(not evacuation.active and evacuation.spawned_count == 0 and evacuation.visual.building == null, "entry leaves night, shelter and pursuit inactive")
 	var lamp_data := DataRegistry.get_record("weapons", "weapon_copper_lamp")
 	var hud := battle.hud as BattleHud
 	var reward_popup := (game.get_node("UiRoot/ShopUIController") as ShopUIController).shop_popup
@@ -174,11 +170,10 @@ func run() -> void:
 		if is_instance_valid(loading._modal_sample) or not loading.active: break
 		await frames(1)
 	var cancelled_sample := loading._modal_sample
-	var cancelled_night := cancelled_sample.get_node_or_null("EntryNightWarmup") if is_instance_valid(cancelled_sample) else null
-	check(is_instance_valid(cancelled_sample) and is_instance_valid(cancelled_night), "cancellation reaches modal and night preparation")
+	check(is_instance_valid(cancelled_sample), "cancellation reaches modal and shelter preparation")
 	flow.enter_start_page()
 	await frames(8)
-	check(not is_instance_valid(cancelled_sample) and not is_instance_valid(cancelled_night) and loading._modal_sample == null and not loading.active, "cancelling preparation frees modal and night layers and stops entry")
+	check(not is_instance_valid(cancelled_sample) and loading._modal_sample == null and not loading.active, "cancelling preparation frees the modal layer and stops entry")
 	check(reward_popup._loadout == null and reward_popup.weapon_strip._loadout == null and reward_popup.weapon_strip._weapon_buttons.is_empty() and reward_popup.weapon_strip._cast_mode_buttons.is_empty(), "cancelling prepared entry releases weapon row and old loadout")
 	loading.begin(flow, "invalid_character", [], "1")
 	await loading.finished

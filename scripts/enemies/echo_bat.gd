@@ -67,9 +67,15 @@ func mouth_position() -> Vector2:
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"enemy_tick", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)): return
 	_step_delta = delta
-	super._physics_process(delta)
+	super._physics_process_body(delta)
 	if not alive: return
 	if has_status("frozen") or has_status("stunned") or has_status("blinded"): return
 	if skill_state != "move": _process_contact_damage()

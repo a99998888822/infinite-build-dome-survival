@@ -1,12 +1,12 @@
 # 当前战斗操作与施放
 
-正式战斗由 `BattleRoot`、`ActiveCombatController`、`ActiveWeaponCasting` 和 `WeaponLoadout` 连接输入、武器动作、命中与冷却。现有 14 把武器，具体基础值维护于 [weapons.json](../../data_config/weapons.json)。
+正式战斗由 `BattleRoot`、`ActiveCombatController`、`ActiveWeaponCasting` 和 `WeaponLoadout` 连接输入、武器动作、命中与冷却。现有 16 把武器，具体基础值维护于 [weapons.json](../../data_config/weapons.json)，其中 5 把需要在[营地天赋树](talent_tree_20261201.md)中解锁后才会进入商店与奖励池。
 
 ## 操作
 
 - 移动可选鼠标右键或 WASD／方向键。鼠标模式下 S 停止并清除目的地；键盘模式下 S 向下移动。
 - 每把武器独立选择自动或手动。新配置默认攻击自动、位移手动，选择按武器类型保存，升级、换位和重新装备不会丢失。
-- 手动技能通过数字键或战斗栏选择、左键确认；快捷施法开启时直接释放。键盘移动模式还支持滚轮切换手动技能。
+- 手动技能通过数字键施放，战斗设置里的「快捷施法」开关在 WASD 与鼠标右键两种移动方式下都生效。开启（默认）时按 1–9 立即朝指针释放；关闭时数字键只进入瞄准并显示指示器，再次左键确认施放，右键取消。技能超过 9 个时 Tab 切换按键页。
 - 自动位移保留手动操作入口，手动瞄准期间让出自动决策。具体规则见[逐技能自动释放](per_skill_auto_cast.md)。
 - GUI 优先接收输入；暂停、失焦、死亡与场景切换处理输入和施放状态，暂停时冻结动作与冷却。
 

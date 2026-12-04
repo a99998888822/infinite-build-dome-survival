@@ -26,6 +26,10 @@ lockdown_start_elapsed = reward_decay_start + reward_decay_period × log2(1 / mi
 - 夜本身不变：`elapsed` 继续走，收益衰减、距离指引、入圈撤离照旧。封锁不再造成任何伤害，
   黑雾缩圈、暴露计时、每秒掉血三档、顶部黑雾横幅全部移除。
 
+> 2026-12-02 追加：夜里那层「屏幕变暗」覆盖也一并删除（`evacuation_night.gdshader`、CanvasLayer 19、
+> `night_darkness` 与入场预热里的夜幕矩形）。夜间只剩地堡、蓝色光圈、金色箭头与 HUD 文案，
+> 变暗不再作为「夜幕降临」的信号；封锁、收益衰减、增援与追击规则不变。
+
 ## 指引
 
 只剩一层金色箭头（layer 20，带脉冲与 3 层光晕）+ 地堡距离文字，地堡进入画面后换成

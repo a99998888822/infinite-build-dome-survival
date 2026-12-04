@@ -77,6 +77,12 @@ func stop() -> void:
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"fx_particles", profiled)
+
+
+func _process_body(delta: float) -> void:
 	if not _active or bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	if not is_instance_valid(_owner_node):

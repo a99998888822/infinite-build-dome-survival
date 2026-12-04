@@ -167,7 +167,6 @@ func _run() -> void:
 		_choreograph()
 		_point(aim)
 		controller._update_indicator()
-		controller._update_cursor_icon()
 		if index < 18: check(not controller.indicator.visible, "Opening must not show an aim indicator")
 		var pose := player.action_animator.current_clip + ":" + str(player.action_animator.current_frame)
 		if pose != last_player_pose:

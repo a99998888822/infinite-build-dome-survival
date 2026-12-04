@@ -24,6 +24,12 @@ static func spawn(parent: Node, source: WeaponInstance, where: Vector2, is_tome:
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_coin", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if cancelled or bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	age += delta

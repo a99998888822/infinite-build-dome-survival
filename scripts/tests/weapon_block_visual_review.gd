@@ -60,7 +60,7 @@ func _run() -> void:
 	for row in [
 		["grenade", "铸铁榴弹炮 · 爆焰", "weapon_iron_grenade_cannon", Vector2(260, 30)],
 		["tome", "坤舆秘仪书 · 点名符印", "weapon_kunyu_ritual_tome", Vector2(130, -10)],
-		["tentacle", "异化触手 · 甩击带", "weapon_mutant_tentacle", Vector2(100, 0)],
+		["tentacle", "异化触手 · 扇形扫击", "weapon_mutant_tentacle", Vector2(100, 0)],
 		["hammer", "裂地战锤 · 锤弧", "weapon_earth_hammer", Vector2(60, 0)],
 		["spear", "守夜长枪 · 枪芒", "weapon_nightwatch_spear", Vector2(160, 0)],
 		["flail", "流星摆锤 · 宽弧拖尾", "weapon_meteor_flail", Vector2(140, 0)],

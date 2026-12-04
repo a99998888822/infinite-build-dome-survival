@@ -77,6 +77,24 @@ func rectangle_contacts(origin: Vector2, direction: Vector2, length: float, half
 	return result
 
 
+func fan_contacts(origin: Vector2, direction: Vector2, reach: float, degrees: float, excluded: Dictionary = {}) -> Array[EnemyController]:
+	# One ground-sector query, matching the visible fan and the range telegraph.
+	var shape := AttackFootprint.fan_shape(direction, reach, degrees)
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = shape
+	query.transform = Transform2D(0, origin)
+	query.collision_mask = 2
+	query.collide_with_areas = false
+	ProjectileGuard.intercept(self, weapon, shape, query.transform)
+	var result: Array[EnemyController] = []
+	for contact in get_world_2d().direct_space_state.intersect_shape(query, maxi(32, EnemyRegistry.get_registered_enemies().size())):
+		var enemy := contact.collider as EnemyController
+		if is_instance_valid(enemy) and excluded.has(enemy.get_instance_id()): continue
+		if is_instance_valid(enemy) and enemy.is_alive() and not result.has(enemy) and clear_path(self, origin, enemy.global_position):
+			result.append(enemy)
+	return result
+
+
 func deal_hit(enemy: EnemyController, source: DamageEvent, direction: Vector2, child: bool = false, trigger_effects: bool = true) -> void:
 	var event := source.duplicate_event()
 	event.hit_position = enemy.global_position

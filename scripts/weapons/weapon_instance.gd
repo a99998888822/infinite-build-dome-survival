@@ -30,6 +30,9 @@ const DAMAGE_SOURCE_COLORS := {
 	"principal": "#F5D76E",
 }
 const EFFECT_PARAMETERS = preload("res://scripts/effects/effect_parameter_resolver.gd")
+## Frost Apprentice: every weapon appends one extra Frost (ice) proc per impact.
+const FROST_APPRENTICE_TRAIT := "frost_apprentice"
+const FROST_APPRENTICE_ITEM_ID := "__trait_frost__"
 const ATTACHMENT_BONUS_KEYS := ["all_damage_percent", "element_damage_percent", "projectile_count", "damage_area_size", "crit_chance", "crit_damage", "attack_speed"]
 
 var weapon_id: String = ""
@@ -335,6 +338,11 @@ func get_enchantment_sequence() -> Array[Dictionary]:
 	for item in _attached_item_instances:
 		for id in item.get("effect_ids", []):
 			result.append({"effect_id": str(id), "item_instance_id": str(item.get("item_instance_id", ""))})
+	# A character trait appends one extra enchantment to every weapon. It is
+	# evaluated here instead of being stored as an attachment, so it costs no
+	# slot, no load, and never appears as an empty-slot icon.
+	if owner_player != null and is_instance_valid(owner_player) and owner_player.has_character_trait(FROST_APPRENTICE_TRAIT):
+		result.append({"effect_id": "ice", "item_instance_id": FROST_APPRENTICE_ITEM_ID})
 	return result
 
 
@@ -721,6 +729,18 @@ func is_copper_lamp() -> bool:
 
 func is_mutant_tentacle() -> bool:
 	return str(weapon_data.get("projectile_behavior", "")) == "mutant_tentacle"
+
+
+func get_tentacle_arc_degrees() -> float:
+	# The sweep is one ground fan. Its distance is attack_range; its width rides
+	# the same body-girth stat the old rectangular slap used, so "damage area"
+	# upgrades and area enchantments widen the fan instead of a hit box.
+	var base := float(weapon_data.get("tentacle_arc_degrees", 160.0))
+	var base_girth := float(weapon_data.get("hit_radius", 0.0))
+	if base_girth <= 0.0:
+		return base
+	# Capped below 180 so the fan polygon keeps the caster as one convex vertex.
+	return minf(base * get_hit_radius() / base_girth, 178.0)
 
 
 func is_earth_hammer() -> bool:

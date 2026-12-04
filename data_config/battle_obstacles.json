@@ -1,0 +1,50 @@
+[
+  {
+    "id": "boulder_rounder",
+    "category": "stone",
+    "texture": "res://assets/sprites/background/meadow/battle_obstacles/boulder_rounder.png",
+    "weight": 1,
+    "anchor": [28, 44],
+    "collision_radius": [24, 10]
+  },
+  {
+    "id": "chunk_angular",
+    "category": "stone",
+    "texture": "res://assets/sprites/background/meadow/battle_obstacles/chunk_angular.png",
+    "weight": 1,
+    "anchor": [23, 40],
+    "collision_radius": [20, 8]
+  },
+  {
+    "id": "conifer_broad",
+    "category": "tree",
+    "texture": "res://assets/sprites/background/meadow/battle_obstacles/conifer_broad.png",
+    "weight": 5,
+    "anchor": [31, 44],
+    "collision_radius": [9, 5]
+  },
+  {
+    "id": "conifer_tall",
+    "category": "tree",
+    "texture": "res://assets/sprites/background/meadow/battle_obstacles/conifer_tall.png",
+    "weight": 5,
+    "anchor": [17, 86],
+    "collision_radius": [6, 4]
+  },
+  {
+    "id": "conifer_young",
+    "category": "tree",
+    "texture": "res://assets/sprites/background/meadow/battle_obstacles/conifer_young.png",
+    "weight": 5,
+    "anchor": [18, 54],
+    "collision_radius": [6, 4]
+  },
+  {
+    "id": "stump_dead",
+    "category": "tree",
+    "texture": "res://assets/sprites/background/meadow/battle_obstacles/stump_dead.png",
+    "weight": 5,
+    "anchor": [16, 32],
+    "collision_radius": [11, 5]
+  }
+]

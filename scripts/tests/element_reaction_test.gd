@@ -35,6 +35,8 @@ func body_bounds(enemy: EnemyController) -> Rect2:
 
 func _run() -> void:
 	await _test_projected_frost_coverage()
+	await _test_ice_geometry_audit()
+	await _test_ice_rounded_edge()
 	await setup([Vector2.ZERO])
 	for ids in [["scroll_water", "scroll_black_hole"], ["scroll_black_hole", "scroll_water"]]:
 		equip(ids)
@@ -253,6 +255,124 @@ func _run() -> void:
 	await get_tree().create_timer(0.25).timeout
 	print("REACTION_TEST checks=", checks, " failures=", failures)
 	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _test_ice_geometry_audit() -> void:
+	await setup([])
+	var ice := IceFieldEffect.new()
+	host.add_child(ice)
+	ice.set_process(false)
+	ice._ground_shape = FOOTPRINT.shape(Vector2(50.0, 35.0))
+	ice._query.shape = ice._ground_shape
+	ice._query.transform = Transform2D(0.0, Vector2(300.0, 400.0))
+	var circle := CircleShape2D.new()
+	circle.radius = 1.0
+	var shifted: StaticBody2D
+	for index in 16:
+		var body := StaticBody2D.new()
+		body.collision_layer = 2
+		body.collision_mask = 0
+		body.position = ice._query.transform.origin + Vector2(index, 0.0)
+		var shape_node := CollisionShape2D.new()
+		shape_node.shape = circle
+		body.add_child(shape_node)
+		host.add_child(body)
+		if index == 0:
+			shifted = body
+	await frames()
+	var audit := IceFieldEffect.GEOMETRY_AUDIT
+	audit.reset()
+	audit.enabled = true
+	var space := ice.get_world_2d().direct_space_state
+	var first := ice._query_dense(space, 64)
+	var repeat := ice._query_dense(space, 64)
+	var audit_tick := Engine.get_physics_frames() - audit.tick_offset
+	var row: Dictionary = audit.steps[audit_tick]
+	check(first.size() == 16 and first == repeat and row.geometry_reuses == 16 and row.interior_mismatches == 0,
+		"ice audit reuses unchanged geometry without changing query order")
+	PhysicsServer2D.body_set_shape_transform(shifted.get_rid(), 0, Transform2D(0.0, Vector2(48.0, 33.0)))
+	var moved := ice._query_dense(space, 64)
+	check(moved.size() == 15 and row.interior_mismatches == 1 and row.membership_mismatches == 1,
+		"ice audit reports stale same-step geometry and returns the live hits")
+	while Engine.get_physics_frames() - audit.tick_offset == audit_tick:
+		await get_tree().physics_frame
+	var refreshed := ice._query_dense(space, 64)
+	var refreshed_row: Dictionary = audit.steps[Engine.get_physics_frames() - audit.tick_offset]
+	check(ice._target_set(refreshed) == ice._target_set(moved) and refreshed_row.geometry_reuses == 0 and refreshed_row.interior_mismatches == 0,
+		"ice audit drops cached geometry on the next physics step")
+	audit.enabled = false
+	audit.reset()
+
+
+func _test_ice_rounded_edge() -> void:
+	await setup([])
+	var ice := IceFieldEffect.new()
+	host.add_child(ice)
+	ice.set_process(false)
+	var axes := Vector2(50.0, 35.0)
+	ice._ground_shape = FOOTPRINT.shape(axes)
+	ice._query.shape = ice._ground_shape
+	ice._query.transform = Transform2D(0.0, Vector2(300.0, 400.0))
+	var circle := CircleShape2D.new()
+	circle.radius = 7.0
+	var capsule := CapsuleShape2D.new()
+	capsule.radius = 11.0
+	capsule.height = 40.0
+	var cases := [
+		[circle, Vector2(54.0, 0.0), 0.0, IceFieldEffect.EdgeContact.HIT],
+		[circle, Vector2(47.0, 33.0), 0.0, IceFieldEffect.EdgeContact.MISS],
+		[circle, Vector2(0.0, 41.0), 0.0, IceFieldEffect.EdgeContact.UNKNOWN],
+		[circle, Vector2(57.0, 0.0), 0.0, IceFieldEffect.EdgeContact.UNKNOWN],
+		[capsule, Vector2(0.0, 49.0), 0.25, IceFieldEffect.EdgeContact.HIT],
+		[capsule, Vector2(49.0, 34.0), PI / 4.0, IceFieldEffect.EdgeContact.MISS],
+		[capsule, Vector2(48.0, 34.0), PI / 2.0, IceFieldEffect.EdgeContact.UNKNOWN],
+	]
+	var bodies: Array[StaticBody2D] = []
+	for entry: Array in cases:
+		bodies.append(_ice_test_body(ice._query.transform.origin + entry[1] - Vector2(3.0, -4.0), entry[0], entry[2]))
+	for index in 16:
+		_ice_test_body(ice._query.transform.origin + Vector2(index, 0.0), circle, 0.0)
+	var multi := _ice_test_body(ice._query.transform.origin + Vector2(53.0, 16.0), circle, 0.0)
+	var extra := CollisionShape2D.new()
+	extra.shape = circle
+	extra.position = Vector2(-11.0, -5.0)
+	multi.add_child(extra)
+	await frames()
+	var space := ice.get_world_2d().direct_space_state
+	var native := space.intersect_shape(ice._query, 64)
+	var native_targets := ice._target_set(native)
+	for index in cases.size():
+		var body := bodies[index].get_rid()
+		var server_shape := PhysicsServer2D.body_get_shape(body, 0)
+		var kind := PhysicsServer2D.shape_get_type(server_shape)
+		var body_pose: Transform2D = PhysicsServer2D.body_get_state(body, PhysicsServer2D.BODY_STATE_TRANSFORM)
+		var pose := body_pose * PhysicsServer2D.body_get_shape_transform(body, 0)
+		var center := (pose.origin - ice._query.transform.origin) / axes
+		var decision := ice._classify_rounded_edge(kind, server_shape, pose, center, axes)
+		var native_hit := native_targets.has([body, 0])
+		check(decision == cases[index][3] and (decision == IceFieldEffect.EdgeContact.UNKNOWN or (decision == IceFieldEffect.EdgeContact.HIT) == native_hit),
+			"rounded ice edge agrees with native or defers case " + str(index))
+	var stretched := Transform2D(Vector2(2.0, 0.0), Vector2(0.0, 1.0), Vector2.ZERO)
+	check(ice._classify_rounded_edge(PhysicsServer2D.SHAPE_CIRCLE, circle.get_rid(), stretched, Vector2.RIGHT, axes) == IceFieldEffect.EdgeContact.UNKNOWN,
+		"rounded ice edge defers non-uniform transforms")
+	var previous := IceFieldEffect.edge_fast_path
+	IceFieldEffect.edge_fast_path = true
+	check(ice._query_dense(space, 64) == native, "rounded ice edge preserves native order including multi-shape bodies")
+	IceFieldEffect.edge_fast_path = previous
+
+
+func _ice_test_body(position: Vector2, shape: Shape2D, angle: float) -> StaticBody2D:
+	var body := StaticBody2D.new()
+	body.collision_layer = 2
+	body.collision_mask = 0
+	body.position = position
+	var child := CollisionShape2D.new()
+	child.shape = shape
+	child.position = Vector2(3.0, -4.0)
+	child.rotation = angle
+	body.add_child(child)
+	host.add_child(body)
+	return body
 
 
 func _test_projected_frost_coverage() -> void:

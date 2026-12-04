@@ -59,6 +59,12 @@ static func spawn_shockwave(parent: Node, point: Vector2, reach: float, tier: in
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"fx_reaction", profiled)
+
+
+func _process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	elapsed += delta

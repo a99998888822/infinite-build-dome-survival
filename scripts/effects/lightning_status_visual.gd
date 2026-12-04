@@ -33,6 +33,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"fx_status_extra", profiled)
+
+
+func _process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	_elapsed += delta

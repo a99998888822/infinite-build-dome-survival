@@ -18,10 +18,10 @@
       3,
       2,
       33,
-      34
+      33
     ],
-    "colors": 10,
-    "installed_sha256": "79d38aa39be36fa34a780bea6d984469902a888b66629ed6eb9981eecbc3bb00",
+    "colors": 8,
+    "installed_sha256": "24514e4bac7cde1b557561180ceb4c965469209e0d29541b20d183d684e601cd",
     "pixel_source": "assets/ui/icons/weapons/weapon_wood_arrow.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_wood_arrow.pal"
   },
@@ -46,8 +46,8 @@
       34,
       33
     ],
-    "colors": 12,
-    "installed_sha256": "8da3c4bcfd79a8d4b4105c52eee6ec1a845467d5cf579e8fc96490e302dade32",
+    "colors": 13,
+    "installed_sha256": "06295fe26ec3dae4d150f8e928695ae022a268e544e3ecf9a354e7ed348f95a7",
     "pixel_source": "assets/ui/icons/weapons/weapon_plasma_cannon_v2.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_plasma_cannon_v2.pal"
   },
@@ -72,8 +72,8 @@
       34,
       34
     ],
-    "colors": 9,
-    "installed_sha256": "5ec14556307df2cf2952d1fc5ae7f5eaa63b87efa763f7c2ca0e1a349d8906f2",
+    "colors": 10,
+    "installed_sha256": "d6740ccb6a6d74bfd85df22931cb80fe2fdb7159911e71869e0a5fe8a7ae1a74",
     "pixel_source": "assets/ui/icons/weapons/weapon_iron_grenade_cannon.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_iron_grenade_cannon.pal"
   },
@@ -96,10 +96,10 @@
       2,
       2,
       34,
-      34
+      33
     ],
     "colors": 11,
-    "installed_sha256": "5579de3de7a506a472e855d86f5e93d31f5a07645b7177922dc773b6e36b9a63",
+    "installed_sha256": "c87d9e23b980ab4edeb82853540ab76fd9cc1c0d7626702ef66fd124ea303243",
     "pixel_source": "assets/ui/icons/weapons/weapon_kunyu_ritual_tome.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_kunyu_ritual_tome.pal"
   },
@@ -124,8 +124,8 @@
       32,
       34
     ],
-    "colors": 6,
-    "installed_sha256": "b86f2eeeb2361f47a6ffaa66c43b0dfcb81ba6a2c6c66a875f680d387de0bba9",
+    "colors": 7,
+    "installed_sha256": "61d865c37f40ad6c91fad6a405f39b97788f8b39043c78bd1b9fef444b9c01ea",
     "pixel_source": "assets/ui/icons/weapons/weapon_rentier_purse.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_rentier_purse.pal"
   },
@@ -150,8 +150,8 @@
       34,
       34
     ],
-    "colors": 10,
-    "installed_sha256": "df4a0d72cca440bdd4b392fff94ade76505f15e1302a0f01c6f4253a0fe14cba",
+    "colors": 11,
+    "installed_sha256": "80e450c9bd23bc90e593ba3b4fac05551a280b5d1d58b935dae1358d6bc84664",
     "pixel_source": "assets/ui/icons/weapons/weapon_nightwatch_spear.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_nightwatch_spear.pal"
   },
@@ -173,11 +173,11 @@
     "visible_bounds": [
       3,
       2,
-      33,
-      34
+      34,
+      35
     ],
     "colors": 8,
-    "installed_sha256": "6f99e7fab6828d92a9d4cae3a89cf0341b936b4bef1899569c5bbc62c04f97dd",
+    "installed_sha256": "a0caa166baad470457be6d7664a67368e3171d087dacb1a574716ede75d5492f",
     "pixel_source": "assets/ui/icons/weapons/weapon_meteor_flail.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_meteor_flail.pal"
   },
@@ -203,7 +203,7 @@
       34
     ],
     "colors": 13,
-    "installed_sha256": "e2acfee2efb29522368c3178b8e3b771c294c6c7ba019b40720ff2a152c58f78",
+    "installed_sha256": "12ec16e1c6b983bf120448328b0233fcf79d57fc89157930d84b17479913034d",
     "pixel_source": "assets/ui/icons/weapons/weapon_copper_lamp.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_copper_lamp.pal"
   },
@@ -228,8 +228,8 @@
       31,
       34
     ],
-    "colors": 11,
-    "installed_sha256": "daff0e4600806103ab90e1ed6b095c4e70e9c04ca7481a4b2088797eec23a6eb",
+    "colors": 13,
+    "installed_sha256": "629993271d295cb4853338f30cfdcd8c70bfd71428b31fe491de2232efd957a5",
     "pixel_source": "assets/ui/icons/weapons/weapon_mutant_tentacle.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_mutant_tentacle.pal"
   },
@@ -252,10 +252,10 @@
       4,
       2,
       32,
-      34
+      33
     ],
-    "colors": 8,
-    "installed_sha256": "471dcfd6a078bf244f707dcef2b2fedbdcbc93098b387e2f92e5d7c131c17f5e",
+    "colors": 10,
+    "installed_sha256": "69ea2084cc8809b5590bc07be2ecf7264f357bd36caf9c2783adebec7e9cda24",
     "pixel_source": "assets/ui/icons/weapons/weapon_earth_hammer.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_earth_hammer.pal"
   },
@@ -280,8 +280,8 @@
       31,
       34
     ],
-    "colors": 8,
-    "installed_sha256": "266543663777263372fca6f9fe2916f8ab4a063f91d4805239cc8b82177004a8",
+    "colors": 9,
+    "installed_sha256": "18e38eff3d4defc7701cdfee33aafbe2406a22f48913c05e32b524cb0f0a650b",
     "pixel_source": "assets/ui/icons/weapons/weapon_camp_dagger.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_camp_dagger.pal"
   },
@@ -5184,13 +5184,13 @@
       36
     ],
     "visible_bounds": [
-      7,
+      5,
       3,
       29,
-      34
+      32
     ],
-    "colors": 11,
-    "installed_sha256": "849345b7eb35c619dd410f0eaae391b542804da62f1fca18d43638e2f3b41372",
+    "colors": 10,
+    "installed_sha256": "0f25505e9681596d75d7ce72a86f17a2f82867a811c8045051e32371cece825c",
     "pixel_source": "assets/ui/icons/weapons/weapon_dash_blade.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_dash_blade.pal"
   },
@@ -5215,8 +5215,8 @@
       34,
       33
     ],
-    "colors": 10,
-    "installed_sha256": "6be7b79a8565d20e790aa55b81e174f43b5ee494bdefc86a23233234e2561513",
+    "colors": 11,
+    "installed_sha256": "4b9c233506e768da89068c5953edf10cc974d5023e9636d5cf02b03cf98bd8b0",
     "pixel_source": "assets/ui/icons/weapons/weapon_recoil_gun.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_recoil_gun.pal"
   },
@@ -5236,13 +5236,13 @@
       36
     ],
     "visible_bounds": [
+      4,
       3,
-      3,
-      34,
+      32,
       34
     ],
-    "colors": 10,
-    "installed_sha256": "839bf6d1550944a5400bf659bb7d7d36e53779c50a10feff0e2680434f5b231b",
+    "colors": 11,
+    "installed_sha256": "a930679d8bb4da16100d0317d165486a0510c8270eb9dc3414c715f8d62e97bd",
     "pixel_source": "assets/ui/icons/weapons/weapon_star_tome.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_star_tome.pal"
   },
@@ -5267,8 +5267,8 @@
       34,
       34
     ],
-    "colors": 10,
-    "installed_sha256": "c0cbc2b7fc7f13b347c3a1b669ff19be0057f4996b709ad6535531d099ad2635",
+    "colors": 11,
+    "installed_sha256": "b424e89ca5bc94bf7a93fc5d4523c15e70783eac99d03fce85c53ad56f260fdd",
     "pixel_source": "assets/ui/icons/weapons/weapon_star_tome_return.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_star_tome_return.pal"
   },
@@ -5288,13 +5288,13 @@
       36
     ],
     "visible_bounds": [
-      6,
-      5,
-      30,
+      4,
+      3,
+      33,
       32
     ],
-    "colors": 7,
-    "installed_sha256": "5ac57516b7879e75eb6cadf130769bb59bd5ec83aabd829db64222d8ecce09c2",
+    "colors": 8,
+    "installed_sha256": "db7f3215a4089380da9461321efc6479dcf9b0b10c753aac77b899ed0b182740",
     "pixel_source": "assets/ui/icons/weapons/weapon_furnace.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_furnace.pal"
   },
@@ -5314,13 +5314,13 @@
       36
     ],
     "visible_bounds": [
-      4,
+      5,
       4,
       32,
       33
     ],
-    "colors": 6,
-    "installed_sha256": "d50c595769be0ff8d9c54994441fbef1627a0120361a1c7cd7d085caba340595",
+    "colors": 7,
+    "installed_sha256": "e4174edc97ed7fbe96fdb281698b18e639206d05e2e51dcca4028c640ebae029",
     "pixel_source": "assets/ui/icons/weapons/weapon_saber.pxg",
     "palette_source": "assets/ui/icons/weapons/weapon_saber.pal"
   }

@@ -23,7 +23,7 @@
   "files": [
     {
       "path": "scripts/picxel.py",
-      "sha256": "8fa42b7a92cc01b062fbdc805b910adffd60b7f83e7ed6276f98aa7787644589",
+      "sha256": "c9c5c76e3683cb619395623bb0331db199e0a7070edfdae8f736c29165996ecf",
       "upstream_sha256": "d9a4c463b44c68fc28005ff94ff61366c85baeed938b89c80d71a506ac6f3912"
     },
     {
@@ -32,7 +32,7 @@
     },
     {
       "path": "scripts/panel.py",
-      "sha256": "7a91785c23438a32ce543002030bd7e48322de66891ae2faa9669febcd03acf7",
+      "sha256": "807ddd2dd1f99b184536918a4d58fb3f102eacbc190483341f6f6b6746fdfb13",
       "upstream_sha256": "895b009053be6da098a9e1122ae3979644a1f8e778764e4ee7cb2b1bce141639"
     },
     {
@@ -73,6 +73,7 @@
     "2026-10-22: add 12/24/36 native grids and panel choices; rectangular ground assets use transparent-row cropping after review, without resized delivery.",
     "2026-10-22: add 372px native portrait grids across import, validation and the project panel; no image-model API used.",
     "2026-10-22: add independent 48px settlement thumbnail grids across import, validation, delivery and panel sizes; retain direct high-resolution source conversion.",
-    "2026-11-24: add 72px native grids (SIZES in picxel.py/panel.py, panel size button, SPEC and SKILL size list) on user request for 64/72/96 output; no image-model API used."
+    "2026-11-24: add 72px native grids (SIZES in picxel.py/panel.py, panel size button, SPEC and SKILL size list) on user request for 64/72/96 output; no image-model API used.",
+    "2026-11-30: add 18px native grids (SIZES in picxel.py/panel.py, SPEC and SKILL size list) on user request for 18/36/12 output; no image-model API used."
   ]
 }

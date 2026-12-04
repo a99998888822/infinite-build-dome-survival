@@ -40,7 +40,7 @@ from PIL import Image, ImageChops, ImageDraw, ImageFilter
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(errors="replace")   # paths and notes may be Chinese
 
-SIZES = (12, 24, 32, 36, 48, 64, 72, 96, 128, 192, 372)
+SIZES = (12, 18, 24, 32, 36, 48, 64, 72, 96, 128, 192, 372)
 KINDS = ("tile", "item", "sprite")
 SYMBOLS = "ABCDEFGHIJKLMNOP"
 TRANSPARENT = "."

@@ -1,6 +1,8 @@
 extends Node2D
 class_name ElectricSparkEffect
 
+const DIAGNOSTICS = preload("res://scripts/battle/combat_diagnostics.gd")
+
 const LIGHTNING_EFFECT_SCRIPT = preload("res://scripts/effects/lightning_particle_effect.gd")
 const EFFECT_PARAMETER_RESOLVER_SCRIPT = preload("res://scripts/effects/effect_parameter_resolver.gd")
 const WARNING_SPRITE = preload("res://scripts/effects/electric_spark_warning_sprite.gd")
@@ -37,10 +39,14 @@ var _visual_count: int = 24
 static func spawn(parent: Node, hit_position: Vector2, weapon: WeaponInstance, damage_event: DamageEvent, attachment_item_id: String = "") -> void:
 	if parent == null or weapon == null or damage_event == null:
 		return
+	var construction := DIAGNOSTICS.begin_spawn()
 	var effect := ElectricSparkEffect.new()
+	DIAGNOSTICS.finish_spawn(&"spawn_construct", construction)
 	var tier := preload("res://scripts/effects/effect_visual_budget.gd").claim_visual(parent, "lightning_warning", hit_position)
 	effect._visual_count = [24, 12, 4, 0][tier]
+	var attachment := DIAGNOSTICS.begin_spawn()
 	parent.add_child(effect)
+	DIAGNOSTICS.finish_spawn(&"spawn_attach", attachment)
 	effect._weapon = weapon
 	effect._damage_event = damage_event
 	effect._hit_position = hit_position
@@ -84,6 +90,12 @@ func get_active_particle_count() -> int:
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"fx_electric_spark", profiled)
+
+
+func _process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	_elapsed += delta

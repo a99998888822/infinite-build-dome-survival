@@ -143,7 +143,6 @@ func _run() -> void:
 		_observe_effects()
 		_point(aim)
 		controller._update_indicator()
-		controller._update_cursor_icon()
 		_update_bar()
 		if frame % 10 == 0:
 			report.samples.append({"frame": frame, "hp": player.current_hp, "kills": kills,

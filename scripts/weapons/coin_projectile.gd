@@ -27,6 +27,7 @@ func initialize(source: WeaponInstance, event: DamageEvent, origin: Vector2, hea
 		shared_hits: Dictionary, generation: int = 0) -> void:
 	weapon = source
 	damage_event = event
+	if generation > 0 and damage_event.split_child: damage_event.mark_projectile_split()
 	global_position = origin
 	direction = heading.normalized()
 	speed = maxf(1.0, weapon.get_projectile_speed())
@@ -41,6 +42,12 @@ func initialize(source: WeaponInstance, event: DamageEvent, origin: Vector2, hea
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_coin", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if cancelled or bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	if not is_instance_valid(weapon.owner_player) or not weapon.owner_player.alive:

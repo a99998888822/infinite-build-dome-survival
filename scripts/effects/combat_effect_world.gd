@@ -24,75 +24,146 @@ static func trigger_weapon_impact(
 	hit_position: Vector2, direction: Vector2 = Vector2.RIGHT,
 	body: Node = null, _legacy_skip_lightning: bool = false, ground: bool = false,
 	only_effect_id: String = "", skip_effect_id: String = ""
-) -> void:
+) -> bool:
 	if parent == null or weapon == null or damage_event == null:
-		return
+		return false
+	var impact_started := DIAGNOSTICS.begin_impact()
 	var diagnostic_start := DIAGNOSTICS.begin()
 	DIAGNOSTICS.count(&"weapon_impacts")
 	if DIAGNOSTICS.enabled:
 		DIAGNOSTICS.count(StringName("source." + weapon.source_instance_id + "." + weapon.weapon_id))
+	var audio_start := DIAGNOSTICS.begin()
+	var audio_phase := DIAGNOSTICS.begin_impact_phase()
 	AudioManager.begin_combat_audio()
+	DIAGNOSTICS.finish_impact_phase("audio", audio_phase)
+	DIAGNOSTICS.finish(&"chain_audio", audio_start)
+	var parent_start := DIAGNOSTICS.begin()
+	var parent_phase := DIAGNOSTICS.begin_impact_phase()
 	var visual_parent := _get_visual_parent(parent)
+	DIAGNOSTICS.finish_impact_phase("visual_parent", parent_phase)
+	DIAGNOSTICS.finish(&"chain_parent", parent_start)
 	var allow_bounce := not weapon.is_bounce_attack and not bool(damage_event.attack_context.get("bounce_used", false))
+	var sequence_start := DIAGNOSTICS.begin()
+	var sequence_phase := DIAGNOSTICS.begin_impact_phase()
 	var sequence := weapon.get_enchantment_sequence()
+	DIAGNOSTICS.finish_impact_phase("sequence", sequence_phase)
+	DIAGNOSTICS.finish(&"chain_sequence", sequence_start)
+	var defer_split := damage_event.split_child and EffectScheduler.stagger_split and not weapon.has_effect("bounce")
+	var proc_limit := EffectScheduler.split_proc_limit if damage_event.split_child else 3
+	var queued_effects: Array[Dictionary] = []
+	var admitted_proc := false
+	var loop_start := DIAGNOSTICS.begin()
 	for index in range(damage_event.enchantment_start, sequence.size()):
 		var entry := sequence[index]
 		var item_id := str(entry.item_instance_id)
+		var effect_id := str(entry.effect_id)
 		# Filtering must never bypass the split boundary or its continuation.
-		if str(entry.effect_id) != "split":
-			if not only_effect_id.is_empty() and str(entry.effect_id) != only_effect_id:
+		if effect_id != "split":
+			if not only_effect_id.is_empty() and effect_id != only_effect_id:
 				continue
-			if str(entry.effect_id) == skip_effect_id:
+			if effect_id == skip_effect_id:
 				continue
 		# Structural split boundaries are always visited; they do not spawn spell contacts.
-		if str(entry.effect_id) != "split":
-			var key := item_id if not item_id.is_empty() else str(entry.effect_id)
+		if effect_id != "split":
+			var key := item_id if not item_id.is_empty() else effect_id
 			var used := int(damage_event.proc_budget.get(key, 0))
-			if used >= 3:
+			if used >= proc_limit:
 				DIAGNOSTICS.count(&"proc_rejected")
 				continue
+			if effect_id == "water" and damage_event.split_child and EffectScheduler.projectile_split_water_limit:
+				var chain_key := DamageEvent.PROJECTILE_SPLIT_WATER_USED
+				if damage_event.proc_budget.has(chain_key):
+					if damage_event.proc_budget[chain_key]:
+						DIAGNOSTICS.count(&"proc_rejected")
+						DIAGNOSTICS.count(&"projectile_split_water_rejected")
+						continue
+					damage_event.proc_budget[chain_key] = true
+					DIAGNOSTICS.count(&"projectile_split_water_admitted")
 			damage_event.proc_budget[key] = used + 1
+			admitted_proc = true
 			DIAGNOSTICS.count(&"proc_admitted")
 		if DIAGNOSTICS.enabled:
-			DIAGNOSTICS.count(StringName("enchantment." + str(entry.effect_id)))
-		match str(entry.effect_id):
-			"split":
-				# Native weapon runtimes create one generation of branches. Only
-				# their contacts continue the suffix after their own split slot.
-				if not damage_event.split_child:
-					break
-			"bounce":
-				if allow_bounce:
-					damage_event.attack_context["bounce_used"] = true
-					var replay := load("res://scripts/weapons/bounce_attack.gd").new() as Node2D
-					visual_parent.add_child(replay)
-					weapon.attack_context["proc_inherited"] = damage_event.proc_budget
-					replay.initialize(weapon, hit_position, direction, body)
-					weapon.attack_context.erase("proc_inherited")
-			"water": WATER_WAVE_EFFECT_SCRIPT.spawn(visual_parent, hit_position, weapon, damage_event, item_id)
-			"tornado": TORNADO_EFFECT_SCRIPT.spawn(visual_parent, hit_position, direction, weapon, damage_event, item_id)
-			"light_sword": LIGHT_SWORD_EFFECT_SCRIPT.spawn(visual_parent, hit_position, weapon, damage_event, item_id)
-			"black_hole": BLACK_HOLE_EFFECT_SCRIPT.spawn(visual_parent, hit_position, weapon, damage_event, item_id)
-			"fire":
-				var result := _apply_element(body, "fire", visual_parent, damage_event, hit_position)
-				if not bool(result.get("neutralized", false)):
-					FIRE_SEED_SCRIPT.spawn(visual_parent, hit_position, weapon, damage_event, direction, item_id)
-			"explosion": EXPLOSION_EFFECT_SCRIPT.spawn(visual_parent, hit_position, weapon, damage_event, item_id)
-			"electric_spark": ELECTRIC_SPARK_EFFECT_SCRIPT.spawn(visual_parent, hit_position, weapon, damage_event, item_id)
-			"ice": ICE_FIELD_EFFECT_SCRIPT.spawn(visual_parent, hit_position, weapon, damage_event, item_id)
-			"lightning":
-				var target := body as EnemyController
-				if ground:
-					target = _ground_chain_target(weapon, hit_position, item_id)
-				if target != null:
-					LIGHTNING_EFFECT_SCRIPT.spawn(visual_parent, hit_position, target, weapon, damage_event, direction, item_id)
-			"wind":
-				if ground:
-					_spawn_ground_wind(visual_parent, weapon, damage_event, hit_position, direction, item_id)
-				elif body is EnemyController:
-					_apply_wind(visual_parent, body, weapon, damage_event, hit_position, direction, item_id)
+			DIAGNOSTICS.count(StringName("enchantment." + effect_id))
+		# Native weapon runtimes create one generation of branches. Only
+		# their contacts continue the suffix after their own split slot.
+		if effect_id == "split":
+			if not damage_event.split_child:
+				break
+			continue
+		if defer_split:
+			queued_effects.append(entry)
+		else:
+			_dispatch_effect(visual_parent, weapon, damage_event, hit_position, direction, body, ground, item_id,
+				effect_id, allow_bounce, EffectScheduler.stagger_water and index == sequence.size() - 1)
+	if not queued_effects.is_empty():
+		var body_id := body.get_instance_id() if is_instance_valid(body) else 0
+		EffectScheduler.enqueue_combat(_run_split_effects.bind(weapon, damage_event.duplicate_event(), hit_position,
+			direction, body_id, ground, queued_effects, AudioManager.current_combat_audio()), visual_parent)
+	DIAGNOSTICS.finish(&"chain_loop", loop_start)
+	var audio_end_start := DIAGNOSTICS.begin()
+	audio_phase = DIAGNOSTICS.begin_impact_phase()
 	AudioManager.end_combat_audio()
+	DIAGNOSTICS.finish_impact_phase("audio", audio_phase)
+	DIAGNOSTICS.finish(&"chain_audio", audio_end_start)
 	DIAGNOSTICS.finish(&"weapon_impacts", diagnostic_start)
+	DIAGNOSTICS.finish_impact(impact_started, weapon.weapon_id)
+	return admitted_proc
+
+
+static func _run_split_effects(parent: Node, weapon: WeaponInstance, event: DamageEvent, point: Vector2,
+		direction: Vector2, body_id: int, ground: bool, effects: Array[Dictionary], impact: RefCounted) -> bool:
+	var body := instance_from_id(body_id) as Node if body_id != 0 else null
+	if is_instance_valid(body) and (body.is_queued_for_deletion() or not body.is_inside_tree()): body = null
+	if body is EnemyController and not body.is_alive(): body = null
+	var started := DIAGNOSTICS.begin_impact()
+	AudioManager.begin_combat_audio(impact)
+	for index in effects.size():
+		var entry := effects[index]
+		_dispatch_effect(parent, weapon, event, point, direction, body, ground, entry.item_instance_id, entry.effect_id,
+			false, EffectScheduler.stagger_water and index == effects.size() - 1, true)
+	AudioManager.end_combat_audio()
+	DIAGNOSTICS.finish_impact(started, weapon.weapon_id)
+	return true
+
+
+static func _dispatch_effect(parent: Node, weapon: WeaponInstance, event: DamageEvent, point: Vector2,
+		direction: Vector2, body: Node, ground: bool, item_id: String, effect_id: String, allow_bounce: bool,
+		defer_water: bool, continuation: bool = false) -> void:
+	var effect_started := DIAGNOSTICS.begin_impact_effect(effect_id)
+	match effect_id:
+		"bounce":
+			if allow_bounce:
+				event.attack_context["bounce_used"] = true
+				var replay := load("res://scripts/weapons/bounce_attack.gd").new() as Node2D
+				parent.add_child(replay)
+				weapon.attack_context["proc_inherited"] = event.proc_budget
+				replay.initialize(weapon, point, direction, body)
+				weapon.attack_context.erase("proc_inherited")
+		"water": WATER_WAVE_EFFECT_SCRIPT.spawn(parent, point, weapon, event, item_id, defer_water, continuation)
+		"tornado": TORNADO_EFFECT_SCRIPT.spawn(parent, point, direction, weapon, event, item_id)
+		"light_sword": LIGHT_SWORD_EFFECT_SCRIPT.spawn(parent, point, weapon, event, item_id)
+		"black_hole": BLACK_HOLE_EFFECT_SCRIPT.spawn(parent, point, weapon, event, item_id)
+		"fire":
+			var result := _apply_element(body, "fire", parent, event, point)
+			if not bool(result.get("neutralized", false)):
+				FIRE_SEED_SCRIPT.spawn(parent, point, weapon, event, direction, item_id)
+		"explosion": EXPLOSION_EFFECT_SCRIPT.spawn(parent, point, weapon, event, item_id)
+		"electric_spark": ELECTRIC_SPARK_EFFECT_SCRIPT.spawn(parent, point, weapon, event, item_id)
+		"ice":
+			var ice_spawn_phase := DIAGNOSTICS.begin_impact_phase()
+			ICE_FIELD_EFFECT_SCRIPT.spawn(parent, point, weapon, event, item_id)
+			DIAGNOSTICS.finish_impact_phase("ice_spawn.split" if event.split_child else "ice_spawn.direct", ice_spawn_phase)
+		"lightning":
+			var target := body as EnemyController
+			if ground: target = _ground_chain_target(weapon, point, item_id)
+			if target != null:
+				LIGHTNING_EFFECT_SCRIPT.spawn(parent, point, target, weapon, event, direction, item_id)
+		"wind":
+			if ground:
+				_spawn_ground_wind(parent, weapon, event, point, direction, item_id)
+			elif body is EnemyController:
+				_apply_wind(parent, body, weapon, event, point, direction, item_id)
+	DIAGNOSTICS.finish_impact_effect(effect_id, effect_started)
 
 
 static func trigger_ground_weapon_impact(parent: Node, weapon: WeaponInstance, event: DamageEvent, point: Vector2, direction: Vector2, only_effect_id: String = "", skip_effect_id: String = "") -> void:

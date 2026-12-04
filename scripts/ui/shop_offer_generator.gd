@@ -98,6 +98,10 @@ func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
 			continue
 		if not MobileProfile.weapon_available(weapon_id):
 			continue
+		# Talent-gated weapons stay out of every shop shelf and free reward until
+		# the matching talent node is purchased.
+		if not CampProgression.is_weapon_unlocked(weapon_id):
+			continue
 		if not unlocked_weapon_ids.is_empty() and not unlocked_weapon_ids.has(weapon_id):
 			continue
 		var available_load := -1

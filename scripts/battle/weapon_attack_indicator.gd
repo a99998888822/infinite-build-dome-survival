@@ -76,7 +76,7 @@ func _draw() -> void:
 			_range_ellipse(point, FOOTPRINT.grenade_blast_axes(weapon), true)
 	else:
 		_shape_transform = Transform2D(aim.angle(), Vector2.ZERO)
-		if weapon.is_camp_dagger() or weapon.is_copper_lamp() or weapon.is_meteor_flail():
+		if weapon.is_camp_dagger() or weapon.is_copper_lamp() or weapon.is_meteor_flail() or weapon.is_mutant_tentacle():
 			_shape_transform = FOOTPRINT.ground_transform(aim)
 		if weapon.is_camp_dagger():
 			_fan(clearance, maxf(clearance + 8, weapon.get_dagger_outer_radius()), deg_to_rad(float(weapon.weapon_data.get("dagger_arc_degrees", 130))))
@@ -84,6 +84,8 @@ func _draw() -> void:
 			_lamp_fan(reach, deg_to_rad(weapon.get_lamp_cone_degrees()))
 		elif weapon.is_meteor_flail():
 			_fan(clearance, reach, deg_to_rad(FOOTPRINT.FLAIL_ARC))
+		elif weapon.is_mutant_tentacle():
+			_fan(clearance, reach, deg_to_rad(weapon.get_tentacle_arc_degrees()))
 		else:
 			for angle in weapon.get_projectile_angles():
 				_shape_transform = Transform2D(aim.angle() + deg_to_rad(angle), Vector2.ZERO)
@@ -136,7 +138,7 @@ func _draw_pattern_unit(unit: WeaponInstance, aim: Vector2) -> void:
 		_range_ellipse(Vector2.ZERO, Vector2(1.0, FOOTPRINT.ELLIPSE_RATIO) * unit.get_hit_radius(), true)
 	else:
 		_shape_transform = Transform2D(aim.angle(), Vector2.ZERO)
-		if unit.is_camp_dagger() or unit.is_copper_lamp() or unit.is_meteor_flail():
+		if unit.is_camp_dagger() or unit.is_copper_lamp() or unit.is_meteor_flail() or unit.is_mutant_tentacle():
 			_shape_transform = FOOTPRINT.ground_transform(aim)
 		if unit.is_camp_dagger():
 			_fan(clearance, maxf(clearance + 8, unit.get_dagger_outer_radius()), deg_to_rad(float(unit.weapon_data.get("dagger_arc_degrees", 130))))
@@ -144,6 +146,8 @@ func _draw_pattern_unit(unit: WeaponInstance, aim: Vector2) -> void:
 			_lamp_fan(reach, deg_to_rad(unit.get_lamp_cone_degrees()))
 		elif unit.is_meteor_flail():
 			_fan(clearance, reach + unit.get_hit_radius(), deg_to_rad(FOOTPRINT.FLAIL_ARC))
+		elif unit.is_mutant_tentacle():
+			_fan(clearance, reach, deg_to_rad(unit.get_tentacle_arc_degrees()))
 		else:
 			_arrow(reach, get_arrow_width_parameter(unit))
 	_shape_transform = Transform2D.IDENTITY

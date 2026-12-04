@@ -23,7 +23,14 @@ const EARLY_ELITE_HP_SCALE: Array[float] = [0.65, 0.65, 0.75, 0.85, 0.95, 1.0]
 ## only in what their own text promises (stat multiplier, spawn density, elite
 ## frequency). A "denser" difficulty therefore refills the same crowd faster
 ## instead of raising the crowd size, which keeps frame cost predictable.
-const ENEMY_LIMIT := 72
+## Only ordinary bodies spend this budget: minibosses (scheduled replacements,
+## challenge hunters and debt targets) are extra bodies on top of it, so a wave
+## can hold the full ordinary crowd and still announce its elites.
+const ENEMY_LIMIT := 36
+## Historical crowd cap the goblin trade pressure thresholds were tuned against.
+## The economy reads this instead of ENEMY_LIMIT, so lowering the on-screen crowd
+## never moves the "remaining enemies" thresholds underneath existing balance data.
+const CROWD_PRESSURE_BASIS := 72
 const BASELINE := {
 	"health": 0.8, "damage": 0.45, "speed": 0.85, "armor": 1.0,
 	"spawn_count": 0.15, "spawn_count_multiplier": 1, "spawn_interval": 2.70, "opening_delay": 2.0, "enemy_limit": ENEMY_LIMIT,

@@ -212,6 +212,12 @@ func _flush_batches() -> void:
 		instances.custom_aabb = AABB(Vector3(-extent, -extent, -1), Vector3(extent * 2.0, extent * 2.0, 2))
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"fx_lightning", profiled)
+
+
+func _process_body(delta: float) -> void:
 	_flush_batches()
 	if not _active: return
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):

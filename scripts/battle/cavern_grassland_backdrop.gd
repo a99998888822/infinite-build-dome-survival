@@ -3,6 +3,7 @@ class_name CavernGrasslandBackdrop
 ## Approved R03 grassland: dark soil, layered grass and sparse per-battle props.
 
 @export var grass_clusters_enabled := true
+@export var obstacle_shadow_strength := 1.0
 
 var contact_texture: Texture2D
 var cast_shadow_material: ShaderMaterial
@@ -28,6 +29,7 @@ func _setup() -> void:
 	contact_texture = load("res://assets/sprites/background/meadow/pit-contact-shadow.png")
 	cast_shadow_material = ShaderMaterial.new()
 	cast_shadow_material.shader = load("res://shaders/battle/meadow/pit_shadow.gdshader")
+	cast_shadow_material.set_shader_parameter("shadow_opacity", 0.22 * obstacle_shadow_strength)
 	super._setup()
 	grass_material.shader = load("res://shaders/battle/meadow/pit_grass.gdshader")
 
@@ -101,15 +103,20 @@ func _decorate_solid(sprite: Sprite2D, nodes: Array[Node]) -> void:
 	# Wide flat props (the dead log) get their ground contact from the cast shadow
 	# below; the extra contact ellipse sat clear of the sprite and read as a second,
 	# detached shadow.
-	if not (entry.kind == "prop" and entry.index != 0):
+	if entry.has("collision_radius") or not (entry.kind == "prop" and entry.index != 0):
 		var contact := Sprite2D.new()
 		contact.texture = contact_texture
 		contact.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		contact.position = sprite.position+Vector2(0,2)
 		var width := 94.0 if entry.kind=="prop" and entry.index==0 else (90.0 if entry.kind=="prop" else 18.0)
 		var height := 25.0 if entry.kind=="prop" and entry.index==0 else (13.0 if entry.kind=="prop" else 7.0)
+		if entry.has("collision_radius"):
+			var radius: Vector2 = entry.collision_radius
+			width = radius.x * sprite.scale.x * 2.0
+			height = radius.y * sprite.scale.y * 1.6
 		contact.scale = Vector2(width/96,height/48)
 		contact.material = decoration_material
+		contact.set_instance_shader_parameter("opacity_multiplier", obstacle_shadow_strength)
 		contact.set_meta("scenery",{"kind":"contact"})
 		decals.add_child(contact)
 		nodes.append(contact)
@@ -134,7 +141,7 @@ func _decorate_solid(sprite: Sprite2D, nodes: Array[Node]) -> void:
 		"shift_px": 26.0 if is_prop else 13.0}
 	_cast_shadows.append(item)
 	_apply_cast_shadow(item)
-	shadow.set_meta("scenery",{"kind":"cast_shadow"})
+	shadow.set_meta("scenery",{"kind":"cast_shadow","point":sprite.global_position})
 	decals.add_child(shadow)
 	# Draw the shadow behind the prop so the overlap that keeps it attached is hidden
 	# under the art instead of smudging it.
@@ -175,6 +182,12 @@ func _apply_cast_shadow(item: Dictionary) -> void:
 	# pulled `cover` of its own height up under the obstacle.
 	var basis_x := Vector2(sx, 0.0)
 	var basis_y := Vector2(-away.x * float(item.lean) * reach, -squash * sy)
+	var entry: Dictionary = sprite.get_meta("scenery")
+	if entry.has("collision_radius"):
+		var anchor := texture_size * 0.5 - sprite.offset
+		var anchored_origin := sprite.position - basis_x * anchor.x - basis_y * anchor.y
+		shadow.transform = Transform2D(basis_x, basis_y, anchored_origin)
+		return
 	var shadow_height := squash * art_height
 	var cover: float = item.get("cover", 0.10)
 	var shift_px: float = item.get("shift_px", 26.0)
@@ -189,6 +202,13 @@ func _apply_cast_shadow(item: Dictionary) -> void:
 	var origin := target - (basis_x * used.position.x
 		+ basis_y * (used.position.y + used.size.y))
 	shadow.transform = Transform2D(basis_x, basis_y, origin)
+## Cell retirement leaves cast-shadow pairings behind until the next prune, so a wholesale
+## re-plan (the per-wave obstacle reroll) drops them here first.
+func _before_cell_reset() -> void:
+	_cast_shadows.clear()
+	_shadow_anchor = Vector2(INF, INF)
+
+
 ## Cast shadows are re-aimed whenever the hero moves far enough to change their shape.
 func _update_cast_shadows() -> void:
 	if _cast_shadows.is_empty(): return

@@ -68,6 +68,12 @@ func _ensure_frost() -> void:
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"status_visual", profiled)
+
+
+func _process_body(delta: float) -> void:
 	if _enemy == null or not is_instance_valid(_enemy):
 		return
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
@@ -77,6 +83,12 @@ func _process(delta: float) -> void:
 
 
 func _flush_visual() -> void:
+	var profiled := FrameProfiler.begin()
+	_flush_visual_body()
+	FrameProfiler.finish(&"status_visual_flush", profiled)
+
+
+func _flush_visual_body() -> void:
 	_pending = false
 	if not is_instance_valid(_enemy) or _enemy.is_queued_for_deletion(): return
 	if not can_process() or bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)): return

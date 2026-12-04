@@ -30,6 +30,8 @@ func label(parent: Node, critical: bool) -> CombatDamageNumber:
 
 func _run() -> void:
 	CampProgression.begin_transient_session()
+	check(EnemyController._get_damage_number_theme(10, false).get_font_size("font_size", "Label") == 36, "normal damage displays at 36 px")
+	check(EnemyController._get_damage_number_theme(10, true).get_font_size("font_size", "Label") == 52, "critical damage displays at 52 px")
 	for critical in [false, true]:
 		for steps in [[0.01, 0.04, 0.05, 0.04, 0.16, 0.01, 0.31, 0.1, 0.14, 0.14], [0.033, 0.2, 0.6, 0.3], [1.2]]:
 			var host := Node2D.new()

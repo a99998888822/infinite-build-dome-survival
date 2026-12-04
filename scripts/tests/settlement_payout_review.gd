@@ -1,16 +1,14 @@
 extends Node
-## Payout table for the early-death compensation and the unchanged victory line.
+## Payout table for the four-line Talent Point settlement and its production panel.
 ## Runs only the production settlement formula and its production panel.
 
 const CASES := [
-	{"label": "第1波早死 40击杀/900伤害/40秒", "waves": 0, "kills": 40, "damage": 900, "seconds": 40, "victory": false, "difficulty": "1"},
-	{"label": "第2波 100击杀/3千伤害/2分钟", "waves": 1, "kills": 100, "damage": 3000, "seconds": 120, "victory": false, "difficulty": "1"},
-	{"label": "第4波 300击杀/1.2万伤害/4分钟", "waves": 3, "kills": 300, "damage": 12000, "seconds": 240, "victory": false, "difficulty": "1"},
-	{"label": "第8波 900击杀/4.5万伤害/8分钟", "waves": 7, "kills": 900, "damage": 45000, "seconds": 480, "victory": false, "difficulty": "1"},
-	{"label": "第12波 1800击杀/10万伤害/12分钟", "waves": 11, "kills": 1800, "damage": 100000, "seconds": 720, "victory": false, "difficulty": "1"},
-	{"label": "通关12波 3000击杀/30万伤害/15分钟", "waves": 12, "kills": 3000, "damage": 300000, "seconds": 900, "victory": true, "difficulty": "1"},
-	{"label": "第1波早死（难度3）", "waves": 0, "kills": 40, "damage": 900, "seconds": 40, "victory": false, "difficulty": "3"},
-	{"label": "通关12波（难度3）", "waves": 12, "kills": 3000, "damage": 300000, "seconds": 900, "victory": true, "difficulty": "3"},
+	{"label": "第2波阵亡 0金币 / 900单次 / 3千总伤", "waves": 1, "gold": 0, "interest": 0, "max_hit": 900, "damage": 3000, "victory": false, "difficulty": "1"},
+	{"label": "第4波阵亡 1.2万金币 / 5千单次 / 12万总伤", "waves": 3, "gold": 9000, "interest": 3000, "max_hit": 5400, "damage": 120000, "victory": false, "difficulty": "1"},
+	{"label": "第8波阵亡 4万金币 / 1.2万单次 / 120万总伤", "waves": 7, "gold": 40000, "interest": 0, "max_hit": 12345, "damage": 1234567, "victory": false, "difficulty": "1"},
+	{"label": "通关12波 12万金币 / 3万单次 / 300万总伤", "waves": 12, "gold": 120000, "interest": 0, "max_hit": 30000, "damage": 3000000, "victory": true, "difficulty": "1"},
+	{"label": "第1波阵亡（难度3）", "waves": 0, "gold": 0, "interest": 0, "max_hit": 900, "damage": 3000, "victory": false, "difficulty": "3"},
+	{"label": "通关12波（难度3）", "waves": 12, "gold": 120000, "interest": 0, "max_hit": 30000, "damage": 3000000, "victory": true, "difficulty": "3"},
 ]
 
 var output := ""
@@ -42,39 +40,41 @@ func _run() -> void:
 	if not output.is_empty():
 		DirAccess.make_dir_recursive_absolute(output)
 		panel = _make_panel()
-	var early_now := 0
-	var early_legacy := 0
-	var clear_now := 0
 	for entry in CASES:
-		var stats := {"run_id": "payout_" + str(rows.size()), "waves": int(entry.waves), "kills": int(entry.kills),
-			"damage": int(entry.damage), "seconds": float(entry.seconds), "has_advice": false}
+		var stats := {"run_id": "payout_" + str(rows.size()), "waves": int(entry.waves), "gold": int(entry.gold),
+			"interest": int(entry.interest), "max_hit": int(entry.max_hit), "damage": int(entry.damage),
+			"seconds": 0.0, "has_advice": false}
 		var report := RunSettlement.build(stats, bool(entry.victory), str(entry.difficulty))
-		var base := int(report.base_camp_currency)
+		var base := int(report.base_talent_points)
 		var multiplier := float(report.reward_multiplier)
-		var legacy := roundi(float(base) * multiplier)
 		var row := {"label": String(entry.label), "base": base, "multiplier": multiplier,
-			"compensation": int(report.compensation), "legacy": legacy, "current": int(report.camp_currency),
-			"victory": bool(report.victory), "difficulty": String(entry.difficulty)}
+			"waves": int(report.contributions[0]), "gold": int(report.contributions[1]),
+			"max_hit": int(report.contributions[2]), "damage": int(report.contributions[3]),
+			"talent_points": int(report.talent_points), "victory": bool(report.victory),
+			"difficulty": String(entry.difficulty), "tier": int(report.difficulty_tier)}
 		rows.append(row)
-		print("PAYOUT %s | base=%d x%.2f | legacy=%d | compensation=%d | now=%d" % [row.label, base, multiplier, legacy, row.compensation, row.current])
-		if String(entry.label).begins_with("第1波早死 40"):
-			early_legacy = legacy
-			early_now = int(report.camp_currency)
-			check(int(report.compensation) > 0 and int(report.camp_currency) >= 150, "first-wave death now pays at least 150 points")
-		if String(entry.label) == "通关12波 3000击杀/30万伤害/15分钟":
-			clear_now = int(report.camp_currency)
-			check(int(report.camp_currency) == legacy, "late victory payout is unchanged")
-		if entry.victory:
-			check(int(report.compensation) == 0, "victory never receives defeat compensation: " + str(entry.label))
-		if int(entry.waves) >= 10:
-			check(int(report.compensation) == 0, "compensation ends for waves ten and later: " + str(entry.label))
+		print("PAYOUT %s | tier=%d waves=%d gold=%d hit=%d dmg=%d | base=%d x%.2f | now=%d" % [
+			row.label, row.tier, row.waves, row.gold, row.max_hit, row.damage, base, multiplier, row.talent_points])
+		check(int(report.talent_points) == roundi(float(base) * multiplier), "outcome multiplier applies once to the subtotal: " + row.label)
+		check(int(report.contributions[0]) == int(entry.waves) * RunSettlement.points_per_wave(RunSettlement.configuration()) * int(report.difficulty_tier), "waves pay per-wave points x difficulty x waves: " + row.label)
+		check(not report.has("compensation"), "receipt carries no compensation: " + row.label)
+		var retreat := RunSettlement.build(stats, false, str(entry.difficulty), true)
+		check(int(retreat.talent_points) == roundi(float(base) * 0.6), "retreat matches a defeat of the same run: " + row.label)
+		if bool(entry.victory):
+			check(int(report.talent_points) == base, "victory keeps the whole subtotal: " + row.label)
+		else:
+			check(int(report.talent_points) == roundi(float(base) * 0.6), "defeat keeps sixty percent: " + row.label)
 		if not output.is_empty() and panel != null:
 			report["paid"] = true
 			panel.present(report)
 			panel.seek(30)
 			await frames(3)
 			await capture(panel, "payout_" + str(rows.size()))
-	check(early_now >= 150 and early_now > early_legacy and clear_now > early_now * 3, "early death rises sharply and stays far below a late clear")
+	var first := rows[0]
+	var clear_case := rows[3]
+	var hard_clear := rows[5]
+	check(int(first.talent_points) < int(clear_case.talent_points) and int(clear_case.talent_points) < int(hard_clear.talent_points), "a later clear and a harder difficulty always pay more")
+	check(int(clear_case.gold) == 480 and int(clear_case.max_hit) == 168 and int(clear_case.damage) == 240, "six-digit gold, five-digit hit and seven-digit damage pay 480 / 168 / 240")
 	_report()
 	if panel != null: panel.queue_free()
 	await frames(2)
@@ -104,4 +104,5 @@ func _report() -> void:
 	if output.is_empty(): return
 	var file := FileAccess.open(output.path_join("payout_review.json"), FileAccess.WRITE)
 	var config := RunSettlement.configuration()
-	file.store_string(JSON.stringify({"formula": config.get("formula", {}), "rows": rows}, "\t"))
+	file.store_string(JSON.stringify({"difficulty": config.get("difficulty", {}), "gradients": config.get("gradients", {}),
+		"outcome_multipliers": config.get("outcome_multipliers", {}), "rows": rows}, "\t"))

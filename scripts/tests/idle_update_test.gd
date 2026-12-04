@@ -1,7 +1,7 @@
 extends Node
-## Compare live shadow and routing behavior against the frozen pre-change code.
+## Compare the live idle shadow against the frozen pre-change code, and hold the
+## chase route to its invariants while bodies and props mutate.
 const OLD_SHADOW = preload("res://scripts/tests/fixtures/idle_original_ground_shadow.gd")
-const OLD_TERRAIN = preload("res://scripts/tests/fixtures/idle_original_terrain_obstacle.gd")
 const IDS := ["mutated_grub", "echo_bat", "elite_rusher", "underworld_wolf"]
 var checks := 0
 var failures: Array[String] = []
@@ -128,8 +128,11 @@ func route_checks() -> void:
 		rock.rotation = i * 0.1
 		add_child(rock)
 		rocks.append(rock)
-	var current := BattleTerrainObstacle.Route.new()
-	var original := OLD_TERRAIN.Route.new()
+	# Routing is a multi-rectangle plan now, so this checks that a moving body,
+	# a mutating shape and rotating props never collapse the plan instead of
+	# matching the old implementation field by field.
+	var route := BattleTerrainObstacle.Route.new()
+	var empty_directions := 0
 	for step in 360:
 		if step % 60 == 0:
 			match (step / 60) % 3:
@@ -142,11 +145,14 @@ func route_checks() -> void:
 		body.rotation = step * 0.01
 		body.scale = Vector2(-1.2, 0.8) if step % 4 == 0 else Vector2.ONE
 		body.position = Vector2.from_angle(step * 0.03) * (80 if step % 7 == 0 else 450)
+		rocks[step % rocks.size()].rotation += 0.04
 		var destination := Vector2.from_angle(step * 0.04 + PI) * 520
-		check(current.direction(body, destination) == original.direction(body, destination), "route direction " + str(step))
-		check(current.obstacle == original.obstacle and current.bounds == original.bounds and current.points == original.points, "route state " + str(step))
+		if route.direction(body, destination).length() < 0.5: empty_directions += 1
 		if step == 150: rocks.pop_back().free()
 		if step == 210: shape.shape = null
+	check(empty_directions == 0, "route plans a direction through body and prop mutation, empty=" + str(empty_directions))
 	for rock in rocks: rock.free()
-	check(current.direction(body, Vector2.ZERO) == original.direction(body, Vector2.ZERO) and current.points.is_empty(), "empty terrain after unload")
+	check(BattleTerrainObstacle.active.is_empty(), "registry drains after every prop unloads")
+	check(route.direction(body, Vector2.ZERO).length() > 0.5 and route.points.is_empty(),
+		"empty terrain after unload")
 	body.free()

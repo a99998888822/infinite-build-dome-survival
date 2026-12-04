@@ -56,6 +56,15 @@ var current_gold: int = 0
 var collected_exp_this_wave: int = 0
 var collected_gold_this_wave: int = 0
 var pickup_gold_remainder_cents := 0
+## Bunker absorption: gold vacuumed in on extraction is credited once, after the
+## flat cut, so the receipt always reads absorbed - taxed = received.
+var _bunker_absorbing := false
+var _bunker_absorbed_raw_gold := 0
+var _bunker_gold_remainder_cents := 0
+var bunker_absorbed_gold := 0
+var bunker_taxed_gold := 0
+var bunker_net_gold := 0
+var bunker_tax_rate := 0.0
 var challenge_vault: ChallengeVault
 var _vault_attacker_counter := 0
 var weapon_damage_this_wave: Dictionary = {}
@@ -328,6 +337,13 @@ func start_next_wave() -> bool:
 	collected_gold_this_wave = 0
 	_wave_income_recorded = false
 	pickup_gold_remainder_cents = 0
+	_bunker_absorbing = false
+	_bunker_absorbed_raw_gold = 0
+	_bunker_gold_remainder_cents = 0
+	bunker_absorbed_gold = 0
+	bunker_taxed_gold = 0
+	bunker_net_gold = 0
+	bunker_tax_rate = 0.0
 	current_wave = waves[current_wave_index]
 	weapon_damage_this_wave.clear()
 	weapon_damage_changed.emit()
@@ -384,10 +400,13 @@ func finish_current_wave() -> void:
 	cleanup_time_left = 0.0
 	_flush_pending_reward_batches()
 	_finishing_wave_id = str(current_wave.get("id", ""))
+	# Capture this before the signal: the evacuation clears its own pending flag
+	# while emitting, and only a ring extraction may charge the bunker tax.
+	var absorbed_by_bunker := evacuated
 	wave_end_absorb_started.emit(_finishing_wave_id)
 	collect_all_relic_pickups()
 	clear_battle_entities()
-	_start_wave_end_exp_absorb()
+	_start_wave_end_exp_absorb(absorbed_by_bunker)
 
 
 func spawn_enemy(enemy_id: String, position: Vector2 = Vector2.ZERO, debt_target := false) -> EnemyController:
@@ -573,13 +592,17 @@ func collect_exp_orbs_in_root(root: Node) -> void:
 			orb.collect()
 
 
-func _start_wave_end_exp_absorb() -> void:
+func _start_wave_end_exp_absorb(from_bunker: bool = false) -> void:
 	var exp_orbs: Array[ExpOrb] = []
 	var pickups: Array[Node] = []
 	if pickup_root != null:
 		_collect_exp_orbs_recursive(pickup_root, exp_orbs)
 		_collect_reward_pickups_recursive(pickup_root, pickups)
 	_pending_wave_end_absorb_count = 0
+	# The bunker keeps a flat cut of the gold it vacuums in. The final wave ends
+	# without an extraction, so it never charges the tax.
+	_bunker_absorbing = from_bunker and not is_final_wave()
+	_bunker_absorbed_raw_gold = 0
 	for pickup in pickups:
 		if not pickup is AugmentationPickup or not pickup.is_inside_tree() or pickup.is_queued_for_deletion() or pickup.collected_once:
 			continue
@@ -620,6 +643,7 @@ func _on_wave_end_pickup_absorbed() -> void:
 func _complete_wave_end_absorb() -> void:
 	if _finishing_wave_id.is_empty() or run_statistics.frozen or player == null or not player.is_alive(): return
 	_pending_wave_end_absorb_count = 0
+	_settle_bunker_tax()
 	record_wave_income()
 	process_wave_end_settlements()
 	drop_reward_system.finish_wave(_augmentation_valid_kills, player, reward_snapshot)
@@ -627,6 +651,56 @@ func _complete_wave_end_absorb() -> void:
 	var finished_wave_id := _finishing_wave_id
 	_finishing_wave_id = ""
 	wave_finished.emit(finished_wave_id)
+
+
+## Credits whatever the bunker vacuumed in for this wave, after one flat cut of
+## the gold. The cut is taken from the batch total (never per orb), experience is
+## never taxed, and only the net reaches the wallet, the wave income and the run
+## statistics.
+func _settle_bunker_tax() -> void:
+	if not _bunker_absorbing:
+		return
+	_bunker_absorbing = false
+	var raw_gold := _bunker_absorbed_raw_gold
+	_bunker_absorbed_raw_gold = 0
+	bunker_absorbed_gold = 0
+	bunker_taxed_gold = 0
+	bunker_net_gold = 0
+	bunker_tax_rate = 0.0
+	if raw_gold <= 0:
+		return
+	var bonus := player.get_stat("currency_gain_percent") if player != null else 0.0
+	# The currency bonus is applied to the gross once, so the receipt arithmetic
+	# (absorbed - taxed = received) stays exact.
+	var cents := roundi(float(raw_gold) * maxf(0.0, 1.0 + bonus / 100.0) * 100.0) + _bunker_gold_remainder_cents
+	var gross := cents / 100
+	_bunker_gold_remainder_cents = cents % 100
+	var rate := clampf(player.get_stat("bunker_tax_percent") if player != null else StatDefinitions.get_default_value("bunker_tax_percent"), 0.0, 100.0)
+	var taxed := floori(float(gross) * rate / 100.0)
+	var net := maxi(0, gross - taxed)
+	bunker_absorbed_gold = gross
+	bunker_taxed_gold = taxed
+	bunker_net_gold = net
+	bunker_tax_rate = rate
+	if net > 0:
+		# The bonus was applied to the gross above; credit without repeating it.
+		add_exp_and_gold(0, float(net), false, false)
+	if current_wave_index >= 0:
+		var message := L10n.message("log.combat.bunker_tax", [gross, taxed, roundi(rate), net])
+		economy_journal.append({"wave": current_wave_index + 1, "kind": "bunker_tax", "text": L10n.render_message(message), "message": message, "gold": net})
+
+
+## Payload for the bank's arrival card; empty when nothing was absorbed.
+func get_bunker_tax_report() -> Dictionary:
+	if bunker_absorbed_gold <= 0:
+		return {}
+	return {
+		"wave": maxi(1, current_wave_index + 1),
+		"absorbed": bunker_absorbed_gold,
+		"taxed": bunker_taxed_gold,
+		"net": bunker_net_gold,
+		"rate": bunker_tax_rate,
+	}
 
 
 func record_wave_income(completed: bool = true) -> void:
@@ -671,10 +745,10 @@ func get_required_exp_for_next_level() -> int:
 	return ceili(0.45 * pow(float(player_level) + 1.8, 2.9))
 
 
-func add_exp_and_gold(exp_amount: int, gold_amount: float, notify: bool = true) -> void:
+func add_exp_and_gold(exp_amount: int, gold_amount: float, notify: bool = true, apply_currency_bonus: bool = true) -> void:
 	if run_statistics.frozen: return
 	var final_exp := _apply_percent_bonus(exp_amount, "exp_gain_percent")
-	var bonus := player.get_stat("currency_gain_percent") if player != null else 0.0
+	var bonus := player.get_stat("currency_gain_percent") if player != null and apply_currency_bonus else 0.0
 	# Integer cents avoid repeated whole-coin rounding and floating-point drift.
 	var cents := roundi(maxf(0, gold_amount) * maxf(0, 1.0 + bonus / 100.0) * 100.0)
 	cents += pickup_gold_remainder_cents
@@ -846,15 +920,31 @@ func _on_interest_settled(result: Dictionary) -> void:
 	interest_settled.emit(result.duplicate(true))
 
 
-## Population slots left for ordinary wave bodies. Challenge elites and debt
-## targets do not consume the ordinary quota.
+## Bodies that never consume the ordinary crowd budget. Minibosses arrive on top of
+## the ordinary cap, so a wave can show a full crowd and still announce its elites;
+## challenge hunters and debt targets were already outside it.
+func is_crowd_quota_exempt(enemy: Node) -> bool:
+	if not is_instance_valid(enemy):
+		return false
+	if enemy.has_meta("wave_challenge_elite") or enemy.has_meta("debt_challenge_target"):
+		return true
+	return enemy is EnemyController and enemy.is_miniboss()
+
+
+## Alive ordinary bodies under this wave's enemy root. The crowd budget counts these
+## instead of the raw registry so minibosses cannot push ordinary spawns out.
+func ordinary_enemy_count() -> int:
+	var count := 0
+	for enemy in EnemyRegistry.get_registered_enemies():
+		if enemy is EnemyController and enemy.is_alive() and enemy_root.is_ancestor_of(enemy) \
+				and not is_crowd_quota_exempt(enemy):
+			count += 1
+	return count
+
+
+## Population slots left for ordinary wave bodies.
 func ordinary_spawn_room() -> int:
-	var population := EnemyRegistry.get_registered_enemies()
-	var ordinary_population := population.size()
-	for enemy in population:
-		if is_instance_valid(enemy) and (enemy.has_meta("wave_challenge_elite") or enemy.has_meta("debt_challenge_target")):
-			ordinary_population -= 1
-	return maxi(0, int(_difficulty.enemy_limit) - ordinary_population)
+	return maxi(0, int(_difficulty.enemy_limit) - ordinary_enemy_count())
 
 
 ## Bodies the population limit refused. Kept in order and bounded, so a long
@@ -1203,10 +1293,8 @@ func _on_enemy_died(enemy: EnemyController, drop_table_id: String, death_positio
 	var tip_tray_amount := finance_system.roll_enemy_kill_bonus_drops() if finance_system != null else 0
 	if tip_tray_amount > 0:
 		actions.append({"type": "exp_orb", "amount": tip_tray_amount})
-	if bool(enemy.get_meta("evacuation_enemy",false)) and is_instance_valid(evacuation):
-		actions = evacuation.scale_reward_actions(actions)
+	# Night decay is applied when the orb is collected, not when it drops.
 	_queue_drop_actions(actions, death_position)
-
 
 func _spawn_tip_tray_drop(amount: int, drop_position: Vector2) -> void:
 	if amount <= 0 or pickup_root == null or player == null or run_statistics.frozen or not player.is_alive():
@@ -1273,8 +1361,21 @@ func _spawn_drop_actions(actions: Array[Dictionary], drop_position: Vector2) -> 
 
 func _on_exp_orb_collected(orb: ExpOrb, exp_amount: int, gold_amount: int) -> void:
 	if player == null or not player.is_alive() or run_statistics.frozen: return
-	add_exp_and_gold(exp_amount, gold_amount * orb.gold_multiplier, false)
-	reward_snapshot.record_exp_collection(exp_amount, gold_amount)
+	var exp_out := exp_amount
+	var gold_out := gold_amount
+	if is_instance_valid(evacuation):
+		var decayed: Vector2i = evacuation.decay_exp_orb(exp_amount, gold_amount)
+		exp_out = decayed.x
+		gold_out = decayed.y
+	var paid_gold := int(roundi(float(gold_out) * orb.gold_multiplier))
+	reward_snapshot.record_exp_collection(exp_out, paid_gold)
+	if _bunker_absorbing:
+		# Experience is credited immediately; the bunker holds the gold until the
+		# whole absorb is finished, then takes its flat cut from the batch total.
+		_bunker_absorbed_raw_gold += paid_gold
+		if exp_out > 0: add_exp_and_gold(exp_out, 0.0, false)
+	else:
+		add_exp_and_gold(exp_out, float(paid_gold), false)
 
 
 func _on_health_pack_collected(_pickup: HealthPack, heal_amount: int) -> void:

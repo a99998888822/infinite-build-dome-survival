@@ -8,6 +8,7 @@ extends Node
 
 const FORCE_ARG := "--mobile-ui"
 const SCALE_ARG_PREFIX := "--mobile-ui-scale="
+const PHYSICS_STEPS_ARG_PREFIX := "--physics-steps="
 ## The canvas is 1920x1080 and a 20:9 handheld renders it 1:1, so 12px HUD text
 ## stays 12 physical pixels. This lifts the whole UI into a readable range.
 const DEFAULT_UI_SCALE := 1.45
@@ -15,15 +16,31 @@ const DEFAULT_UI_SCALE := 1.45
 const BOTTOM_INSET := 16.0
 ## Handhelds run the simulation at the rate they can afford instead of paying for
 ## a full 60 Hz tick set on every rendered frame. Measured on the seven-weapon
-## stress scene: 60 Hz/2 steps 39 FPS, 30 Hz/1 step 51 FPS, and the catch-up loop
-## that produced the 150-330 ms spikes disappears at both settings.
+## stress scene: the 60 Hz path reached 39 FPS and the 30 Hz path 51 FPS, and the
+## catch-up loop that produced the 150-330 ms spikes disappears once a frame is
+## capped to a few steps instead of chasing every missed tick.
 const MOBILE_PHYSICS_TICKS_PER_SECOND := 30
-const MOBILE_MAX_PHYSICS_STEPS := 1
+## How many physics ticks one rendered frame may run. Godot drops the time a frame
+## cannot catch up on, so this cap is also the frame rate below which the whole
+## game slows down:
+##
+##   simulated seconds / real seconds = min(fps * steps, ticks) / ticks
+##
+## Measured (paced headless run, physics_catch_up_test): at 24 FPS a cap of 2 runs
+## the clock at 0.80x and a cap of 3 at 1.00x; the engine really does drop the
+## remainder rather than carrying a backlog. With 3 steps full speed holds down to
+## 20 FPS at 60 Hz and down to 10 FPS at 30 Hz; the previous 2 (desktop) / 1
+## (handheld) already diluted at 30 FPS, which is why late waves felt like walking
+## in syrup. Physics work per second does not change at or above those frame rates
+## -- the tick rate, not the cap, decides how many ticks a healthy second contains
+## -- so the extra steps are only spent inside the band that used to slow down.
+const MAX_PHYSICS_STEPS := 3
 
 var ui_scale := 1.0
 
 var _forced := false
 var _scale_override := 0.0
+var _physics_steps_override := 0
 
 
 func _ready() -> void:
@@ -32,23 +49,36 @@ func _ready() -> void:
 	for arg in args:
 		if arg.begins_with(SCALE_ARG_PREFIX):
 			_scale_override = float(arg.trim_prefix(SCALE_ARG_PREFIX))
+		elif arg.begins_with(PHYSICS_STEPS_ARG_PREFIX):
+			# A/B hook: pins the catch-up cap so a run can reproduce an older one.
+			_physics_steps_override = clampi(int(arg.trim_prefix(PHYSICS_STEPS_ARG_PREFIX)), 1, 16)
 	ui_scale = _scale_override if _scale_override > 0.0 else DEFAULT_UI_SCALE if is_mobile() else 1.0
 	apply_simulation_budget()
 	if get_tree() != null and get_tree().root != null:
 		apply_to_window(get_tree().root)
 
 
-## Keeps the simulation inside the frame the device can actually render. One
-## allowed physics step means a slow frame slows simulated time instead of
-## queueing more physics work behind it, which is what turns a 45 ms frame into a
-## 300 ms one. Desktop keeps the authored tick rate and gets a two-step catch-up.
+## Keeps the simulation inside the frame the device can actually render. The cap
+## is what bounds a slow frame: an unbounded catch-up loop turned a 45 ms frame
+## into a 300 ms one because every long frame queued more physics behind it. It is
+## deliberately not 1 -- one step deletes simulated time the moment a frame misses
+## 33 ms, which is the slow motion this budget is supposed to prevent.
 func apply_simulation_budget() -> void:
 	if is_mobile():
 		Engine.physics_ticks_per_second = MOBILE_PHYSICS_TICKS_PER_SECOND
-		Engine.max_physics_steps_per_frame = MOBILE_MAX_PHYSICS_STEPS
-	else:
-		# Desktop keeps the project's authored tick rate; only the catch-up is capped.
-		Engine.max_physics_steps_per_frame = 2
+	Engine.max_physics_steps_per_frame = catch_up_steps()
+
+
+## Physics ticks a single rendered frame may run. See MAX_PHYSICS_STEPS for the
+## frame rate this holds full speed down to. `--physics-steps=N` pins it.
+func catch_up_steps() -> int:
+	if _physics_steps_override > 0:
+		return _physics_steps_override
+	return MAX_PHYSICS_STEPS
+
+
+func has_catch_up_override() -> bool:
+	return _physics_steps_override > 0
 
 
 func apply_to_window(window: Window) -> void:
@@ -84,7 +114,6 @@ func is_forced() -> bool:
 
 
 func uses_pointer() -> bool:
-	## Aim, click-to-move and the weapon cursor all belong to the pointer model.
 	return not is_mobile()
 
 

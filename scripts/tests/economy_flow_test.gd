@@ -262,7 +262,7 @@ func _test_live_ui() -> void:
 	check(not rejected.success and rejected.reason == "shop_price_changed" and m.current_gold == wallet and flow._paid_purchase_count == before_count + 1, "stale quote is rejected without payment or count growth")
 	check(flow.submit_shop_purchase(offers[1].duplicate(true), "shop").success, "updated quote can be purchased")
 	before_count = flow._paid_purchase_count
-	offers = seed_offers(flow, ["weapon_plasma_cannon"])
+	offers = seed_offers(flow, ["weapon_star_tome"])
 	check(not offers.is_empty() and flow.submit_shop_purchase(offers[0].duplicate(true), "shop").success and flow._paid_purchase_count == before_count + 1, "new weapon participates in cumulative paid purchase growth")
 	before_count = flow._paid_purchase_count
 	flow._set_state(MainFlowCoordinator.STATE_SHARED_REWARD_SHOP_POPUP)

@@ -82,6 +82,12 @@ func update_clock() -> void:
 
 
 func _process(_delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(_delta)
+	FrameProfiler.finish(&"fx_status_extra", profiled)
+
+
+func _process_body(_delta: float) -> void:
 	update_clock()
 	if remaining > 0.0: request_sync()
 

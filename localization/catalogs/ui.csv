@@ -127,6 +127,12 @@ ui.bank.transaction_done_hint,存取已完成。仍可购买、出售和配置�
 ui.bank.withdraw.action,取出,Withdraw
 ui.bank.withdraw.confirm,确认取出,Confirm Withdrawal
 ui.bank.withdraw.tab,取出本金,Withdraw
+ui.bunker.tax.title,地堡清点 · 第 %d 波,BUNKER SHAKEDOWN · WAVE %d
+ui.bunker.tax.absorbed,地堡吸取金币,Gold swept up
+ui.bunker.tax.rate,地堡税费（%d%%）,Bunker cut (%d%%)
+ui.bunker.tax.received,实际到手,Actually received
+ui.bunker.tax.summary,吸取 %d · 税费 %d（%d%%）· 实收 %d,Swept %d · Cut %d (%d%%) · Received %d
+ui.bunker.tax.feedback,地堡扣税后到手 %d 金币,Received %d gold after the bunker cut
 ui.camp.building.level,等级：%d / %d,Level: %d / %d
 ui.camp.building.level_benefits,建筑等级收益,Building Level Bonuses
 ui.camp.building.level_required,需建筑 Lv.%d,Requires building Lv.%d
@@ -419,6 +425,7 @@ ui.settings.controls.click_aim_hint,单击显示指示器，再次单击施放,"
 ui.settings.controls.click_quick_cast_hint,单击立即施放当前武器,Click once to cast the current weapon
 ui.settings.controls.confirm_cast_hint,瞄准时确认施放；成功后退出瞄准,Confirm the aimed cast; aiming ends after casting
 ui.settings.controls.escape_hint,优先取消瞄准；未瞄准时打开暂停,Cancel aim first; otherwise pause
+ui.settings.controls.hotkey_page_hint,Tab：切换技能页,Tab: switch skill page
 ui.settings.controls.keyboard_hint,使用方向键 / WASD 移动,Move with arrows / WASD
 ui.settings.controls.keyboard_move,方向键 / WASD,Arrows / WASD
 ui.settings.controls.left_mouse,鼠标左键,Left Mouse
@@ -450,6 +457,13 @@ ui.settings.return_to_main_menu,返回主菜单,Main Menu
 ui.settings.title,设置,Settings
 ui.settings.yes_selected,● 是,● Yes
 ui.settings.yes_unselected,○ 是,○ Yes
+ui.settlement.waves_passed,通过波次,Waves Passed
+ui.settlement.gold_earned,获得金币,Gold Earned
+ui.settlement.max_hit,单次最大伤害,Biggest Hit
+ui.settlement.talent_points_earned,合计天赋点,Total Talent Points
+ui.settlement.waves_passed_tooltip,每通过一波 %d 点；难度越高越多。,"Each cleared wave pays %d points; higher difficulties pay more."
+ui.settlement.gold_tooltip,金币位数达到 %d 位，基础 %d 点，此后每多一位 ×%s。,"Gold reached %d digits: %d base points, then ×%s per extra digit."
+ui.settlement.max_hit_tooltip,单次伤害满 %d 起算：%d 伤害给 %d 点，此后伤害每 ×%d 一档、每档 +%d 点。,"Biggest hit counts from %d: %d damage pays %d points, then each x%d step adds %d points."
 ui.settlement.base_conversion_hint,右列为基础天赋点,The right column shows base Talent Points
 ui.settlement.camp_coins_earned,本次获得天赋点,Talent Points Earned
 ui.settlement.camp_title,天赋点结算,Talent Point Settlement

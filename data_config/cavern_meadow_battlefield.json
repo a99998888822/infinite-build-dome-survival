@@ -138,5 +138,31 @@
       ]
     }
   ],
+  "ground_decor": [
+    {
+      "id": "slab_flat",
+      "texture": "res://assets/sprites/background/meadow/ground_decor/slab_flat.png",
+      "anchor": [
+        34.0,
+        28.0
+      ]
+    },
+    {
+      "id": "pebble_cluster",
+      "texture": "res://assets/sprites/background/meadow/ground_decor/pebble_cluster.png",
+      "anchor": [
+        16.0,
+        18.0
+      ]
+    },
+    {
+      "id": "rubble_brick_scatter",
+      "texture": "res://assets/sprites/background/meadow/ground_decor/rubble_brick_scatter.png",
+      "anchor": [
+        20.0,
+        20.0
+      ]
+    }
+  ],
   "initial_groups": []
 }

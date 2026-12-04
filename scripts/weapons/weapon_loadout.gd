@@ -62,8 +62,10 @@ func initialize(player: PlayerController, bank: BattleFinanceSystem = null) -> b
 		push_error("[WeaponLoadout] missing owner player.")
 		return false
 
+	var start_slots: Dictionary = owner_player.character_data.get("start_weapon_slots", {})
 	for weapon_id in owner_player.get_start_weapon_ids():
-		if not equip_weapon(weapon_id):
+		var variant := {"attachment_slots": int(start_slots[weapon_id])} if start_slots.has(weapon_id) else {}
+		if not _equip_weapon_internal(weapon_id, "equip", variant):
 			# A phone can never steer these, and callers may hand us an override
 			# list that still contains one. Skip instead of failing the run.
 			if not MobileProfile.weapon_available(weapon_id):
@@ -409,11 +411,21 @@ func get_load_capacity() -> int:
 func tick(delta: float) -> void:
 	if not is_instance_valid(owner_player) or not owner_player.alive or bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
+	var tracing := active_casting.loadout_trace != null
+	var started := Time.get_ticks_usec() if tracing else 0
 	active_casting.tick(delta)
+	if tracing:
+		active_casting.finish_loadout_phase("states", started)
 	if active_combat_enabled:
 		if str(GameGlobal.get_runtime_flag("main_flow_state", "")) == MainFlowCoordinator.STATE_WAVE_COMBAT:
+			started = Time.get_ticks_usec() if tracing else 0
 			active_casting.auto_attack()
+			if tracing:
+				active_casting.finish_loadout_phase("auto_attack", started)
+				started = Time.get_ticks_usec()
 			active_casting.mobility_planner.tick(active_casting, delta)
+			if tracing:
+				active_casting.finish_loadout_phase("mobility", started)
 		return
 	for weapon in weapon_instances:
 		if weapon.is_furnace():
@@ -689,7 +701,11 @@ func _spawn_projectiles(weapon: WeaponInstance, damage_event: DamageEvent, targe
 	if base_direction.is_zero_approx():
 		base_direction = Vector2.RIGHT if owner_player.facing_right else Vector2.LEFT
 	var spawned := false
-	for angle_degrees in weapon.get_projectile_angles():
+	var started := Time.get_ticks_usec() if active_casting.loadout_trace != null else 0
+	var angles := weapon.get_projectile_angles()
+	if started > 0:
+		active_casting.finish_loadout_phase("projectile_angles", started, weapon.weapon_id)
+	for angle_degrees in angles:
 		var direction := base_direction.rotated(deg_to_rad(angle_degrees))
 		spawned = _spawn_projectile(weapon, damage_event, direction, attack_range) or spawned
 	return spawned
@@ -720,7 +736,12 @@ func _spawn_projectile_from(
 ) -> bool:
 	if owner_player == null:
 		return false
+	var tracing := active_casting.loadout_trace != null and split_depth == 0
+	var started := Time.get_ticks_usec() if tracing else 0
 	var texture := _load_weapon_texture(weapon, "projectile_texture")
+	if tracing:
+		active_casting.finish_loadout_phase("projectile_texture", started, weapon.weapon_id)
+		started = Time.get_ticks_usec()
 	var projectile := PROJECTILE_INSTANCE_SCRIPT.new() as ProjectileInstance
 	if projectile == null:
 		return false
@@ -728,7 +749,17 @@ func _spawn_projectile_from(
 	var projectile_id := "%s_%d" % [weapon.weapon_id, _projectile_sequence]
 	projectile.name = "Projectile_%s" % projectile_id
 	projectile.top_level = true
-	_get_visual_root().add_child(projectile)
+	if tracing:
+		active_casting.finish_loadout_phase("projectile_construct", started, weapon.weapon_id)
+		started = Time.get_ticks_usec()
+	var visual_root := _get_visual_root()
+	if tracing:
+		active_casting.finish_loadout_phase("projectile_root", started, weapon.weapon_id)
+		started = Time.get_ticks_usec()
+	visual_root.add_child(projectile)
+	if tracing:
+		active_casting.finish_loadout_phase("projectile_attach", started, weapon.weapon_id)
+		started = Time.get_ticks_usec()
 	var initialized := projectile.initialize(
 		weapon,
 		damage_event.duplicate_event(),
@@ -740,8 +771,11 @@ func _spawn_projectile_from(
 		PROJECTILE_VISUAL_SCALE,
 		Callable(self, "_spawn_projectile_from"),
 		ignored_target_ids,
-		split_depth
+		split_depth,
+		active_casting.finish_loadout_phase if tracing else Callable()
 	)
+	if tracing:
+		active_casting.finish_loadout_phase("projectile_initialize", started, weapon.weapon_id)
 	if not initialized:
 		projectile.queue_free()
 	return initialized

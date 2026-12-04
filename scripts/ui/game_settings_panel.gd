@@ -309,10 +309,19 @@ func _build_combat(parent: Node) -> void:
 	_space(combat_settings, 37)
 	_label(combat_settings, "ui.settings.controls.title", 27).custom_minimum_size.y = 40
 	_space(combat_settings, 20)
+	# Quick Cast is the shared switch for both movement schemes: on, a number key
+	# releases at once; off, the skill is aimed first and left click confirms.
+	quick_cast = _checkbox("ui.settings.controls.quick_cast", GOLD)
+	quick_cast.name = "QuickCast"
+	quick_cast.custom_minimum_size = Vector2(226.666667, 46.666667)
+	quick_cast.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	quick_cast.toggled.connect(func(value: bool): CombatSettings.set_option("quick_cast", value))
+	combat_settings.add_child(quick_cast)
+	_space(combat_settings, 13.333333)
 	var keys := NativeHudBox.column(6.666667)
 	keys.separation = 13.333333
 	combat_settings.add_child(keys)
-	for key_name in ["ui.settings.controls.number_keys", "ui.settings.controls.left_mouse", "ui.settings.controls.right_mouse", "Esc", "ui.settings.controls.mouse_wheel"]:
+	for key_name in ["ui.settings.controls.number_keys", "ui.settings.controls.right_mouse", "Tab", "Esc"]:
 		var row := NativeHudBox.horizontal(6.666667)
 		row.custom_minimum_size.y = 46.666667
 		row.separation = 26.666667
@@ -328,12 +337,6 @@ func _build_combat(parent: Node) -> void:
 		description.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_key_descriptions.append(description)
-		if key_name == "ui.settings.controls.left_mouse":
-			quick_cast = _checkbox("ui.settings.controls.quick_cast", GOLD)
-			quick_cast.name = "QuickCast"
-			quick_cast.custom_minimum_size = Vector2(226.666667, 46.666667)
-			quick_cast.toggled.connect(func(value: bool): CombatSettings.set_option("quick_cast", value))
-			row.add_child(quick_cast)
 	_space(combat_settings, 30)
 	guide_button = Button.new()
 	guide_button.name = "ReplayCombatGuide"
@@ -417,18 +420,15 @@ func sync_combat() -> void:
 		mode_checks[i].add_theme_color_override("font_color", PALETTE.WARM_ACTIVE)
 		_mode_titles[i].add_theme_color_override("font_color", PALETTE.WARM_TEXT if selected else PAPER)
 		_mode_descriptions[i].add_theme_color_override("font_color", PALETTE.WARM_MUTED if selected else MUTED)
-	quick_cast.set_pressed_no_signal(CombatSettings.quick_cast)
 	show_hints.set_pressed_no_signal(CombatSettings.show_hints)
 	hide_combat_guide.set_pressed_no_signal(CombatSettings.hide_combat_guide)
 	disable_screen_shake.set_pressed_no_signal(CombatSettings.disable_screen_shake)
+	quick_cast.set_pressed_no_signal(CombatSettings.quick_cast)
 	_key_descriptions[0].text = "ui.settings.skills.manual_quick" if CombatSettings.quick_cast else "ui.settings.skills.manual_select"
-	_key_descriptions[1].text = "ui.settings.controls.no_click_needed" if CombatSettings.quick_cast else "ui.settings.controls.confirm_cast_hint"
-	_key_descriptions[2].text = "ui.settings.controls.cancel_keyboard_hint" if CombatSettings.keyboard_movement else "ui.settings.controls.cancel_mouse_hint"
-	_key_descriptions[3].text = "ui.settings.controls.escape_hint"
-	_key_labels[4].get_parent().get_parent().visible = CombatSettings.keyboard_movement
-	_key_descriptions[4].text = "ui.settings.controls.wheel_hint"
-	if CombatSettings.keyboard_movement:
-		_key_descriptions[1].text = "ui.settings.controls.click_quick_cast_hint" if CombatSettings.quick_cast else "ui.settings.controls.click_aim_hint"
+	_key_labels[1].text = "ui.settings.controls.keyboard_move" if CombatSettings.keyboard_movement else "ui.settings.controls.right_mouse"
+	_key_descriptions[1].text = "ui.settings.controls.keyboard_hint" if CombatSettings.keyboard_movement else "ui.settings.controls.mouse_move_hint"
+	_key_descriptions[2].text = "ui.settings.controls.hotkey_page_hint"
+	_key_descriptions[3].text = "ui.settings.controls.pause_hint"
 
 
 func _basic_row(title: String) -> NativeHudBox:

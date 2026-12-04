@@ -7,10 +7,13 @@ const SPARK_CELL_SIZE := 24.0
 const FULL_LIMIT := 4
 const REDUCED_LIMIT := 12
 const SPARK_PATCH_LIMIT := 8
+const REGION_CACHE_LIMIT := 256
 enum Tier { FULL, REDUCED, SPARK, SUPPRESSED }
 
+static var cache_point_regions := OS.get_cmdline_user_args().has("--cache-visual-region-lookup")
 var _clock := 0.0
 var _cells: Dictionary = {}
+var _regions_by_point: Dictionary = {}
 var tier_counts: Array[int] = [0, 0, 0, 0]
 
 static func for_parent(parent: Node) -> Node:
@@ -32,11 +35,18 @@ func _exit_tree() -> void:
 
 func reset() -> void:
 	_cells.clear()
+	_regions_by_point.clear()
 	_clock = 0.0
 	tier_counts = [0, 0, 0, 0]
 	set_process(false)
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"fx_thunder_fire", profiled)
+
+
+func _process_body(delta: float) -> void:
 	if get_tree().paused or bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)): return
 	_clock += maxf(delta, 0.0)
 	var cutoff := _clock - WINDOW_SECONDS
@@ -45,11 +55,11 @@ func _process(delta: float) -> void:
 		for index in range(regions.size() - 1, -1, -1):
 			if float(regions[index].last_seen) <= cutoff:
 				regions.remove_at(index)
+				_regions_by_point.clear()
 		if regions.is_empty(): _cells.erase(cell)
 	if _cells.is_empty(): set_process(false)
 
-func claim(point: Vector2) -> int:
-	set_process(true)
+func _find_or_create_region(point: Vector2) -> Dictionary:
 	var cell := Vector2i(floori(point.x / REGION_RADIUS), floori(point.y / REGION_RADIUS))
 	var region: Dictionary = {}
 	var nearest := REGION_RADIUS * REGION_RADIUS
@@ -68,6 +78,21 @@ func claim(point: Vector2) -> int:
 		region = {"position": point, "last_seen": _clock, "times": [], "spark_patches": {}, "spark_cleanup_clock": -INF}
 		if not _cells.has(cell): _cells[cell] = []
 		_cells[cell].append(region)
+		_regions_by_point.clear()
+	return region
+
+func claim(point: Vector2) -> int:
+	set_process(true)
+	var cached: Variant = _regions_by_point.get(point) if cache_point_regions else null
+	var region: Dictionary
+	if cached != null:
+		region = cached
+	else:
+		region = _find_or_create_region(point)
+		if cache_point_regions:
+			if _regions_by_point.size() >= REGION_CACHE_LIMIT:
+				_regions_by_point.clear()
+			_regions_by_point[point] = region
 	region.last_seen = _clock
 	var times: Array = region.times
 	var cutoff := _clock - WINDOW_SECONDS

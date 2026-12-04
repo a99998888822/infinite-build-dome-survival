@@ -263,9 +263,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key.keycode == KEY_TAB:
 			_switch_page()
 		elif key.keycode >= KEY_1 and key.keycode <= KEY_9:
-			_select_weapon(int(key.keycode - KEY_1) + page * 10)
-		elif key.keycode == KEY_0:
-			_select_weapon(9 + page * 10)
+			_select_weapon(int(key.keycode - KEY_1) + page * ActiveCombatController.HOTKEYS_PER_PAGE)
 	if event is InputEventMouseButton:
 		var mouse := event as InputEventMouseButton
 		if mouse.button_index == MOUSE_BUTTON_RIGHT:

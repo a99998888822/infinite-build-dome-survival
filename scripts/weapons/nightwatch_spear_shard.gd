@@ -16,6 +16,9 @@ func _ready() -> void:
 	add_to_group("weapon_runtime_effects")
 
 
+## Not FrameProfiler-wrapped: this override calls `super._physics_process`, and a
+## wrapper here would re-enter the parent's virtual body call (infinite recursion).
+## Shard time is counted inside the projectile_instance bucket instead.
 func _physics_process(delta: float) -> void:
 	if not is_instance_valid(weapon.owner_player) or not weapon.owner_player.alive:
 		cancel()

@@ -112,8 +112,10 @@ func verify_receivers() -> void:
 			valid = valid and absf(float(material.get_shader_parameter("sun_time")) - ground.environment_time) < .04
 	check(valid and expected == ground.lit_objects.size(), "streamed objects share current production lighting without stale receivers")
 	check(props == colliders, "every large obstacle retains its collision body")
+	check(ground.ground_material.shader == preload("res://shaders/terrain/meadow_ground.gdshader"), "ground receiver uses the production terrain shader")
+	check(ground.grass_material.shader == preload("res://shaders/battle/meadow/sunlight/grass.gdshader"), "grass receiver uses the production sunlight shader")
+	check(ground.hero_material.shader == preload("res://shaders/battle/meadow/sunlight/player.gdshader"), "hero receiver uses the production sunlight shader")
 	for material: ShaderMaterial in [ground.ground_material, ground.grass_material, ground.hero_material]:
-		check(material.shader.resource_path.begins_with(CavernSunlightBackdrop.SHADERS), "receiver shader uses a production path")
 		check(material.get_shader_parameter("cloud_texture") == CavernSunlightBackdrop.CLOUD_TEXTURE, "receiver uses the imported cloud texture")
 	var visible_world: Rect2 = ground.get_viewport().get_canvas_transform().affine_inverse()*ground.get_viewport_rect()
 	var streamed := visible_world.grow(ground._stream_margin())
@@ -199,7 +201,7 @@ func verify_horizon() -> void:
 	check(all_clear,"raised distant art also stays clear of cave openings")
 	check(cave_level,"all distant art is inside the cave-height band rather than on the ground arc")
 	check(beside_cave,"distant art sits beside cave opening edges within the wall gaps")
-	check(no_combat_props,"A01 and A05 never appear anywhere in the far scenery tree across camera positions")
+	check(no_combat_props,"combat obstacles never appear in the far scenery tree across camera positions")
 	var seen: Dictionary = {}
 	for x in [-6000.0,0.0,6000.0]:
 		await move_to(Vector2(x,0))
@@ -247,56 +249,121 @@ func verify_horizon() -> void:
 func verify_population() -> void:
 	var probe := CavernGrasslandBackdrop.new()
 	probe.config = ground.config
+	probe.battle_obstacle_catalog_path = ground.battle_obstacle_catalog_path
+	probe.grass_clusters_enabled = ground.grass_clusters_enabled
 	probe.surface_context = ground.surface_context
 	probe.sample_offset = ground.sample_offset
 	probe.population_seed = ground.population_seed
+	probe.obstacle_seed = ground.obstacle_seed
 	check(ground.population_seed != 0, "normal battle chooses its own population seed")
 	for cell in [Vector2i.ZERO,Vector2i(-1,0),Vector2i(2,-3)]:
 		check(probe._plan_cell(cell) == ground._plan_cell(cell), "same seed reproduces grass and objects " + str(cell))
 	var original := solid_signature(probe)
+	probe.obstacle_seed += 1
 	probe.population_seed += 1
 	check(solid_signature(probe) != original, "another seed changes object positions and types")
-	var sparse := true
-	var stable := true
-	var separation := true
-	var spawn_clear := true
-	var small_count := 0
-	var minimum_gap := INF
-	for value in [1,101,1729,20261015,ground.population_seed]:
-		probe.population_seed = value
-		var points: Array[Vector2] = []
-		var planned: Dictionary = {}
-		for y in range(-3,4):
-			for x in range(-3,4):
-				var key := Vector2i(x,y)
-				var entries: Array = probe._solid_plan(key).entries
-				planned[key] = entries
-				var count := 0
-				for entry: Dictionary in entries:
-					if entry.kind == "rubble":
-						count += 1
-						points.append(entry.point)
-					else: spawn_clear = spawn_clear and entry.point.length() >= 259.0
-				small_count += count
-				sparse = sparse and count <= 2
-		# Reverse cell order must not consume shared RNG state or alter neighbors.
-		var keys := planned.keys()
-		keys.reverse()
-		for key: Vector2i in keys: stable = stable and planned[key] == probe._solid_plan(key).entries
-		for i in points.size():
-			for j in range(i+1,points.size()): minimum_gap = minf(minimum_gap,points[i].distance_to(points[j]))
-		var landmarks: Array[Vector2] = []
-		for y in range(-2,3):
-			for x in range(-2,3): landmarks.append(probe.landmark(Vector2i(x,y)).point)
-		for i in landmarks.size():
-			for j in range(i+1,landmarks.size()): separation = separation and landmarks[i].distance_to(landmarks[j]) >= 338.0
-	check(sparse and float(small_count)/245.0 < 1.25, "random small objects remain sparse across 245 cells and five seeds")
-	check(minimum_gap >= 53.0, "small objects retain spacing across negative coordinates and cell borders")
-	check(separation and spawn_clear, "large obstacles stay separated and leave the starting clearing open")
-	check(stable, "streaming in reverse order reproduces identical objects")
-	population_report = {"first_seed":ground.population_seed,"sampled_cells":245,"small_objects":small_count,
-		"mean_small_per_cell":float(small_count)/245.0,"minimum_small_gap":minimum_gap}
+	# The obstacle field is a cluster grid: every block rolls one cluster whose size comes
+	# from the approved weights (1 tree 3 / 2 trees 5 / 3-5 trees 10 / 6-10 trees 5), and a
+	# screen ends up with roughly 15-18 of them.
+	var counts := {}
+	var total := 0
+	var valid_layouts := true
+	var layered_screens := 0
+	var screen_total := 0
+	var min_screen := 1 << 30
+	var max_screen := 0
+	var sampled_layouts := 400
+	for layout_seed in range(1, sampled_layouts + 1):
+		var obstacles := probe._plan_battle_obstacles(layout_seed)
+		screen_total += obstacles.size()
+		min_screen = mini(min_screen, obstacles.size())
+		max_screen = maxi(max_screen, obstacles.size())
+		var layered := false
+		for index in obstacles.size():
+			var entry := obstacles[index]
+			counts[entry.source_id] = counts.get(entry.source_id, 0) + 1
+			total += 1
+			valid_layouts = valid_layouts and entry.kind == "prop" and entry.scale == 2.0
+			var size: Vector2 = ground.prop_textures[entry.index].get_size()
+			var rect := Rect2(entry.point - entry.anchor * 2.0, size * 2.0)
+			for previous: Dictionary in obstacles.slice(0, index):
+				var other_size: Vector2 = ground.prop_textures[previous.index].get_size()
+				var other := Rect2(previous.point - previous.anchor * 2.0, other_size * 2.0)
+				# Staggered rows: overlapping sprites at a different base row is exactly the
+				# layered grove look, so this must happen inside a cluster.
+				if absf(entry.point.y - previous.point.y) > 8.0 and rect.intersects(other):
+					layered = true
+		if layered: layered_screens += 1
+	var weights_sampled := counts.size() == 6
+	for row: Dictionary in probe.config.props:
+		var expected_weight := 1 if row.id in ["boulder_rounder", "chunk_angular"] else 5
+		weights_sampled = weights_sampled and row.weight == expected_weight
+		weights_sampled = weights_sampled and absf(float(counts.get(row.id, 0)) / float(total) - expected_weight / 22.0) < 0.02
+	var average_screen := float(screen_total) / float(sampled_layouts)
+	check(valid_layouts, "cluster trees keep exact 2x art")
+	check(weights_sampled, "tree and stone samples stay close to the configured 5:1 variant odds")
+	check(average_screen >= 14.0 and average_screen <= 19.0,
+		"a screen carries about 15-18 trees (mean %.1f, range %d-%d)" % [average_screen, min_screen, max_screen])
+	check(layered_screens >= sampled_layouts / 2, "grove rows overlap at different depths")
+	# Cluster sizes straight from the field: 3 : 5 : 10 : 5 for 1 / 2 / 3-5 / 6-10 trees.
+	var bucket_counts := [0, 0, 0, 0]
+	var clusters := 0
+	for block_seed in range(1, 301):
+		for by in range(-2, 3):
+			for bx in range(-2, 3):
+				var trees := probe._cluster_entries(Vector2i(bx, by), block_seed)
+				if trees.is_empty(): continue
+				clusters += 1
+				if trees.size() == 1: bucket_counts[0] += 1
+				elif trees.size() == 2: bucket_counts[1] += 1
+				elif trees.size() <= 5: bucket_counts[2] += 1
+				else: bucket_counts[3] += 1
+	# Groves must layer on both axes: side-by-side trunks overlap left/right, and the
+	# staggered depths make crowns overlap top/bottom too.
+	var multi_clusters := 0
+	var sideways_clusters := 0
+	var stacked_clusters := 0
+	for block_seed in range(1, 301):
+		for by in range(-2, 3):
+			for bx in range(-2, 3):
+				var trees := probe._cluster_entries(Vector2i(bx, by), block_seed)
+				if trees.size() < 2: continue
+				multi_clusters += 1
+				var sideways := false
+				var stacked := false
+				for i in trees.size():
+					for j in range(i + 1, trees.size()):
+						var offset: Vector2 = trees[i].point - trees[j].point
+						if absf(offset.x) >= 40.0 and absf(offset.y) < 40.0: sideways = true
+						if absf(offset.y) >= 14.0: stacked = true
+				if sideways: sideways_clusters += 1
+				if stacked: stacked_clusters += 1
+	check(multi_clusters > 100 and sideways_clusters == multi_clusters,
+		"every multi-tree grove layers sideways (%d/%d)" % [sideways_clusters, multi_clusters])
+	check(stacked_clusters >= multi_clusters * 9 / 10,
+		"groves also layer top-to-bottom (%d/%d)" % [stacked_clusters, multi_clusters])
+	var expected_shares: Array[float] = [3.0 / 23.0, 5.0 / 23.0, 10.0 / 23.0, 5.0 / 23.0]
+	var sizes_on_spec := clusters > 300
+	for bucket in 4:
+		var share := float(bucket_counts[bucket]) / float(maxi(clusters, 1))
+		sizes_on_spec = sizes_on_spec and absf(share - expected_shares[bucket]) < 0.05
+	check(sizes_on_spec, "cluster sizes follow the 3:5:10:5 bucket weights %s" % [bucket_counts])
+	# Far from spawn the cluster field keeps producing obstacles. A single cell can be
+	# empty by design, so sample a run of them.
+	var far_streamers := 0
+	for far_step in range(12):
+		for entry: Dictionary in probe._solid_plan(Vector2i(45 + far_step, 50)).entries:
+			if entry.kind == "prop": far_streamers += 1
+	check(far_streamers >= 4, "far cells stream their own clusters instead of going empty (%d in 12 cells)" % far_streamers)
+	population_report = {"first_seed": ground.population_seed, "sampled_layouts": sampled_layouts,
+		"counts": counts, "mean_screen": average_screen, "min_screen": min_screen,
+		"max_screen": max_screen, "cluster_buckets": bucket_counts}
 	probe.free()
+
+func _battle_footprint(entry: Dictionary) -> Rect2:
+	var radius: Vector2 = entry.collision_radius
+	var center: Vector2 = entry.point + Vector2(0.0, -radius.y * 1.1)
+	return Rect2(center - radius * 2.0, radius * 4.0)
 
 func depth_crop() -> Image:
 	await RenderingServer.frame_post_draw
@@ -411,9 +478,10 @@ func _run() -> void:
 	check(ground.get_script().resource_path == "res://scripts/battle/cavern_sunlight_backdrop.gd", "formal battle owns the installed script")
 	check(ground.horizon.get_script().resource_path == "res://scripts/battle/cavern_pit_horizon.gd", "formal battle uses the accepted cave-side ruins directly")
 	var obstacle_ids: Array = []
-	for row: Dictionary in ground.config.props: obstacle_ids.append(row.catalog_id)
-	check(obstacle_ids.has("A01") and obstacle_ids.has("A05") and ground.prop_textures.size()==2,
-		"A01 rock and A05 log remain loaded as production combat obstacles")
+	for row: Dictionary in ground.config.props: obstacle_ids.append(row.id)
+	check(obstacle_ids == ["boulder_rounder", "chunk_angular", "conifer_broad", "conifer_tall", "conifer_young", "stump_dead"]
+		and ground.prop_textures.size() == 6 and ground.rubble_textures.is_empty(),
+		"only the six supplied obstacle textures are loaded in production")
 	check(player.get_viewport_rect().size == Vector2(1920, 1080) and player.camera_2d.zoom == Vector2.ONE, "1080p world resolution with a native 1x camera")
 	check(not (ground.horizon as CavernPitHorizon).pit_light.visible, "old additive light is replaced rather than doubled")
 	check(CavernSunlightBackdrop.CLOUD_TEXTURE.resource_path == "res://assets/sprites/background/meadow/sunlight/cloud_noise.png" and CavernSunlightBackdrop.ROCK_FACE_MASK.resource_path == "res://assets/sprites/background/meadow/sunlight/rock_face_mask.png", "cloud and rock mask load through exportable resource paths")
@@ -451,25 +519,26 @@ func _run() -> void:
 	flow.close_esc_overlay()
 	await frames(12)
 	check(ground.environment_time > clock, "cloud motion continues after closing ESC")
-	# Follow a rock in the generated world instead of assuming a fixed origin prop.
-	var landmark := Vector2.ZERO
-	var found_rock := false
-	for x in range(-128,128):
-		var entry: Dictionary = ground.landmark(Vector2i(x,0))
-		if entry.index == 0 and (not found_rock or entry.point.length_squared() < landmark.length_squared()):
-			landmark = entry.point
-			found_rock = true
-	check(found_rock, "generated world contains a rock for collision and occlusion review")
+	var obstacle_plan := ground._plan_battle_obstacles(ground._obstacle_seed_value())
+	var chosen: Dictionary = obstacle_plan.front()
+	for entry: Dictionary in obstacle_plan:
+		if entry.collision_radius.x > chosen.collision_radius.x: chosen = entry
+	var landmark: Vector2 = chosen.point
+	var target: Sprite2D
+	for sprite: Sprite2D in ground.occluding_rocks:
+		if sprite.position == landmark: target = sprite
 	# Place the actual depth-sort foot behind the base, outside its collider.
 	await move_to(landmark - ground.foot_offset - Vector2(0, 20))
-	check(ground.shadow_active_count > 0, "rock still reveals the player's occluded silhouette")
+	check(is_instance_valid(target) and target.material.get_shader_parameter("shadow_strength") > 0.0,
+		"obstacle still reveals the player's occluded silhouette")
 	var query := PhysicsPointQueryParameters2D.new()
-	query.position = landmark + Vector2(0, -12)
-	query.collision_mask = 4
-	check(not player.get_world_2d().direct_space_state.intersect_point(query).is_empty(), "rock footprint still blocks movement")
+	query.position = landmark + Vector2(0, -chosen.collision_radius.y * 1.1)
+	query.collision_mask = BattleTerrainObstacle.SCENERY_MASK
+	check(not player.get_world_2d().direct_space_state.intersect_point(query).is_empty(), "obstacle footprint still blocks movement")
 	await capture("rock_occlusion")
 	await move_to(landmark + Vector2(0, 95))
-	check(ground.shadow_active_count == 0, "silhouette clears when the player is in front")
+	check(is_instance_valid(target) and target.material.get_shader_parameter("shadow_strength") == 0.0,
+		"silhouette clears when the player is in front of the obstacle")
 	await move_to(Vector2(-380, 80))
 	# Same world location and daylight times as R02, with current camera framing.
 	GameGlobal.set_runtime_flag("battle_runtime_paused", true)
@@ -516,7 +585,8 @@ func _run() -> void:
 	check(flow.confirm_character_selection(), "second battle starts normally")
 	await frames(16)
 	var second := get_tree().get_first_node_in_group("battle_cavern") as CavernSunlightBackdrop
-	check(second != null and second.lighting_ready and second.environment_time < 1.0, "new battle receives fresh lighting and clock")
+	check(second != null and second.lighting_ready and second.environment_time >= second.phase_start
+		and second.environment_time - second.phase_start < 1.0, "new battle starts its clock at its own cloud phase")
 	check(second.population_seed != int(population_report.first_seed) and solid_signature(second) != first_objects,
 		"starting another battle rolls a different sparse world")
 	population_report.second_seed = second.population_seed

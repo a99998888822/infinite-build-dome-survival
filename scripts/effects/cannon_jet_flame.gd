@@ -28,6 +28,12 @@ func _sync_jet() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"fx_weapon_visual", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if cancelled: return
 	if not is_instance_valid(weapon.owner_player) or not weapon.owner_player.alive:
 		cancel()

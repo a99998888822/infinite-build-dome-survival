@@ -174,7 +174,6 @@ func _run() -> void:
 		if take == "before": camera.global_position = camera.global_position.lerp(player.global_position + Vector2(35, -35), 0.018)
 		_point(aim)
 		controller._update_indicator()
-		controller._update_cursor_icon()
 		_watch_effects()
 		_update_bar()
 		if index % 12 == 0:

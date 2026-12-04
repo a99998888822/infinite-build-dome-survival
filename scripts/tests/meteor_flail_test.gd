@@ -73,6 +73,7 @@ func check_refresh() -> void:
 
 func _run() -> void:
 	CampProgression.begin_transient_session()
+	TalentTestSupport.grant_weapon_talent_unlocks()
 	var flail := await fixture([Vector2(140, 0), Vector2(45, 0), Vector2(-100, 0)])
 	check(weapon.get_attack_kind() == "melee" and weapon.calculate_damage_events()[0].damage == 22, "native melee damage event")
 	weapon.runtime_stats.ranged_damage = 100

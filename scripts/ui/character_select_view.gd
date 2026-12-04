@@ -18,7 +18,9 @@ const STARTING_WEAPON_ICON_SIZE := Vector2(36, 36)
 const STARTING_ENCHANTMENT_ICON_SIZE := Vector2(32, 32)
 const BREATH_PERIOD := 3.0
 const BREATH_STRETCH := 0.025
-const NOVICE_PREVIEW_SIZE := Vector2(288, 288)
+const IDLE_FRAME_SECONDS := 0.6
+const MOVE_FRAME_SECONDS := 0.3
+const PREVIEW_SCALE := 3.0
 const BREATH_SHADER := preload("res://assets/shaders/character_select_breathing.gdshader")
 const ROSTER_ART := preload("res://scripts/ui/character_roster_art.gd")
 const ROSTER_CARD_SIZE := Vector2(234.418605, 63.488372)
@@ -48,10 +50,11 @@ var _details: NativeHudBox
 var _font: FontFile
 var _bold_font: FontFile
 var _idle: Texture2D
+var _idle_loop: AtlasTexture
+var _idle_frames := 1
 var _walk: AtlasTexture
 var _walk_frames := 1
 var _walk_frame_size := Vector2.ONE
-var _walk_fps := 6.0
 var _elapsed := 0.0
 var _breath_elapsed := 0.0
 var _character_rest_position := Vector2.ZERO
@@ -269,6 +272,9 @@ func show_character(record: Dictionary, stats: Dictionary) -> void:
 	reset_animation()
 	_breath_material.set_shader_parameter("release_locked", bool(record.get("release_locked", false)))
 	if record.is_empty():
+		_idle = null
+		_idle_loop = null
+		_walk = null
 		name_label.text = "ui.character.select_prompt"
 		character_icon.texture = null
 		return
@@ -278,10 +284,16 @@ func show_character(record: Dictionary, stats: Dictionary) -> void:
 	description_label.text = L10n.source(str(record.get("description", "")))
 	var visuals: Dictionary = record.get("combat_visuals", {})
 	_idle = load(str(visuals.get("idle", record.get("display_sprite", "")))) as Texture2D
+	_idle_loop = null
+	_idle_frames = maxi(1, int(visuals.get("idle_frames", 1)))
+	if _idle != null and _idle_frames > 1:
+		_idle_loop = AtlasTexture.new()
+		_idle_loop.atlas = _idle
+		_idle_loop.region = Rect2(Vector2.ZERO, Vector2(float(_idle.get_width()) / _idle_frames, _idle.get_height()))
+		_idle = _idle_loop
 	character_icon.texture = _idle
 	_position_character()
 	_walk_frames = maxi(1, int(visuals.get("walk_frames", 1)))
-	_walk_fps = maxf(1.0, float(visuals.get("walk_fps", 6.0)))
 	_walk = AtlasTexture.new()
 	_walk.atlas = load(str(visuals.get("walk", visuals.get("idle", "")))) as Texture2D
 	_walk_frame_size = Vector2(_walk.atlas.get_width() / _walk_frames, _walk.atlas.get_height())
@@ -367,7 +379,7 @@ func _build_traits(record: Dictionary) -> void:
 		var card := NativeHudBox.column(2.790698)
 		card.separation = 1.395349
 		passive_list.add_child(card)
-		_body_label(card, str(trait_data.title), 24, INK, 33)
+		_body_label(card, L10n.source(str(trait_data.title)), 24, INK, 33)
 		var body := _body_label(card, L10n.source(str(trait_data.description)), 20, INK, 28)
 		body.clip_text = false
 		body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -454,14 +466,10 @@ func _position_character() -> void:
 	if _idle == null: return
 	var used := _idle.get_image().get_used_rect()
 	_breath_material.set_shader_parameter("foot_y", float(used.end.y) / _idle.get_height())
-	# The novice shares its full 96px battle frame, displayed at exactly 3x.
-	var native_novice := _idle.resource_path.ends_with("novice_96/idle.png")
-	var display_scale := 262.325581 / maxf(1.0, used.size.y)
-	character_icon.size = NOVICE_PREVIEW_SIZE if native_novice else (_idle.get_size() * display_scale).snapped(Vector2.ONE * ART_PIXEL_PITCH)
+	character_icon.size = _idle.get_size() * PREVIEW_SCALE
 	var pixel_scale := character_icon.size / _idle.get_size()
 	var foot := Vector2(_idle.get_width() * 0.5, used.end.y)
-	character_icon.position = FOOT_ANCHOR - (foot * pixel_scale).snapped(Vector2.ONE * ART_PIXEL_PITCH)
-	if native_novice: character_icon.position = (FOOT_ANCHOR - foot * pixel_scale).round()
+	character_icon.position = (FOOT_ANCHOR - foot * pixel_scale).round()
 	_character_rest_position = character_icon.position
 	var name_y := character_icon.position.y + snappedf(used.position.y * pixel_scale.y, ART_PIXEL_PITCH) - 55.813953
 	name_label.position = Vector2(FOOT_ANCHOR.x - name_label.size.x / 2.0, name_y)
@@ -486,6 +494,7 @@ func reset_animation() -> void:
 	walking = false
 	_elapsed = 0.0
 	walk_frame = 0
+	_set_idle_frame(0)
 	_reset_breathing()
 	if character_icon != null: character_icon.texture = _idle
 
@@ -507,7 +516,15 @@ func _update_walking() -> void:
 		_walk.region = Rect2(Vector2.ZERO, _walk_frame_size)
 		character_icon.texture = _walk
 	else:
+		_set_idle_frame(0)
 		character_icon.texture = _idle
+
+
+func _set_idle_frame(frame: int) -> void:
+	if _idle_loop != null:
+		var region := _idle_loop.region
+		region.position.x = frame * region.size.x
+		_idle_loop.region = region
 
 
 func _notification(what: int) -> void:
@@ -517,14 +534,15 @@ func _notification(what: int) -> void:
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or _idle == null: return
 	if not walking:
-		if _idle.resource_path.ends_with("novice_96/idle.png"):
-			_breath_material.set_shader_parameter("breath_amount", 0.0)
+		if _idle_loop != null:
+			_elapsed += delta
+			_set_idle_frame(int(_elapsed / IDLE_FRAME_SECONDS + 0.000001) % _idle_frames)
 			return
 		_breath_elapsed = fmod(_breath_elapsed + delta, BREATH_PERIOD)
 		_breath_material.set_shader_parameter("breath_amount", BREATH_STRETCH * sin(TAU * _breath_elapsed / BREATH_PERIOD))
 		return
 	_elapsed += delta
-	walk_frame = int(_elapsed * _walk_fps) % _walk_frames
+	walk_frame = int(_elapsed / MOVE_FRAME_SECONDS + 0.000001) % _walk_frames
 	_walk.region = Rect2(Vector2(walk_frame * _walk_frame_size.x, 0), _walk_frame_size)
 
 

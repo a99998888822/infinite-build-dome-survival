@@ -91,7 +91,9 @@ func _run() -> void:
 				manager.wave_time_left = duration - float(frame + 1) / 60.0
 				manager._process_spawn_timers(1.0 / 60.0)
 			check(manager._elite_spawned_count == manager._elite_planned_count and manager._elite_spawned_count >= 1, "early boss guarantee survives no-kill play: tier %s wave %d" % [tier, wave])
-			check(EnemyRegistry.get_registered_enemies().size() <= int(manager._difficulty.enemy_limit), "raised crowd cap is enforced")
+			# Minibosses are extra bodies on top of the cap, so the budget is measured
+			# on the ordinary crowd instead of the raw registry.
+			check(manager.ordinary_enemy_count() <= int(manager._difficulty.enemy_limit), "raised ordinary crowd cap is enforced")
 			for enemy in EnemyRegistry.get_registered_enemies().duplicate(): enemy.free()
 		manager.free()
 		player.free()

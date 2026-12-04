@@ -7,6 +7,7 @@ const PATCH_SCALE := 1.0
 const GROUND_SHADER = preload("res://shaders/battle/cavern_ground.gdshader")
 const DECAL_SHADER = preload("res://shaders/battle/cavern_decoration.gdshader")
 @export_file("*.json") var scenery_config_path := "res://data_config/cavern_meadow_battlefield.json"
+@export_file("*.json") var battle_obstacle_catalog_path := ""
 var player: PlayerController
 var horizon: CavernBattleHorizon
 var initialized := false
@@ -39,6 +40,9 @@ var prop_textures: Array[Texture2D] = []
 var grass_textures: Array[Texture2D] = []
 var detail_textures: Array[Texture2D] = []
 var rubble_textures: Array[Texture2D] = []
+## Flat ground litter (slabs, pebbles, brick scatter). Decoration only: the surface
+## backdrops scatter it without collision, cast shadow or depth sorting.
+var ground_decor_textures: Array[Texture2D] = []
 var ground_image: Image
 var config: Dictionary
 var environment_time := 0.0
@@ -58,6 +62,9 @@ func set_world_context(subject: PlayerController, wave_manager: WaveManager) -> 
 func _setup() -> void:
 	if initialized or not is_instance_valid(player) or not is_inside_tree(): return
 	config = JSON.parse_string(FileAccess.get_file_as_string(scenery_config_path))
+	if not battle_obstacle_catalog_path.is_empty():
+		config.props = JSON.parse_string(FileAccess.get_file_as_string(battle_obstacle_catalog_path))
+		config.rubble = []
 	for row: Dictionary in config.ground:
 		var variants: Array[Texture2D] = []
 		for path: String in row.textures: variants.append(load(path))
@@ -66,6 +73,7 @@ func _setup() -> void:
 	for row: Dictionary in config.grass: grass_textures.append(load(row.texture))
 	for row: Dictionary in config.details: detail_textures.append(load(row.texture))
 	for row: Dictionary in config.rubble: rubble_textures.append(load(row.texture))
+	for row: Dictionary in config.get("ground_decor", []): ground_decor_textures.append(load(row.texture))
 	if not ground_textures.is_empty():
 		ground_image = (ground_textures[0][0] as Texture2D).get_image()
 		if ground_image.is_compressed(): ground_image.decompress()

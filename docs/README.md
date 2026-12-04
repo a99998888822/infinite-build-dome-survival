@@ -6,6 +6,7 @@
 | --- | --- |
 | 工程与启动 | [目录、入口与验证](main/project_structure.md) |
 | 游戏流程 | [波次、理财、结算与存档](main/run_flow.md) |
+| 营地天赋 | [天赋树、点数价格与武器解锁](main/talent_tree_20261201.md) |
 | 战斗操作 | [施放规则](main/active_combat_implementation.md)、[首次指引](main/combat_guide.md)、[逐技能自动释放](main/per_skill_auto_cast.md) |
 | 武器 | [位移武器](main/mobility_weapons_implementation.md)、[命中判定](main/weapon_contact_rules_2026-10-19.md)、[提示文本](main/weapon_tooltip_inventory.md) |
 | 附魔 | [提示与配置](main/enchantment_tooltip_inventory.md) |

@@ -91,6 +91,12 @@ func hammer_opacity() -> float:
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_hammer", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if not ready_to_tick():
 		return
 	age += delta

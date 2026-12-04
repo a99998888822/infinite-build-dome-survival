@@ -6,8 +6,8 @@
     "type": "human",
     "description": "锻造、修复各类求生兵器，工匠不断改良武器来适配敌人。",
     "building_upgrade_costs": {
-      "2": 400,
-      "3": 700
+      "2": 10,
+      "3": 20
     },
     "levels": {
       "1": [
@@ -19,15 +19,15 @@
       "2": [
         {
           "stat": "damage_percent",
-          "value": 4,
-          "name": "通用伤害+4%"
+          "value": 2,
+          "name": "通用伤害+2%"
         }
       ],
       "3": [
         {
           "stat": "attack_speed",
-          "value": 10,
-          "name": "攻击速度+10%"
+          "value": 5,
+          "name": "攻击速度+5%"
         }
       ]
     },
@@ -37,80 +37,45 @@
         "name": "伤害升级",
         "stat": "damage_percent",
         "currency": "camp_currency",
-        "cost": 200,
-        "max_level": 10,
+        "cost": 10,
+        "max_level": 5,
         "value_per_level": 1,
-        "required_building_level": 1,
         "icon": "res://assets/ui/talents/damage.png",
         "tree_position": [
-          -72,
-          -312
+          0,
+          -320
         ],
         "requires_upgrade": ""
       },
       {
         "id": "camp_upgrade_weapon_crit_chance",
-        "name": "暴击升级",
+        "name": "暴击几率升级",
         "stat": "crit_chance",
         "currency": "camp_currency",
-        "cost": 400,
+        "cost": 12,
         "max_level": 10,
         "value_per_level": 0.5,
-        "required_building_level": 1,
         "icon": "res://assets/ui/talents/crit.png",
         "tree_position": [
-          -102,
-          -446
+          -160,
+          -460
         ],
         "requires_upgrade": "camp_upgrade_weapon_damage"
-      },
-      {
-        "id": "camp_upgrade_load_capacity",
-        "name": "负载扩容",
-        "stat": "load_capacity",
-        "currency": "camp_currency",
-        "cost": 500,
-        "max_level": 5,
-        "value_per_level": 2,
-        "required_building_level": 1,
-        "icon": "res://assets/ui/talents/load.png",
-        "tree_position": [
-          -194,
-          -562
-        ],
-        "requires_upgrade": "camp_upgrade_weapon_crit_chance"
       },
       {
         "id": "camp_upgrade_weapon_crit_damage",
-        "name": "爆伤升级",
+        "name": "暴击伤害升级",
         "stat": "crit_damage",
         "currency": "camp_currency",
-        "cost": 400,
+        "cost": 16,
         "max_level": 10,
         "value_per_level": 1,
-        "required_building_level": 1,
         "icon": "res://assets/ui/talents/crit_damage.png",
         "tree_position": [
-          56,
-          -452
+          -320,
+          -600
         ],
-        "requires_upgrade": "camp_upgrade_weapon_damage"
-      },
-      {
-        "id": "camp_upgrade_weapon_attack_speed",
-        "name": "攻速升级",
-        "stat": "attack_speed",
-        "currency": "camp_currency",
-        "cost": 300,
-        "max_level": 10,
-        "value_per_level": 1,
-        "required_building_level": 1,
-        "icon": "res://assets/ui/talents/speed.png",
-        "tree_position": [
-          -348,
-          -446
-        ],
-        "requires_upgrade": "camp_upgrade_weapon_damage"
+        "requires_upgrade": "camp_upgrade_weapon_crit_chance"
       },
       {
         "id": "camp_upgrade_quick_shop",
@@ -118,11 +83,13 @@
         "name": "快捷附魔",
         "description": "可以随时打开附魔菜单",
         "currency": "camp_currency",
-        "cost": 500,
+        "cost": 100,
         "max_level": 1,
-        "required_building_level": 1,
         "icon": "res://assets/ui/talents/quick_shop.png",
-        "tree_position": [94, -304],
+        "tree_position": [
+          230,
+          -320
+        ],
         "requires_upgrade": ""
       },
       {
@@ -131,12 +98,78 @@
         "name": "备用武装",
         "description": "增加一件备用武器，可以在战斗期间随时替换",
         "currency": "camp_currency",
-        "cost": 500,
+        "cost": 50,
         "max_level": 3,
-        "required_building_level": 1,
         "icon": "res://assets/ui/talents/reserve_weapons.png",
-        "tree_position": [222, -446],
+        "tree_position": [
+          390,
+          -460
+        ],
         "requires_upgrade": "camp_upgrade_quick_shop"
+      },
+      {
+        "id": "camp_upgrade_unlock_meteor_flail",
+        "feature": "unlock_weapon",
+        "weapon_id": "weapon_meteor_flail",
+        "name": "流星摆锤",
+        "description": "解锁武器：流星摆锤",
+        "currency": "camp_currency",
+        "cost": 100,
+        "max_level": 1,
+        "icon": "res://assets/ui/icons/weapons/weapon_meteor_flail.png",
+        "tree_position": [
+          -230,
+          -320
+        ],
+        "requires_upgrade": ""
+      },
+      {
+        "id": "camp_upgrade_unlock_furnace",
+        "feature": "unlock_weapon",
+        "weapon_id": "weapon_furnace",
+        "name": "刚焰炉",
+        "description": "解锁武器：刚焰炉",
+        "currency": "camp_currency",
+        "cost": 120,
+        "max_level": 1,
+        "icon": "res://assets/ui/icons/weapons/weapon_furnace.png",
+        "tree_position": [
+          -390,
+          -460
+        ],
+        "requires_upgrade": "camp_upgrade_unlock_meteor_flail"
+      },
+      {
+        "id": "camp_upgrade_unlock_copper_lamp",
+        "feature": "unlock_weapon",
+        "weapon_id": "weapon_copper_lamp",
+        "name": "赤铜炉灯",
+        "description": "解锁武器：赤铜炉灯",
+        "currency": "camp_currency",
+        "cost": 140,
+        "max_level": 1,
+        "icon": "res://assets/ui/icons/weapons/weapon_copper_lamp.png",
+        "tree_position": [
+          -550,
+          -600
+        ],
+        "requires_upgrade": "camp_upgrade_unlock_furnace"
+      },
+      {
+        "id": "camp_upgrade_unlock_mutant_tentacle",
+        "feature": "unlock_weapon",
+        "weapon_id": "weapon_mutant_tentacle",
+        "name": "异化触手",
+        "description": "解锁武器：异化触手",
+        "currency": "camp_currency",
+        "cost": 160,
+        "max_level": 1,
+        "icon": "res://assets/ui/icons/weapons/weapon_mutant_tentacle.png",
+        "tree_position": [
+          -710,
+          -740
+        ],
+        "requires_upgrade": "camp_upgrade_unlock_copper_lamp"
       }
     ],
     "icon": "res://assets/ui/talents/armory.png",
@@ -147,13 +180,13 @@
   },
   {
     "id": "camp_relic_archive",
-    "name": "遗物档案馆",
+    "name": "档案馆",
     "initial_unlocked": true,
     "type": "mixed",
     "description": "收纳幸存者带回的奇异物品，随着不断收集外来遗物，幸存者们也逐渐了解敌人。",
     "building_upgrade_costs": {
-      "2": 400,
-      "3": 700
+      "2": 10,
+      "3": 20
     },
     "levels": {
       "1": [
@@ -164,16 +197,16 @@
       ],
       "2": [
         {
-          "stat": "drop_rate_percent",
-          "value": 5,
-          "name": "掉落率+5%"
+          "stat": "luck",
+          "value": 10,
+          "name": "幸运+10"
         }
       ],
       "3": [
         {
-          "stat": "luck",
-          "value": 20,
-          "name": "幸运+20"
+          "stat": "drop_rate_percent",
+          "value": 5,
+          "name": "掉落率+5%"
         }
       ]
     },
@@ -183,14 +216,13 @@
         "name": "幸运升级",
         "stat": "luck",
         "currency": "camp_currency",
-        "cost": 300,
-        "max_level": 10,
-        "value_per_level": 1,
-        "required_building_level": 1,
+        "cost": 10,
+        "max_level": 5,
+        "value_per_level": 2,
         "icon": "res://assets/ui/talents/luck.png",
         "tree_position": [
-          234,
-          -218
+          380,
+          -230
         ],
         "requires_upgrade": ""
       },
@@ -199,32 +231,30 @@
         "name": "掉落率升级",
         "stat": "drop_rate_percent",
         "currency": "camp_currency",
-        "cost": 500,
-        "max_level": 10,
-        "value_per_level": 2,
+        "cost": 12,
+        "max_level": 5,
+        "value_per_level": 1,
         "icon": "res://assets/ui/talents/drop.png",
         "tree_position": [
-          292,
-          -72
+          540,
+          -230
         ],
-        "required_building_level": 1,
-        "requires_upgrade": ""
+        "requires_upgrade": "camp_upgrade_relic_luck"
       },
       {
         "id": "camp_upgrade_shop_offer_count",
-        "name": "商店扩容选项",
+        "name": "商店扩容",
         "stat": "shop_offer_count_bonus",
         "currency": "camp_currency",
-        "cost": 1200,
-        "max_level": 3,
+        "cost": 60,
+        "max_level": 2,
         "value_per_level": 1,
         "icon": "res://assets/ui/talents/offers.png",
         "tree_position": [
-          334,
-          -324
+          700,
+          -230
         ],
-        "required_building_level": 1,
-        "requires_upgrade": "camp_upgrade_relic_luck"
+        "requires_upgrade": "camp_upgrade_drop_rate_percent"
       }
     ],
     "icon": "res://assets/ui/talents/archive.png",
@@ -236,12 +266,12 @@
   {
     "id": "camp_blade_arena",
     "release_locked": false,
-    "name": "利刃演武场",
+    "name": "演武场",
     "initial_unlocked": false,
     "type": "human",
     "unlock_condition": {
       "currency": "camp_currency",
-      "cost": 120
+      "cost": 30
     },
     "building_upgrade_costs": {},
     "description": "幸存者锤炼近身搏杀技艺的训练场，锤炼肉身与兵器的配合，近战流派基础特训设施。",
@@ -259,15 +289,14 @@
         "name": "近战伤害升级",
         "stat": "melee_damage",
         "currency": "camp_currency",
-        "cost": 100,
+        "cost": 10,
         "max_level": 5,
         "value_per_level": 1,
         "icon": "res://assets/ui/talents/melee.png",
         "tree_position": [
-          -306,
-          -94
+          -380,
+          -90
         ],
-        "required_building_level": 1,
         "requires_upgrade": ""
       },
       {
@@ -275,31 +304,14 @@
         "name": "移速升级",
         "stat": "move_speed",
         "currency": "camp_currency",
-        "cost": 300,
+        "cost": 12,
         "max_level": 5,
         "value_per_level": 2,
-        "required_building_level": 1,
         "icon": "res://assets/ui/talents/move.png",
         "tree_position": [
-          -438,
-          -134
+          -540,
+          -90
         ],
-        "requires_upgrade": "camp_upgrade_melee_damage"
-      },
-      {
-        "id": "camp_upgrade_control_power_ranged",
-        "name": "控制强度升级",
-        "stat": "control_power",
-        "currency": "camp_currency",
-        "cost": 600,
-        "max_level": 5,
-        "value_per_level": 2,
-        "icon": "res://assets/ui/talents/control.png",
-        "tree_position": [
-          -364,
-          -274
-        ],
-        "required_building_level": 1,
         "requires_upgrade": "camp_upgrade_melee_damage"
       },
       {
@@ -307,16 +319,15 @@
         "name": "怪物频率升级",
         "stat": "enemy_spawn_rate_percent",
         "currency": "camp_currency",
-        "cost": 300,
-        "max_level": 10,
-        "value_per_level": 2,
+        "cost": 10,
+        "max_level": 5,
+        "value_per_level": 1,
         "icon": "res://assets/ui/talents/frequency.png",
         "tree_position": [
-          -584,
-          -114
+          -380,
+          -250
         ],
-        "required_building_level": 1,
-        "requires_upgrade": "camp_upgrade_move_speed"
+        "requires_upgrade": ""
       }
     ],
     "icon": "res://assets/ui/talents/blade.png",
@@ -328,12 +339,12 @@
   {
     "id": "camp_farstar_range",
     "release_locked": false,
-    "name": "远星射靶台",
+    "name": "靶场",
     "initial_unlocked": false,
     "type": "human",
     "unlock_condition": {
       "currency": "camp_currency",
-      "cost": 140
+      "cost": 40
     },
     "building_upgrade_costs": {},
     "description": "用于训练远程弹道与精准打击的高台。",
@@ -351,15 +362,14 @@
         "name": "远程伤害升级",
         "stat": "ranged_damage",
         "currency": "camp_currency",
-        "cost": 100,
+        "cost": 10,
         "max_level": 5,
         "value_per_level": 1,
         "icon": "res://assets/ui/talents/ranged.png",
         "tree_position": [
-          306,
-          94
+          380,
+          180
         ],
-        "required_building_level": 1,
         "requires_upgrade": ""
       },
       {
@@ -367,64 +377,92 @@
         "name": "元素伤害升级",
         "stat": "element_damage",
         "currency": "camp_currency",
-        "cost": 250,
-        "max_level": 10,
+        "cost": 12,
+        "max_level": 5,
         "value_per_level": 1,
         "icon": "res://assets/ui/talents/element.png",
         "tree_position": [
-          210,
-          216
+          380,
+          320
         ],
-        "required_building_level": 1,
-        "requires_upgrade": ""
+        "requires_upgrade": "camp_upgrade_ranged_damage"
       },
       {
         "id": "camp_upgrade_area_size_ranged",
-        "name": "攻击距离升级",
+        "name": "伤害距离升级",
         "stat": "area_size",
         "currency": "camp_currency",
-        "cost": 500,
-        "max_level": 10,
-        "value_per_level": 5,
+        "cost": 30,
+        "max_level": 5,
+        "value_per_level": 2,
         "icon": "res://assets/ui/talents/reach.png",
         "tree_position": [
-          438,
-          134
+          380,
+          460
         ],
-        "required_building_level": 1,
-        "requires_upgrade": "camp_upgrade_ranged_damage"
+        "requires_upgrade": "camp_upgrade_element_damage"
       },
       {
         "id": "camp_upgrade_damage_area_size",
         "name": "伤害范围升级",
         "stat": "damage_area_size",
         "currency": "camp_currency",
-        "cost": 500,
+        "cost": 50,
         "max_level": 5,
-        "value_per_level": 2,
+        "value_per_level": 1,
         "icon": "res://assets/ui/talents/area.png",
         "tree_position": [
-          364,
-          274
+          380,
+          600
         ],
-        "required_building_level": 1,
-        "requires_upgrade": "camp_upgrade_ranged_damage"
+        "requires_upgrade": "camp_upgrade_area_size_ranged"
       },
       {
         "id": "camp_upgrade_projectile_count",
-        "name": "投射物数量升级",
+        "name": "投射物升级",
         "stat": "projectile_count",
         "currency": "camp_currency",
-        "cost": 10000,
-        "max_level": 2,
+        "cost": 500,
+        "max_level": 1,
         "value_per_level": 1,
         "icon": "res://assets/ui/talents/projectiles.png",
         "tree_position": [
-          584,
-          114
+          540,
+          600
         ],
-        "required_building_level": 1,
-        "requires_upgrade": "camp_upgrade_area_size_ranged"
+        "requires_upgrade": "camp_upgrade_damage_area_size"
+      },
+      {
+        "id": "camp_upgrade_unlock_kunyu_tome",
+        "feature": "unlock_weapon",
+        "weapon_id": "weapon_kunyu_ritual_tome",
+        "name": "坤舆秘仪书",
+        "description": "解锁武器：坤舆秘仪书",
+        "currency": "camp_currency",
+        "cost": 100,
+        "max_level": 1,
+        "icon": "res://assets/ui/icons/weapons/weapon_kunyu_ritual_tome.png",
+        "tree_position": [
+          540,
+          180
+        ],
+        "requires_upgrade": ""
+      },
+      {
+        "id": "camp_upgrade_unlock_plasma_cannon",
+        "feature": "unlock_weapon",
+        "weapon_id": "weapon_plasma_cannon",
+        "name": "电浆炮",
+        "description": "解锁武器：电浆炮",
+        "currency": "camp_currency",
+        "cost": 120,
+        "max_level": 1,
+        "icon": "res://assets/ui/icons/weapons/weapon_plasma_cannon_v2.png",
+        "tree_position": [
+          540,
+          320
+        ],
+        "requires_upgrade": "camp_upgrade_unlock_kunyu_tome"
       }
     ],
     "icon": "res://assets/ui/talents/range.png",
@@ -436,16 +474,16 @@
   {
     "id": "camp_dome_shelter",
     "release_locked": false,
-    "name": "穹顶庇护所",
+    "name": "庇护所",
     "initial_unlocked": false,
     "type": "human",
     "description": "穹顶内最基础的防御与修整设施，为幸存者提供稳定庇护。",
     "unlock_condition": {
       "currency": "camp_currency",
-      "cost": 180
+      "cost": 50
     },
     "building_upgrade_costs": {
-      "2": 400
+      "2": 10
     },
     "levels": {
       "1": [
@@ -467,30 +505,13 @@
         "name": "最大生命值升级",
         "stat": "max_hp",
         "currency": "camp_currency",
-        "cost": 100,
-        "max_level": 10,
+        "cost": 10,
+        "max_level": 5,
         "value_per_level": 1,
-        "required_building_level": 1,
         "icon": "res://assets/ui/talents/hp.png",
         "tree_position": [
-          -234,
-          218
-        ],
-        "requires_upgrade": ""
-      },
-      {
-        "id": "camp_upgrade_hp_regen",
-        "name": "回血升级",
-        "stat": "hp_regen",
-        "currency": "camp_currency",
-        "cost": 300,
-        "max_level": 5,
-        "value_per_level": 0.1,
-        "required_building_level": 1,
-        "icon": "res://assets/ui/talents/regen.png",
-        "tree_position": [
-          -292,
-          72
+          -380,
+          180
         ],
         "requires_upgrade": ""
       },
@@ -499,14 +520,13 @@
         "name": "护甲升级",
         "stat": "armor",
         "currency": "camp_currency",
-        "cost": 300,
+        "cost": 12,
         "max_level": 5,
-        "value_per_level": 3,
-        "required_building_level": 1,
+        "value_per_level": 2,
         "icon": "res://assets/ui/talents/armor.png",
         "tree_position": [
-          -334,
-          324
+          -380,
+          320
         ],
         "requires_upgrade": "camp_upgrade_max_hp"
       },
@@ -515,32 +535,45 @@
         "name": "护盾升级",
         "stat": "shield",
         "currency": "camp_currency",
-        "cost": 300,
+        "cost": 16,
         "max_level": 5,
-        "value_per_level": 3,
-        "required_building_level": 1,
+        "value_per_level": 1,
         "icon": "res://assets/ui/talents/shield.png",
         "tree_position": [
-          -418,
-          178
+          -380,
+          460
         ],
-        "requires_upgrade": "camp_upgrade_max_hp"
+        "requires_upgrade": "camp_upgrade_armor"
+      },
+      {
+        "id": "camp_upgrade_hp_regen",
+        "name": "回血升级",
+        "stat": "hp_regen",
+        "currency": "camp_currency",
+        "cost": 18,
+        "max_level": 5,
+        "value_per_level": 0.1,
+        "icon": "res://assets/ui/talents/regen.png",
+        "tree_position": [
+          -540,
+          600
+        ],
+        "requires_upgrade": "camp_upgrade_shield"
       },
       {
         "id": "camp_upgrade_revive_count",
         "name": "复活次数升级",
         "stat": "revive_count",
         "currency": "camp_currency",
-        "cost": 8000,
+        "cost": 1000,
         "max_level": 1,
         "value_per_level": 1,
-        "required_building_level": 1,
         "icon": "res://assets/ui/talents/revive.png",
         "tree_position": [
-          -390,
-          450
+          -700,
+          600
         ],
-        "requires_upgrade": "camp_upgrade_armor"
+        "requires_upgrade": "camp_upgrade_shield"
       }
     ],
     "icon": "res://assets/ui/talents/shelter.png",
@@ -558,10 +591,11 @@
     "description": "幸存者在此交流遗物组合战术，议事厅墙上悬挂的古老图腾。",
     "unlock_condition": {
       "currency": "camp_currency",
-      "cost": 100
+      "cost": 20
     },
     "building_upgrade_costs": {
-      "2": 300
+      "2": 10,
+      "3": 20
     },
     "levels": {
       "1": [
@@ -572,8 +606,14 @@
       ],
       "2": [
         {
-          "unlock": "run_start_double_level",
-          "name": "开局连升两级"
+          "unlock": "run_start_level_one",
+          "name": "开局立刻升1级"
+        }
+      ],
+      "3": [
+        {
+          "unlock": "run_start_level_two",
+          "name": "开局立刻再升1级"
         }
       ]
     },
@@ -583,15 +623,14 @@
         "name": "拾取范围升级",
         "stat": "pickup_radius",
         "currency": "camp_currency",
-        "cost": 100,
-        "max_level": 10,
-        "value_per_level": 10,
+        "cost": 10,
+        "max_level": 5,
+        "value_per_level": 2,
         "icon": "res://assets/ui/talents/pickup.png",
         "tree_position": [
-          72,
-          312
+          110,
+          320
         ],
-        "required_building_level": 1,
         "requires_upgrade": ""
       },
       {
@@ -599,80 +638,75 @@
         "name": "经验获取升级",
         "stat": "exp_gain_percent",
         "currency": "camp_currency",
-        "cost": 300,
-        "max_level": 10,
-        "value_per_level": 2,
+        "cost": 12,
+        "max_level": 5,
+        "value_per_level": 1,
         "icon": "res://assets/ui/talents/exp.png",
         "tree_position": [
-          102,
-          446
+          110,
+          460
         ],
-        "required_building_level": 1,
         "requires_upgrade": "camp_upgrade_pickup_radius"
       },
       {
         "id": "camp_upgrade_currency_gain_percent",
-        "name": "货币获取升级",
+        "name": "金币获取升级",
         "stat": "currency_gain_percent",
         "currency": "camp_currency",
-        "cost": 400,
-        "max_level": 10,
-        "value_per_level": 3,
+        "cost": 16,
+        "max_level": 5,
+        "value_per_level": 1,
         "icon": "res://assets/ui/talents/currency.png",
         "tree_position": [
-          -56,
-          452
+          110,
+          600
         ],
-        "required_building_level": 1,
-        "requires_upgrade": "camp_upgrade_pickup_radius"
+        "requires_upgrade": "camp_upgrade_exp_gain_percent"
       },
       {
         "id": "camp_upgrade_initial_principal",
         "name": "初始本金",
         "stat": "finance",
         "currency": "camp_currency",
-        "cost": 500,
-        "max_level": 10,
+        "cost": 10,
+        "max_level": 5,
         "value_per_level": 10,
         "icon": "res://assets/ui/talents/principal.png",
         "tree_position": [
-          232,
-          548
+          -110,
+          320
         ],
-        "required_building_level": 1,
-        "requires_upgrade": "camp_upgrade_exp_gain_percent"
+        "requires_upgrade": ""
       },
       {
         "id": "camp_upgrade_interest_rate",
         "name": "初始利率",
         "stat": "interest_rate",
         "currency": "camp_currency",
-        "cost": 1000,
+        "cost": 12,
         "max_level": 5,
-        "value_per_level": 1,
+        "value_per_level": 0.1,
         "icon": "res://assets/ui/talents/interest.png",
         "tree_position": [
-          52,
-          594
+          -110,
+          460
         ],
-        "required_building_level": 1,
-        "requires_upgrade": "camp_upgrade_exp_gain_percent"
+        "requires_upgrade": "camp_upgrade_initial_principal"
       },
       {
         "id": "camp_upgrade_shop_price",
         "name": "商店议价",
         "stat": "shop_price_percent",
         "currency": "camp_currency",
-        "cost": 800,
-        "max_level": 5,
-        "value_per_level": 1,
+        "cost": 20,
+        "max_level": 10,
+        "value_per_level": 0.5,
         "icon": "res://assets/ui/talents/bargain.png",
         "tree_position": [
-          -94,
-          304
+          -110,
+          600
         ],
-        "required_building_level": 1,
-        "requires_upgrade": ""
+        "requires_upgrade": "camp_upgrade_interest_rate"
       },
       {
         "id": "camp_upgrade_restock",
@@ -680,12 +714,14 @@
         "name": "重新上货",
         "description": "商店刷新次数+1",
         "currency": "camp_currency",
-        "cost": 2000,
+        "cost": 200,
         "max_level": 2,
-        "required_building_level": 1,
         "icon": "res://assets/ui/talents/restock.png",
-        "tree_position": [242, 352],
-        "requires_upgrade": ""
+        "tree_position": [
+          -270,
+          600
+        ],
+        "requires_upgrade": "camp_upgrade_shop_price"
       }
     ],
     "icon": "res://assets/ui/talents/council.png",

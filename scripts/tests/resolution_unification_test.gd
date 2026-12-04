@@ -113,7 +113,7 @@ func run() -> void:
 	check(absf(arrow.get_attack_range() / arrow.get_projectile_speed() - 280.0 / 500.0) < 0.002, "projectile travel time preserved within pixel rounding")
 	var reaches := {"weapon_void_blade":467, "weapon_plasma_cannon":400, "weapon_iron_grenade_cannon":333,
 		"weapon_kunyu_ritual_tome":300, "weapon_rentier_purse":440, "weapon_copper_lamp":280,
-		"weapon_mutant_tentacle":280, "weapon_earth_hammer":495, "weapon_camp_dagger":180,
+		"weapon_mutant_tentacle":210, "weapon_earth_hammer":495, "weapon_camp_dagger":180,
 		"weapon_nightwatch_spear":220, "weapon_meteor_flail":240, "weapon_dash_blade":233,
 		"weapon_hand_cannon":250, "weapon_star_tome":350}
 	for id in reaches:

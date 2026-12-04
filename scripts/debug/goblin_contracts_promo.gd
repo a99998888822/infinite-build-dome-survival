@@ -142,7 +142,6 @@ func _run() -> void:
 		if take in ["debt_fight", "vault_rescue"]:
 			_point(aim)
 			controller._update_indicator()
-			controller._update_cursor_icon()
 			battle.hud._refresh_wave_display()
 			_update_bar()
 		if frame % 5 == 0: _sample()

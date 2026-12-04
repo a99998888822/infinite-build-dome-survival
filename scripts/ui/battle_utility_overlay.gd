@@ -30,7 +30,6 @@ var _basic_settings: NativeHudBox
 var _combat_settings: NativeHudBox
 var _settings_tabs: Array[Button] = []
 var _settings_view: GameSettingsPanel
-var _quick_cast: CheckBox
 var _show_hints: CheckBox
 
 
@@ -266,7 +265,6 @@ func _build_settings() -> void:
 	_basic_settings = _settings_view.basic_settings
 	_combat_settings = _settings_view.combat_settings
 	_settings_tabs = _settings_view.tabs
-	_quick_cast = _settings_view.quick_cast
 	_show_hints = _settings_view.show_hints
 	_volume_controls = _settings_view.volume_controls
 	_resolution = _settings_view.resolution

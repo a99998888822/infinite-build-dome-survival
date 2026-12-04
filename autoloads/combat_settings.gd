@@ -3,7 +3,10 @@ extends Node
 signal settings_changed
 const PATH := "user://combat_settings.cfg"
 var keyboard_movement := false
-var quick_cast := false
+## On by default: a number key releases the manual skill at once. Turning it off
+## aims first so the same key press only previews, then left click confirms.
+## Applies to both movement schemes; a saved player choice always wins.
+var quick_cast := true
 var show_hints := true
 var hide_combat_guide := false
 var disable_screen_shake := false
@@ -20,7 +23,7 @@ func _ready() -> void:
 func load_config(config: ConfigFile) -> void:
 	combat_guide_seen = bool(config.get_value("onboarding", "combat_guide_seen", false))
 	keyboard_movement = bool(config.get_value("combat", "keyboard_movement", false))
-	quick_cast = bool(config.get_value("combat", "quick_cast", false))
+	quick_cast = bool(config.get_value("combat", "quick_cast", true))
 	show_hints = bool(config.get_value("combat", "show_hints", true))
 	disable_screen_shake = bool(config.get_value("combat", "disable_screen_shake", false))
 	# Having completed an older tutorial is not an opt-out of future tutorials.

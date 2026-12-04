@@ -119,7 +119,6 @@ func run() -> void:
 	battle.active_controller.enabled = false
 	battle.active_controller.clear_input()
 	battle.active_controller.indicator.hide()
-	battle.active_controller.cursor_icon.hide()
 	battle.wave_manager.set_process(false)
 	battle.wave_manager.clear_enemies()
 	battle.player.set_physics_process(false)

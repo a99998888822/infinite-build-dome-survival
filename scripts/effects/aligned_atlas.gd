@@ -1,6 +1,7 @@
 extends Node2D
 ## Reused render-only surfaces. No change to authored size, direction or hitboxes.
 const SHADER = preload("res://shaders/effects/aligned_atlas.gdshader")
+const DIAGNOSTICS = preload("res://scripts/battle/combat_diagnostics.gd")
 var bounds := Rect2()
 
 static func begin(canvas: CanvasItem) -> void:
@@ -17,6 +18,7 @@ static func draw(canvas: CanvasItem, texture: Texture2D, rect: Rect2, source: Re
 	var index := int(canvas.get_meta("aligned_atlas_cursor",0))
 	var surface: Node2D
 	if index == surfaces.size():
+		var setup_started := DIAGNOSTICS.begin_spawn()
 		surface = new()
 		surface.name = "AlignedEffect%d" % index
 		surface.show_behind_parent = true
@@ -24,6 +26,7 @@ static func draw(canvas: CanvasItem, texture: Texture2D, rect: Rect2, source: Re
 		surface.material.shader = SHADER
 		canvas.add_child(surface)
 		surfaces.append(surface)
+		DIAGNOSTICS.finish_spawn(&"spawn_atlas_setup", setup_started)
 	else: surface = surfaces[index]
 	canvas.set_meta("aligned_atlas_cursor",index+1)
 	surface.show_behind_parent = behind

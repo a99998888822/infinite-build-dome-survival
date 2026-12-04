@@ -50,7 +50,9 @@ func initialize(source: WeaponInstance, point: Vector2, direction: Vector2, body
 		add_child(tentacle)
 		tentacle.initialize(replay)
 		tentacle.try_attack(heading)
-		tentacle._physics_process((tentacle.hit_time + 0.00001) * scale_time)
+		# Advance past the coil to the middle of the scrape, where the replay
+		# covers the same fan the original swing did.
+		tentacle._physics_process((tentacle.hit_time + tentacle.sweep_duration * 0.5) * scale_time)
 	elif replay.is_camp_dagger():
 		replay.fixed_attack_origin = point - heading * replay.get_attack_range() * 0.55
 		var dagger := CampDagger.new()
@@ -121,6 +123,12 @@ func _spawn_projectile(source: WeaponInstance, event: DamageEvent, direction: Ve
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_bounce", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if cancelled:
 		return
 	if not is_instance_valid(weapon.owner_player) or not weapon.owner_player.alive:

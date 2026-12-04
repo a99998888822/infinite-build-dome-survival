@@ -66,6 +66,12 @@ func _push_nearby() -> void:
 		knockback_count += 1
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_furnace", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if not ready_to_tick(): return
 	age += delta
 	_advance_pulses()

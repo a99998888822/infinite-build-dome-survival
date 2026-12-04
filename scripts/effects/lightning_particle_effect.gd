@@ -1,6 +1,8 @@
 extends Node2D
 class_name LightningParticleEffect
 const TARGETS = preload("res://scripts/battle/combat_target_query.gd")
+const DIAGNOSTICS = preload("res://scripts/battle/combat_diagnostics.gd")
+const HIT_AUDIT = preload("res://scripts/battle/enchantment_hit_audit.gd")
 const GROUND = preload("res://scripts/effects/ground_projection_r05.gd")
 const FOOTPRINT = preload("res://scripts/effects/spell_footprint.gd")
 
@@ -72,6 +74,10 @@ var _echo_enabled := true
 static var _bolt_frame := -1
 static var _bolt_count := 0
 static var _spawn_stagger := 0
+static var ground_query_fast_path := OS.get_cmdline_user_args().has("--ground-strike-fast-query")
+static var merge_ground_hit_bursts := OS.get_cmdline_user_args().has("--merge-ground-hit-bursts")
+static var _ground_hit_burst_frame := -1
+static var _ground_hit_burst_targets: Dictionary[int, Dictionary] = {}
 
 
 func _exit_tree() -> void:
@@ -86,8 +92,12 @@ static func spawn(parent: Node, hit_position: Vector2, first_body: Node, weapon:
 	var visual_parent := PARTICLE_WORLD_SCRIPT.find_render_world(parent)
 	if visual_parent != null:
 		parent = visual_parent
+	var construction := DIAGNOSTICS.begin_spawn()
 	var effect := LightningParticleEffect.new()
+	DIAGNOSTICS.finish_spawn(&"spawn_construct", construction)
+	var attachment := DIAGNOSTICS.begin_spawn()
 	parent.add_child(effect)
+	DIAGNOSTICS.finish_spawn(&"spawn_attach", attachment)
 	effect._parent_root = parent
 	effect._weapon = weapon
 	effect._damage_event = damage_event
@@ -129,8 +139,12 @@ static func spawn_ground_strike(parent: Node, ground_position: Vector2, weapon: 
 	var visual_parent := PARTICLE_WORLD_SCRIPT.find_render_world(parent)
 	if visual_parent != null:
 		parent = visual_parent
+	var construction := DIAGNOSTICS.begin_spawn()
 	var effect := LightningParticleEffect.new()
+	DIAGNOSTICS.finish_spawn(&"spawn_construct", construction)
+	var attachment := DIAGNOSTICS.begin_spawn()
 	parent.add_child(effect)
+	DIAGNOSTICS.finish_spawn(&"spawn_attach", attachment)
 	effect._parent_root = parent
 	effect._weapon = weapon
 	effect._damage_event = damage_event
@@ -178,6 +192,7 @@ func _strike_chain(target_id: int, from_position: Vector2) -> void:
 	_audio_impact = null # Later hops are separate contacts with their own reactions.
 	AudioManager.play_enchantment_sfx("lightning")
 	_emit_hit_burst(current.global_position, from_position.direction_to(current.global_position))
+	if HIT_AUDIT.enabled: HIT_AUDIT.record(_damage_event, key, HIT_AUDIT.LIGHTNING)
 	var reaction_result := ELEMENT_REACTION_RESOLVER_SCRIPT.apply_electric_contact(current, _parent_root,
 		current.global_position, _get_cached_parameter("stun_duration", DEFAULT_STUN_DURATION),
 		_get_cached_parameter("control_power", 0.0), _get_cached_parameter("detonate_burning", 1.0))
@@ -227,14 +242,12 @@ func _strike_ground(ground_position: Vector2) -> void:
 	_try_finish_chain()
 
 
-func _damage_ground_enemies(ground_position: Vector2) -> void:
-	var radius := _ground_strike_damage_radius
-	var shape := FOOTPRINT.shape(FOOTPRINT.axes(radius))
+func _ground_enemy_candidates(ground_position: Vector2, radius: float) -> Dictionary:
+	var axes := FOOTPRINT.axes(radius)
+	var shape := FOOTPRINT.shape(axes)
 	var transform := Transform2D(0.0, ground_position)
-	var damage := maxi(1, int(roundi(_get_cached_parameter("damage", 1.0))))
+	var padded_bounds := (transform * shape.get_rect()).grow(0.001) if ground_query_fast_path else Rect2()
 	var candidate_enemies: Dictionary = {}
-	if radius <= 0.0 or _damage_event == null:
-		return
 
 	# The group pass is deliberately kept as a fallback for the landing frame:
 	# an enemy can be in the scene while its physics shape has not been flushed
@@ -243,14 +256,15 @@ func _damage_ground_enemies(ground_position: Vector2) -> void:
 		var enemy := node as EnemyController
 		if enemy == null or not enemy.is_alive():
 			continue
-		if FOOTPRINT.ATTACK.body_overlaps(shape, transform, enemy):
+		var overlaps := FOOTPRINT.ATTACK.ground_ellipse_overlaps(shape, transform, axes, padded_bounds, enemy, false) if ground_query_fast_path else FOOTPRINT.ATTACK.body_overlaps(shape, transform, enemy)
+		if overlaps:
 			candidate_enemies[enemy.get_instance_id()] = enemy
 
 	var query := PhysicsShapeQueryParameters2D.new()
 	# The registry already preserves unflushed contacts. Query a cheap box for
 	# physics-only candidates and exact-test only those not already included.
 	var bounds := RectangleShape2D.new()
-	bounds.size = FOOTPRINT.axes(radius) * 2.0
+	bounds.size = axes * 2.0
 	query.shape = bounds
 	query.transform = transform
 	query.collision_mask = 2
@@ -259,8 +273,15 @@ func _damage_ground_enemies(ground_position: Vector2) -> void:
 		var enemy := result.get("collider") as EnemyController
 		if enemy != null and enemy.is_alive() and not candidate_enemies.has(enemy.get_instance_id()) and FOOTPRINT.ATTACK.body_overlaps(shape, transform, enemy):
 			candidate_enemies[enemy.get_instance_id()] = enemy
+	return candidate_enemies
 
-	for enemy_variant in candidate_enemies.values():
+
+func _damage_ground_enemies(ground_position: Vector2) -> void:
+	var radius := _ground_strike_damage_radius
+	if radius <= 0.0 or _damage_event == null:
+		return
+	var damage := maxi(1, int(roundi(_get_cached_parameter("damage", 1.0))))
+	for enemy_variant in _ground_enemy_candidates(ground_position, radius).values():
 		var enemy := enemy_variant as EnemyController
 		if enemy == null or not enemy.is_alive():
 			continue
@@ -269,6 +290,7 @@ func _damage_ground_enemies(ground_position: Vector2) -> void:
 			hit_direction = Vector2.DOWN
 		var strike_damage_event := _damage_event.duplicate_event()
 		strike_damage_event.hit_position = enemy.global_position
+		if HIT_AUDIT.enabled: HIT_AUDIT.record(strike_damage_event, enemy.get_instance_id(), HIT_AUDIT.ELECTRIC_SPARK)
 		# Capture the reaction on contact, including a lethal first strike.
 		var reaction_result := ELEMENT_REACTION_RESOLVER_SCRIPT.apply_electric_contact(enemy, _parent_root,
 			enemy.global_position, _get_cached_parameter("stun_duration", DEFAULT_STUN_DURATION),
@@ -280,7 +302,10 @@ func _damage_ground_enemies(ground_position: Vector2) -> void:
 			hit_direction,
 		)
 		if dealt_damage > 0:
-			_emit_hit_burst(enemy.global_position, hit_direction)
+			if DIAGNOSTICS.enabled:
+				DIAGNOSTICS.count(&"ground_hit_burst_requests")
+			if not merge_ground_hit_bursts or _should_request_ground_hit_burst(strike_damage_event, enemy):
+				_emit_hit_burst(enemy.global_position, hit_direction)
 		if reaction_result & ELEMENT_REACTION_RESOLVER_SCRIPT.ElectricContact.BURNING_DETONATED:
 			_show_thunder_fire_text(ground_position)
 			AudioManager.mark_combat_reaction("thunder_fire")
@@ -288,6 +313,25 @@ func _damage_ground_enemies(ground_position: Vector2) -> void:
 		if reaction_result & ELEMENT_REACTION_RESOLVER_SCRIPT.ElectricContact.EXTRA_TRIGGER:
 			# Preserve the extra hit independently of reaction visuals and review text.
 			enemy.take_attack_damage(damage, _damage_event, false, hit_direction)
+
+
+static func _should_request_ground_hit_burst(event: DamageEvent, enemy: EnemyController) -> bool:
+	var cast_id := int(event.attack_context.get("hit_feedback_id", 0))
+	if cast_id == 0:
+		return true
+	var frame := Engine.get_process_frames()
+	if _ground_hit_burst_frame != frame:
+		_ground_hit_burst_frame = frame
+		_ground_hit_burst_targets.clear()
+	if not _ground_hit_burst_targets.has(cast_id):
+		_ground_hit_burst_targets[cast_id] = {}
+	var targets: Dictionary = _ground_hit_burst_targets[cast_id]
+	var target_id := enemy.get_instance_id()
+	if targets.has(target_id):
+		DIAGNOSTICS.count(&"ground_hit_burst_merged")
+		return false
+	targets[target_id] = true
+	return true
 
 
 func _show_thunder_fire_text(at: Vector2) -> void:
@@ -495,6 +539,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"fx_lightning", profiled)
+
+
+func _process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	for index in range(_path_pulses.size() - 1, -1, -1):

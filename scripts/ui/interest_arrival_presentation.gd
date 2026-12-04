@@ -143,9 +143,10 @@ func present(data: Dictionary) -> void:
 		value.text = str(step.amount)
 		row.modulate.a = 0
 		_row_nodes.append(row)
-	_heading.text = L10n.text("ui.interest.wave_title") % int(report.wave)
+	_heading.text = _format_report_text("heading_key", "ui.interest.wave_title", [int(report.wave)])
 	_caption.text = "ui.interest.transferred_to_principal" if bool(report.get("auto_deposit", false)) else "ui.interest.actual_received"
-	_comparison.text = L10n.text("ui.interest.income_summary") % [int(report.combat), int(report.total)]
+	if report.has("caption_key"): _caption.text = str(report.caption_key)
+	_comparison.text = _format_report_text("summary_key", "ui.interest.income_summary", [int(report.combat), int(report.total)])
 	_skip_hint.text = "ui.interest.close_hint"
 	_step_span = clampf(0.85 / maxf(1, report.steps.size()), 0.10, 0.24)
 	final_time = 0.16 + _step_span * report.steps.size()
@@ -162,8 +163,8 @@ func present(data: Dictionary) -> void:
 
 
 func _refresh_language() -> void:
-	if report.is_empty() or not report.has("source_payload"):
-		return
+	if report.is_empty() or not report.has("source_payload"): return
+	if report.has("heading_key"): return
 	var updated := InterestArrivalReport.build(report.source_payload)
 	if updated.is_empty() or updated.steps.size() != _row_nodes.size():
 		return
@@ -216,6 +217,15 @@ func arrange(bounds: Vector2, wallet_target: Vector2, receipt_bounds := Rect2())
 
 func is_active() -> bool:
 	return _active
+
+
+## Report-supplied text keys let other receipts (the bunker tax cut) reuse the
+## same card without duplicating its animation.
+func _format_report_text(key_field: String, default_key: String, default_args: Array) -> String:
+	var key := str(report.get(key_field, default_key))
+	var args: Array = report.get(key_field + "_args", default_args)
+	var text := L10n.text(key)
+	return text % args if not args.is_empty() else text
 
 
 func _process(delta: float) -> void:

@@ -15,6 +15,8 @@ var seam_bands: Array[float] = []
 var shadow_test := false
 var shadow_debug := false
 var obstacle_sheet := false
+var opening_only := false
+var layout_seed := 0
 var game: GameRoot
 var battle: BattleRoot
 var player: PlayerController
@@ -30,6 +32,10 @@ func _ready() -> void:
 			trial_shader = arg.trim_prefix("--ground-shader=")
 		elif arg.begins_with("--obstacle-sheet"):
 			obstacle_sheet = true
+		elif arg == "--opening-only":
+			opening_only = true
+		elif arg.begins_with("--layout-seed="):
+			layout_seed = int(arg.trim_prefix("--layout-seed="))
 		elif arg.begins_with("--shadow-debug"):
 			shadow_debug = true
 		elif arg.begins_with("--shadow-test"):
@@ -49,6 +55,10 @@ func _ready() -> void:
 			var pair := arg.trim_prefix("--param=").split(":")
 			if pair.size() == 2:
 				trial_params[pair[0]] = float(pair[1])
+	if layout_seed > 0:
+		get_tree().node_added.connect(func(node: Node) -> void:
+			if node is CavernSunlightBackdrop: node.population_seed = layout_seed
+		)
 	run.call_deferred()
 
 
@@ -113,9 +123,21 @@ func run() -> void:
 	battle.wave_manager.set_process(false)
 	battle.wave_manager.clear_enemies()
 	await frames(8)
+	if opening_only:
+		var variants: Array[String] = []
+		for entry: Dictionary in ground._plan_battle_obstacles(ground._obstacle_seed_value()):
+			variants.append(entry.source_id)
+		print("[terrain_review] opening seed=%d obstacles=%d %s" % [ground.population_seed, variants.size(), variants])
+		await shot("battle_opening")
+		get_tree().quit()
+		return
 	# Stop in several world positions so the review shows different ground patches,
 	# including both grass-heavy and soil-heavy areas.
-	var stops := [Vector2(0.0, 0.0), Vector2(680.0, 240.0), Vector2(-620.0, 310.0), Vector2(140.0, -360.0)]
+	# Stop in several world positions so the review shows different ground patches,
+	# including both grass-heavy and soil-heavy areas, plus one stop well outside the
+	# curated opening composition where the meadow streams its own obstacles.
+	var stops := [Vector2(0.0, 0.0), Vector2(680.0, 240.0), Vector2(-620.0, 310.0),
+		Vector2(140.0, -360.0), Vector2(2600.0, 1500.0)]
 	var index := 0
 	for point: Vector2 in stops:
 		player.global_position = point
@@ -126,6 +148,18 @@ func run() -> void:
 		await shot("battle_ground_%d" % index)
 		index += 1
 	await shot("battle_ground_wide")
+	# Per-wave regeneration: the obstacle field rerolls on every wave start, so the same
+	# camera should come back with a different set of groves.
+	player.global_position = stops[0]
+	player._sync_camera()
+	player.camera_2d.force_update_scroll()
+	ground._update_area()
+	await frames(20)
+	battle.wave_manager.wave_started.emit("review_reroll", 10)
+	await frames(40)
+	ground._update_area()
+	await frames(20)
+	await shot("battle_wave_reroll")
 	# Sun/cloud sweep at a fixed camera. The scene only advances environment_time
 	# while combat is running, and this capture stops the battle, so the clouds sit
 	# at t=0 and the view can easily land in a flat lit area. Advancing the time here

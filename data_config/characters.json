@@ -9,13 +9,16 @@
       "starter"
     ],
     "icon": "res://assets/ui/icons/characters/icon_void_hunter.png",
-    "display_sprite": "res://assets/sprites/player/actions/novice_96/idle.png",
+    "display_sprite": "res://assets/sprites/player/actions/novice_72/idle.png",
     "combat_visuals": {
-      "idle": "res://assets/sprites/player/actions/novice_96/idle.png",
-      "walk": "res://assets/sprites/player/actions/novice_96/move.png",
-      "walk_frames": 8,
-      "walk_fps": 8,
-      "action_animations": "res://assets/sprites/player/actions/novice_96/animations.json",
+      "idle": "res://assets/sprites/player/actions/novice_72/idle.png",
+      "idle_frames": 4,
+      "idle_fps": 2.5,
+      "walk": "res://assets/sprites/player/actions/novice_72/move.png",
+      "walk_frames": 4,
+      "walk_fps": 5,
+      "action_animations": "res://assets/sprites/player/actions/novice_72/animations.json",
+      "locomotion_only": true,
       "action_scale_percent": 100,
       "body_scale_percent": 150,
       "preserve_pixel_outline": false,
@@ -53,6 +56,52 @@
     ]
   },
   {
+    "id": "character_tidewalker",
+    "display_name": "冰霜学徒",
+    "description": "潮湿和结霜不再减速敌人，但每件武器都将追加一次结霜效果。",
+    "enabled": true,
+    "tags": ["character", "water", "ice"],
+    "icon": "res://assets/ui/icons/characters/icon_tidewalker.png",
+    "combat_visuals": {
+      "idle": "res://assets/sprites/player/actions/tidewalker_72/idle.png",
+      "idle_frames": 4,
+      "idle_fps": 2.5,
+      "walk": "res://assets/sprites/player/actions/tidewalker_72/move.png",
+      "walk_frames": 4,
+      "walk_fps": 5,
+      "locomotion_only": true,
+      "action_scale_percent": 200,
+      "body_scale_percent": 150,
+      "action_offset": [0, -20]
+    },
+    "display_stats": ["max_hp", "move_speed", "load_capacity", "humanity", "divinity"],
+    "base_stats": {
+      "max_hp": 12,
+      "hp_regen": 0,
+      "shield": 0,
+      "armor": 0,
+      "move_speed": 135,
+      "load_capacity": 100,
+      "pickup_radius": 180,
+      "humanity": 100,
+      "divinity": 0
+    },
+    "max_hp_per_level": 0,
+    "start_weapons": ["weapon_void_blade"],
+    "start_weapon_slots": {"weapon_void_blade": 2},
+    "start_weapon_attachments": [
+      {"weapon_id": "weapon_void_blade", "item_id": "scroll_bounce"},
+      {"weapon_id": "weapon_void_blade", "item_id": "scroll_water"}
+    ],
+    "traits": [
+      {
+        "effect_id": "frost_apprentice",
+        "title": "冰霜",
+        "description": "潮湿和结霜不再减速敌人，但每件武器都将追加一次结霜效果。"
+      }
+    ]
+  },
+  {
     "id": "character_capitalist",
     "release_locked": true,
     "display_name": "资本家",
@@ -64,7 +113,7 @@
       "idle": "res://assets/sprites/display_clarity/player/capitalist_idle.png",
       "walk": "res://assets/sprites/display_clarity/player/capitalist_walk.png",
       "walk_frames": 7,
-      "walk_fps": 7
+      "walk_fps": 5
     },
     "display_stats": ["max_hp", "damage_percent", "currency_gain_percent", "load_capacity", "finance", "interest_rate", "humanity"],
     "base_stats": {

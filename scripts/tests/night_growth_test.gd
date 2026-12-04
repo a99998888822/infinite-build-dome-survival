@@ -23,7 +23,7 @@ func run() -> void:
 		manager.wave_time_left = sample[0]
 		evacuation.visual.refresh()
 		check(is_equal_approx(evacuation.night_progress(),sample[1]),"countdown fade at "+str(sample[0]))
-		check(not evacuation.visual.night_material.get_shader_parameter("bunker_light_enabled"),"no phantom bunker light before night")
+		check(not evacuation.visual.lit,"no bunker light before night")
 		if review: await capture("countdown_%02d" % int(sample[0]))
 	manager.wave_time_left = 5.0
 	flow.request_esc_overlay()
@@ -36,7 +36,7 @@ func run() -> void:
 		evacuation.elapsed = sample[0]
 		evacuation.visual.refresh()
 		check(is_equal_approx(evacuation.night_progress(),sample[1]),"continuous night fade at "+str(sample[0]))
-		check(is_equal_approx(float(evacuation.visual.night_material.get_shader_parameter("darkness")),sample[1]*0.88),"renderer receives night strength")
+		check(evacuation.visual.bank_material != null and is_equal_approx(float(evacuation.visual.bank_material.get_shader_parameter("night")),sample[1]),"bunker tint receives night progress")
 		if review: await capture("night_%02d" % int(sample[0]))
 	# Every sample is a fresh instance with same-wave/difficulty stats underneath.
 	check(is_equal_approx(float(evacuation.config.health_growth_rate), 1.0), "night health growth runs at double the pressure slope")
@@ -74,7 +74,7 @@ func run() -> void:
 	await verify_damage_cap()
 	await verify_flanks()
 	await boot()
-	check(not evacuation.visual.night_rect.visible and not evacuation.visual.lit and is_zero_approx(evacuation.elapsed),"new battle resets dusk and growth")
+	check(not evacuation.visual.lit and is_zero_approx(evacuation.elapsed),"new battle resets dusk and growth")
 	check(is_equal_approx(evacuation.next_flank_at,12.0) and not evacuation.flank_spawn_authorized,"new battle resets rare flank schedule and authorization")
 	flow.enter_start_page()
 	await frames(8)
@@ -136,8 +136,8 @@ func verify_speed_cap() -> void:
 	var original_speed := fast.get_chase_speed()
 	evacuation.apply_pressure(fast)
 	check(is_equal_approx(fast.get_chase_speed(),original_speed),"already fast enemies retain their pre-night chase speed")
-	evacuation.elapsed = 39.0
-	check(is_equal_approx(evacuation.reward_multiplier(),0.5),"night rewards halve by second 39")
+	evacuation.elapsed = 30.0
+	check(is_equal_approx(evacuation.reward_multiplier(),0.5),"night rewards halve by second 30")
 	clear_probe_enemies()
 	await frames()
 

@@ -5,6 +5,17 @@ var loadout: Node
 var states: Dictionary = {}
 var mobility_planner := AutoMobilityPlanner.new()
 var manual_aiming := false
+var loadout_trace: Variant = null
+var loadout_slow_phases: Dictionary = {}
+
+func finish_loadout_phase(phase: String, started: int, weapon_id: String = "") -> void:
+	var elapsed := Time.get_ticks_usec() - started
+	var key := phase if weapon_id.is_empty() else phase + "/" + weapon_id
+	loadout_trace[key] = int(loadout_trace.get(key, 0)) + elapsed
+	if elapsed >= 8000:
+		var previous: Array = loadout_slow_phases.get(key, [0, 0])
+		if elapsed > int(previous[1]):
+			loadout_slow_phases[key] = [started, elapsed]
 
 func state_for(weapon: WeaponInstance) -> Dictionary:
 	if not states.has(weapon.instance_id):
@@ -24,19 +35,35 @@ func can_cast(weapon: WeaponInstance) -> bool:
 	return not state.executing and float(state.remaining) <= 0.0
 
 func auto_attack() -> void:
+	var profiled := FrameProfiler.begin()
+	_auto_attack_body()
+	FrameProfiler.finish(&"weapon_auto_attack", profiled)
+
+
+func _auto_attack_body() -> void:
 	# Use the same snapshots, animation and cooldown as a manual cast.
 	for weapon: WeaponInstance in loadout.weapon_instances:
 		if weapon.is_furnace():
+			var furnace_started := Time.get_ticks_usec() if loadout_trace != null else 0
 			cast(weapon, loadout.owner_player.global_position, true)
+			if furnace_started > 0:
+				finish_loadout_phase("auto_cast", furnace_started, weapon.weapon_id)
 			continue
-		if weapon.is_mobility_weapon(): continue # Evaluated by the throttled movement planner.
-		if not CombatSettings.is_weapon_automatic(weapon):
+		var started := Time.get_ticks_usec() if loadout_trace != null else 0
+		var eligible := not weapon.is_mobility_weapon() and CombatSettings.is_weapon_automatic(weapon) and can_cast(weapon)
+		if started > 0:
+			finish_loadout_phase("auto_check", started, weapon.weapon_id)
+		if not eligible:
 			continue
-		if not can_cast(weapon):
-			continue
+		started = Time.get_ticks_usec() if loadout_trace != null else 0
 		var target := _auto_target(weapon)
+		if started > 0:
+			finish_loadout_phase("auto_target", started, weapon.weapon_id)
 		if target != null:
+			started = Time.get_ticks_usec() if loadout_trace != null else 0
 			cast(weapon, weapon.get_auto_target_position(target), true)
+			if started > 0:
+				finish_loadout_phase("auto_cast", started, weapon.weapon_id)
 
 func _auto_target(weapon: WeaponInstance) -> EnemyController:
 	if weapon.is_copper_lamp():
@@ -65,9 +92,16 @@ func _auto_target(weapon: WeaponInstance) -> EnemyController:
 	return nearest
 
 func tick(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_tick_body(delta)
+	FrameProfiler.finish(&"weapon_tick", profiled)
+
+
+func _tick_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	for weapon: WeaponInstance in loadout.get_owned_weapons():
+		var started := Time.get_ticks_usec() if loadout_trace != null else 0
 		var state := state_for(weapon)
 		# The tome's first cast starts one clock shared by return availability and HUD.
 		# Returning/interrupting never restarts that clock.
@@ -96,6 +130,8 @@ func tick(delta: float) -> void:
 		if bool(state.get("feedback_pending", false)) and not state.executing and float(state.remaining) <= 0.0:
 			state.feedback_pending = false
 			weapon.cooldown_ready_changed.emit(true)
+		if started > 0:
+			finish_loadout_phase("weapon_state", started, weapon.weapon_id)
 
 func _finish(weapon: WeaponInstance) -> void:
 	var state := state_for(weapon)
@@ -117,6 +153,7 @@ func interrupt(weapon: WeaponInstance) -> void:
 	_finish(weapon)
 
 func cast(source: WeaponInstance, point: Vector2, automatic: bool = false) -> bool:
+	var started := Time.get_ticks_usec() if loadout_trace != null and automatic else 0
 	if source.is_furnace() and not automatic: return false
 	if not can_cast(source) or not loadout.weapon_instances.has(source):
 		return false
@@ -126,9 +163,17 @@ func cast(source: WeaponInstance, point: Vector2, automatic: bool = false) -> bo
 	if source.is_return_ready():
 		if automatic: return false
 		return source.mobility_runtime.get_ref().request_return()
-	if source.is_copper_lamp() and _auto_target(source) == null:
-		return false
+	if source.is_copper_lamp():
+		var target_started := Time.get_ticks_usec() if started > 0 else 0
+		var target := _auto_target(source)
+		if target_started > 0:
+			finish_loadout_phase("lamp_cast_target", target_started, source.weapon_id)
+		if target == null:
+			return false
+	var snapshot_started := Time.get_ticks_usec() if started > 0 else 0
 	var weapon := source.make_cast_copy()
+	if snapshot_started > 0:
+		finish_loadout_phase("cast_snapshot", snapshot_started, source.weapon_id)
 	var origin: Vector2 = loadout.owner_player.global_position
 	var offset := point - origin
 	var aim: Vector2 = offset.normalized() if offset.length_squared() > 0.01 else loadout.owner_player.last_move_direction
@@ -137,6 +182,9 @@ func cast(source: WeaponInstance, point: Vector2, automatic: bool = false) -> bo
 	weapon.begin_attack()
 	var pattern := AttackPatternPlan.build(weapon)
 	var shaped := weapon.has_effect("radial") or weapon.has_effect("orbit") or weapon.has_effect("giant") or weapon.has_effect("satellite")
+	if started > 0:
+		finish_loadout_phase("cast_prepare", started, source.weapon_id)
+		started = Time.get_ticks_usec()
 	if shaped and not weapon.is_mobility_weapon() and not weapon.is_saber():
 		if pattern.orbit:
 			for previous in loadout.get_tree().get_nodes_in_group("pattern_flights"):
@@ -169,13 +217,19 @@ func cast(source: WeaponInstance, point: Vector2, automatic: bool = false) -> bo
 		mobility.initialize(weapon, source, point, automatic)
 		body = mobility
 	elif weapon.is_copper_lamp():
+		var lamp_started := Time.get_ticks_usec() if started > 0 else 0
 		var lamp := CopperLamp.new()
 		root.add_child(lamp)
-		lamp.initialize(weapon)
+		if lamp_started > 0:
+			finish_loadout_phase("lamp_attach", lamp_started, source.weapon_id)
+		lamp.initialize(weapon, finish_loadout_phase if started > 0 else Callable())
 		lamp.externally_driven = true
 		lamp.burst_active = true
 		# The lamp tracks an enemy even on manual casts; use the real spray aim.
+		lamp_started = Time.get_ticks_usec() if started > 0 else 0
 		var target := _auto_target(source)
+		if lamp_started > 0:
+			finish_loadout_phase("lamp_aim_target", lamp_started, source.weapon_id)
 		if target != null:
 			aim = origin.direction_to(target.global_position)
 		lamp.heading = aim
@@ -223,8 +277,15 @@ func cast(source: WeaponInstance, point: Vector2, automatic: bool = false) -> bo
 	elif weapon.is_coin_purse():
 		loadout._fire_coins(weapon, aim)
 	else:
-		if not loadout._spawn_projectiles(weapon, weapon.calculate_damage_events()[0], origin + aim * weapon.get_attack_range(), weapon.get_attack_range()):
+		var damage_started := Time.get_ticks_usec() if started > 0 else 0
+		var event: DamageEvent = weapon.calculate_damage_events()[0]
+		if damage_started > 0:
+			finish_loadout_phase("projectile_damage_roll", damage_started, source.weapon_id)
+		if not loadout._spawn_projectiles(weapon, event, origin + aim * weapon.get_attack_range(), weapon.get_attack_range()):
 			return false
+	if started > 0:
+		finish_loadout_phase("cast_runtime", started, source.weapon_id)
+		started = Time.get_ticks_usec()
 	if not weapon.is_coin_purse():
 		loadout.weapon_fired.emit(weapon.weapon_id, pattern.units.size() if pattern.changed else maxi(1, int(weapon.get_stat("projectile_count"))))
 	source.volley_index += 1
@@ -240,4 +301,6 @@ func cast(source: WeaponInstance, point: Vector2, automatic: bool = false) -> bo
 	state.feedback_pending = true
 	source.cooldown_ready_changed.emit(false)
 	loadout.owner_player.play_weapon_action(source.weapon_id, body, 0.0, aim)
+	if started > 0:
+		finish_loadout_phase("cast_feedback", started, source.weapon_id)
 	return true

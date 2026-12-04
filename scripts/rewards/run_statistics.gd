@@ -10,6 +10,8 @@ var interest := 0
 var completed_waves := 0
 ## Hit points actually removed from enemies this run; overkill is excluded.
 var damage_dealt := 0
+## Largest single hit this run, measured on the same clipped numbers as the total.
+var max_hit := 0
 ## Seconds spent inside an active combat wave. Menus, settlements and pauses
 ## never reach the accumulation point.
 var survived_seconds := 0.0
@@ -35,6 +37,7 @@ func reset() -> void:
 	interest = 0
 	completed_waves = 0
 	damage_dealt = 0
+	max_hit = 0
 	survived_seconds = 0.0
 	monsters.clear()
 	_enemies.clear()
@@ -58,7 +61,9 @@ func record_combat_gold(amount: int) -> void:
 
 
 func record_damage(amount: int) -> void:
-	if not frozen: damage_dealt += maxi(0, amount)
+	if frozen or amount <= 0: return
+	damage_dealt += amount
+	max_hit = maxi(max_hit, amount)
 
 
 func record_survival(delta: float) -> void:
@@ -102,7 +107,7 @@ func snapshot() -> Dictionary:
 		if int(decision) == 1: accepted += 1
 		elif int(decision) == 0: refused += 1
 	return {"run_id": run_id, "kills": kills, "gold": combat_gold, "waves": completed_waves, "interest": interest,
-		"damage": damage_dealt, "seconds": survived_seconds,
+		"damage": damage_dealt, "max_hit": max_hit, "seconds": survived_seconds,
 		"monsters": monsters.duplicate(true), "accepted": accepted, "refused": refused,
 		"has_advice": accepted + refused > 0, "followed": accepted > refused or (accepted == refused and _last_accepted)}
 

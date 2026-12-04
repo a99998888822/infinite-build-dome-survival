@@ -26,6 +26,12 @@ static func spawn(parent: Node, point: Vector2, style: StringName, heading: Vect
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"fx_hit_feedback", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	age += delta

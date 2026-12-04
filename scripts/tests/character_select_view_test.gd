@@ -80,19 +80,24 @@ func _run() -> void:
 	var used := view._idle.get_image().get_used_rect()
 	var foot := view.character_icon.position + Vector2(view.character_icon.size.x * 0.5, used.end.y * view.character_icon.size.y / view._idle.get_height())
 	check(foot.distance_to(view.FOOT_ANCHOR) <= 1.0, "new sprite soles retain the approved platform anchor")
-	check(view.character_icon.size == Vector2(288, 288) and view.character_icon.position == view.character_icon.position.round(), "novice preview retains the full 96px canvas at exactly 3x with integer placement")
+	check(view._idle.get_size() == Vector2(72, 72) and view.character_icon.size == Vector2(216, 216) and view.character_icon.position == view.character_icon.position.round(), "Novice preview displays one 72px cell at 3x with integer placement")
+	var portrait := (view.character_list.get_child(0).get_node("Portrait") as TextureRect).texture as AtlasTexture
+	check(portrait.atlas.get_size() == Vector2(36, 36) and portrait.atlas.resource_path.ends_with("icon_void_hunter.png"), "roster uses the new 36px portrait")
+	check(view.name_label.text == "初心者" and view.name_label.text == L10n.text("content.characters.character_void_hunter.display_name"), "Novice keeps its own localized name")
 	view.set_process(false)
 	view.reset_animation()
 	var hover_bounds := view.hover_target.get_rect()
 	var name_position := view.name_label.position
-	view._process(0.75)
-	check(view.character_icon.position == view._character_rest_position and is_zero_approx(float(view._breath_material.get_shader_parameter("breath_amount"))), "novice idle keeps a fixed 3x pixel grid")
+	view._process(0.59)
+	check(view._idle_loop.region.position.x == 0, "preview idle holds the first frame for 600ms")
+	check(view.character_icon.position == view._character_rest_position and is_zero_approx(float(view._breath_material.get_shader_parameter("breath_amount"))), "Novice idle keeps a fixed 3x pixel grid")
 	await capture("character_select_breath_in")
 	var inhale: Image = null
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		inhale = get_tree().root.get_texture().get_image()
-	view._process(1.5)
+	view._process(0.01)
+	check(view._idle_loop.region.position.x == 72, "preview idle advances after 600ms")
 	check(view.character_icon.position == view._character_rest_position and is_zero_approx(float(view._breath_material.get_shader_parameter("breath_amount"))), "novice idle never compresses the source pixels")
 	check(view.hover_target.get_rect() == hover_bounds and view.name_label.position == name_position, "breathing leaves name and hover bounds still")
 	await capture("character_select_breath_out")
@@ -107,13 +112,13 @@ func _run() -> void:
 		var sole := Rect2i(int(rect.position.x), foot_y - 1, int(rect.size.x), 1)
 		var upper := Rect2i(int(rect.position.x), int(rect.position.y), int(rect.size.x), waist_y - int(rect.position.y))
 		check(inhale.get_region(sole).get_data() == exhale.get_region(sole).get_data(), "GPU: soles remain planted through breathing")
-		check(inhale.get_region(upper).get_data() == exhale.get_region(upper).get_data(), "GPU: upper body retains identical pixels through idle")
-	view._process(0.75)
-	check(is_zero_approx(float(view._breath_material.get_shader_parameter("breath_amount"))), "three seconds completes one breathing cycle")
+		check(inhale.get_region(upper).get_data() != exhale.get_region(upper).get_data(), "GPU: upper body changes between authored idle poses")
+	view._process(1.8)
+	check(view._idle_loop.region.position.x == 0, "preview idle loops after 2400ms")
 	view.reset_animation()
 	check(view.character_icon.position == view._character_rest_position and is_zero_approx(float(view._breath_material.get_shader_parameter("breath_amount"))), "animation reset clears breathing deformation")
 	view.set_process(true)
-	check(view.stats_list.get_child_count() == 5 and view.character_list.get_child_count() == 14, "beginner dossier, two named characters and twelve release slots")
+	check(view.stats_list.get_child_count() == 5 and view.character_list.get_child_count() == 15, "beginner dossier, three named characters and twelve release slots")
 	await _test_release_roster()
 	for row in view.stats_list.get_children():
 		check(row.size.y < 33.488372 and row.size.y >= view._font.get_height(20), "compact stat rows retain room for the full text line")
@@ -132,15 +137,21 @@ func _run() -> void:
 	await click(view.character_list.get_child(0))
 	check((view.character_list.get_child(0) as Button).button_pressed, "selected character cannot be toggled off")
 	await move_pointer(Vector2(10,10))
-	check(not view.walking and view.character_icon.texture.resource_path.ends_with("novice_96/idle.png"), "selection uses approved beginner idle")
-	check(view._walk_frames == 8 and view._walk_frame_size == Vector2(96,96) and view._walk_fps == 8, "selection uses all eight full 96px movement frames")
-	check(view._walk.atlas.resource_path.ends_with("novice_96/move.png"), "selection and battle share the same movement sheet")
+	check(not view.walking and view.character_icon.texture == view._idle_loop and view._idle_loop.atlas.resource_path.ends_with("novice_72/idle.png"), "selection uses the new four-frame idle strip")
+	check(view._walk_frames == 4 and view._walk_frame_size == Vector2(72,72), "selection uses four 72px movement frames")
+	check(view._walk.atlas.resource_path.ends_with("novice_72/move.png"), "selection and battle share the same movement sheet")
 	await capture("character_select_installed_1280x720")
 	await move_pointer(view.hover_target.get_global_rect().get_center())
-	await get_tree().create_timer(0.38).timeout
-	check(view.walking and view.walk_frame > 0 and view.character_icon.texture is AtlasTexture, "real pointer hover advances walk sprite frames")
-	check(view._walk.region == Rect2(Vector2(view.walk_frame * 96,0),Vector2(96,96)), "hover crops the entire current frame without adjacent-frame bleed")
+	check(view.walking and view.character_icon.texture is AtlasTexture, "real pointer hover starts the walk animation")
+	view.set_process(false)
+	view._elapsed = 0.0
+	view._process(0.29)
+	check(view.walk_frame == 0, "preview walk holds the first frame for 300ms")
+	view._process(0.01)
+	check(view.walk_frame == 1, "preview walk advances after 300ms")
+	check(view._walk.region == Rect2(Vector2(view.walk_frame * 72,0),Vector2(72,72)), "hover crops the entire current frame without adjacent-frame bleed")
 	check(view.character_icon.position == view._character_rest_position, "walking does not retain idle breathing deformation")
+	view.set_process(true)
 	await capture("character_select_walk")
 	await click(view.hover_target)
 	await move_pointer(Vector2(10,10))
@@ -158,6 +169,21 @@ func _run() -> void:
 		check(menu._selected_difficulty_id == id and view.difficulty_title.text == str(BattleDifficulty.get_profile(id).title), "live difficulty click and description " + id)
 	await capture("character_select_difficulty_3")
 	await click(view.character_list.get_child(1))
+	check(menu._selected_character_id == "character_tidewalker" and not view.confirm_button.disabled, "Frost Apprentice is selectable directly below Novice")
+	check(view.name_label.text == "冰霜学徒" and view.name_label.text == L10n.text("content.characters.character_tidewalker.display_name"), "Frost Apprentice has a separate localized name")
+	var trait_body := (view.passive_list.get_child(0) as Control).get_child(1) as Label
+	check(trait_body.text == "潮湿和结霜不再减速敌人，但每件武器都将追加一次结霜效果。", "Frost Apprentice dossier states its water and frost rule")
+	var frost_enchantments := _enchantment_icons(view.weapon_list.get_child(0))
+	check(frost_enchantments.map(func(icon: Control): return icon.get_meta("enchantment_id")) == ["scroll_bounce", "scroll_water"], "Frost Apprentice preview shows Bounce then Water")
+	view.set_process(false)
+	view.reset_animation()
+	check(view._idle.get_size() == Vector2(72, 72) and view.character_icon.size == Vector2(216, 216) and view._idle.get_image().get_used_rect().end.y == 66, "Swamp Lord preview crops the first 72px idle frame at 3x")
+	view._process(0.6)
+	check(view._idle_loop.region.position.x == 72, "Swamp Lord preview advances idle at 600ms per frame")
+	view._process(1.8)
+	check(view._idle_loop.region.position.x == 0, "Swamp Lord preview loops after 2400ms")
+	view.set_process(true)
+	await click(view.character_list.get_child(2))
 	check(menu._selected_character_id == "character_capitalist" and view.stats_list.get_child_count() == 7, "roster hit target selects capitalist with actual stats")
 	check(view.confirm_button.disabled and view.error_label.visible and view.error_label.text == "ui.character.release_locked", "capitalist preview explains its unavailable start button")
 	check(bool(view._breath_material.get_shader_parameter("release_locked")), "capitalist full-body preview is gray during idle and walk")
@@ -166,6 +192,7 @@ func _run() -> void:
 	menu._on_character_confirm_pressed()
 	check(menu.character_select_page.visible and menu._main_flow_coordinator.current_state == previous_state, "click and direct confirm cannot start the capitalist")
 	check(view._walk_frames == 7 and view._walk_frame_size == Vector2(80,80), "switching characters restores the capitalist sheet dimensions")
+	check(view.character_icon.size == view._idle.get_size() * 3.0, "even release-locked characters use 3x in the preview")
 	check(_enchantment_icons(view.weapon_list.get_child(0)).is_empty(), "unenchanted weapon has no stale enchantment icons")
 	var intro := view.passive_list.get_child(1) as Label
 	check(view.passive_list.get_child_count() == 3 and intro.tr(intro.text) == L10n.text("ui.character.four_starting_relics"), "capitalist traits contain withdrawal restriction, relic intro and icon row")
@@ -191,7 +218,7 @@ func _run() -> void:
 		await frames(10)
 		check(view.canvas.scale == Vector2.ONE, "native composition at window size " + str(dimensions))
 		check(view.get_global_rect().encloses(view.background.get_global_rect()), "art stays within logical viewport " + str(dimensions))
-		await click(view.character_list.get_child(1))
+		await click(view.character_list.get_child(2))
 		await _test_relic_tooltips()
 		await click(view.character_list.get_child(0))
 		await click(view.difficulty_list.get_child(1))
@@ -224,7 +251,7 @@ func _run() -> void:
 
 func _test_release_roster() -> void:
 	var novice := view.character_list.get_child(0) as Button
-	var capitalist := view.character_list.get_child(1) as Button
+	var capitalist := view.character_list.get_child(2) as Button
 	check(not capitalist.disabled and capitalist.focus_mode != Control.FOCUS_NONE, "capitalist remains clickable and keyboard focusable")
 	var capitalist_portrait := (capitalist.get_node("Portrait") as TextureRect).texture.get_image()
 	var gray := true
@@ -234,14 +261,14 @@ func _test_release_roster() -> void:
 			if pixel.a > 0 and (not is_equal_approx(pixel.r, pixel.g) or not is_equal_approx(pixel.g, pixel.b)): gray = false
 	check(gray, "capitalist portrait pixels are desaturated")
 	var portraits := {}
-	for index in range(2, view.character_list.get_child_count()):
+	for index in range(3, view.character_list.get_child_count()):
 		var card := view.character_list.get_child(index) as Button
 		check(card.disabled and card.focus_mode == Control.FOCUS_NONE and card.get_node("CharacterName").text == "ui.character.release_locked", "release slot is disabled with release-only title " + str(index))
 		check(card.size.is_equal_approx(novice.size) and card.get_theme_stylebox("disabled").texture == load(view.ART + "roster_normal.png"), "release slot shares the novice frame and size " + str(index))
 		var texture := (card.get_node("Portrait") as TextureRect).texture
 		portraits[texture.get_image().get_data().hex_encode()] = true
 	check(portraits.size() == 12, "all twelve silhouette portraits differ")
-	await click(view.character_list.get_child(2))
+	await click(view.character_list.get_child(3))
 	check(menu._selected_character_id == "character_void_hunter", "clicking a release slot leaves the current selection intact")
 	var scroll := view.roster_scroll
 	var bar := scroll.get_v_scroll_bar()

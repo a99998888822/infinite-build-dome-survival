@@ -62,6 +62,11 @@ func _tick_clock(value: float) -> void:
 		_clock = null
 
 func advance(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_advance_body(delta)
+	FrameProfiler.finish(&"damage_numbers", profiled)
+
+func _advance_body(delta: float) -> void:
 	var write := 0
 	for batch in _batches:
 		var previous := batch.age

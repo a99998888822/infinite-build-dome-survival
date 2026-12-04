@@ -3,7 +3,6 @@ class_name RunSettlementPanel
 ## Read-only animation. A skip or repeated presentation never awards currency.
 
 signal back_requested
-const ICONS := preload("res://assets/ui/settlement/settlement_icons.png")
 const GOBLIN := preload("res://assets/ui/settlement/goblin_reactions.png")
 const GLINT := preload("res://assets/ui/settlement/payout_glint.png")
 const HUD_STYLE = preload("res://scripts/ui/reward_hud_style.gd")
@@ -14,8 +13,11 @@ const MUTED := PALETTE.MUTED
 const GOBLIN_ANIMATION_FPS := 2.5
 const PORTRAIT_SIZE := 372
 const MONSTER_ICON_SIZE := 48
-const STAT_ICON_SIZE := 32
-const CURRENCY_ICON_SIZE := 64
+## Rows draw the 36px glyph 1:1; the talent-point hero draws the same region at 2x.
+var _stat_icon_size := UiIconSheet.stat_size()
+var _total_icon_size := UiIconSheet.total_display_size()
+## Rows read left to right from the shared UI sheet; the total uses icon.talent_points.
+const ROW_ICON_IDS: Array[String] = ["icon.waves", "icon.gold", "icon.max_hit", "icon.damage"]
 var report: Dictionary = {}
 var sound_enabled := true
 var _config := RunSettlement.configuration()
@@ -104,12 +106,11 @@ func _ready() -> void:
 	_speech_label = _label(_speech, "", 30, Color("e4d9bd"))
 	_speech_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_portrait = _texture(_left, null)
-	var names := ["ui.settlement.waves_survived", "ui.settlement.total_kills",
-		"ui.settlement.damage_dealt", "ui.settlement.survival_time"]
-	var icon_index := [2, 0, 1, 3]
+	var names := ["ui.settlement.waves_passed", "ui.settlement.gold_earned",
+		"ui.settlement.max_hit", "ui.settlement.damage_dealt"]
 	for i in 4:
 		var row := _panel(_right, false, true)
-		var icon := _texture(row, _atlas(ICONS, Rect2(icon_index[i] * 32, 0, 32, 32)))
+		var icon := _texture(row, UiIconSheet.atlas(ROW_ICON_IDS[i]))
 		var label := _label(row, names[i], 30)
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
@@ -121,8 +122,8 @@ func _ready() -> void:
 	_conversion = _label(_right, "ui.settlement.conversion_hint", 20, MUTED)
 	_conversion.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_total = _panel(_right)
-	_total_icon = _texture(_total, _atlas(ICONS, Rect2(128, 0, 32, 32)))
-	_total_title = _label(_total, "ui.settlement.camp_coins_earned", 30, TEXT)
+	_total_icon = _texture(_total, UiIconSheet.atlas("icon.talent_points"))
+	_total_title = _label(_total, "ui.settlement.talent_points_earned", 30, TEXT)
 	_total_value = _label(_total, "+ 0", 80, GOLD)
 	_status = _label(_total, "", 20, Color("96bda3"))
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -181,7 +182,7 @@ func present(data: Dictionary) -> void:
 	for id: String in ids:
 		var tile := _panel(_monster_list, false)
 		var path := str(_config.monster_portraits.get(id, ""))
-		var icon := _texture(tile, load(path) as Texture2D if ResourceLoader.exists(path) else _atlas(ICONS, Rect2(0, 0, 32, 32)))
+		var icon := _texture(tile, load(path) as Texture2D if ResourceLoader.exists(path) else UiIconSheet.atlas("icon.max_hit"))
 		var label := _label(tile, L10n.source(str(DataRegistry.get_record("enemies", id).get("display_name", id))), 27)
 		label.text_overrun_behavior = TextServer.OVERRUN_NO_TRIMMING
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -237,12 +238,22 @@ func _refresh_language() -> void:
 
 
 func _row_tooltips(config: Dictionary) -> Array:
-	var weights := RunSettlement.weights_of(config)
-	var references := RunSettlement.references_of(config)
-	return [L10n.text("ui.settlement.waves_tooltip") % [roundi(float(weights.get("waves", 0.0)) * 100.0), int(references.get("waves", 0))],
-		L10n.text("ui.settlement.kills_tooltip") % [roundi(float(weights.get("kills", 0.0)) * 100.0), int(references.get("kills", 0))],
-		L10n.text("ui.settlement.damage_tooltip") % [roundi(float(weights.get("damage", 0.0)) * 100.0), int(references.get("damage", 0))],
-		L10n.text("ui.settlement.survival_tooltip") % [roundi(float(weights.get("seconds", 0.0)) * 100.0), int(references.get("seconds", 0))]]
+	## Each line explains its own formula, with the numbers pulled from the live
+	## gradient so a configuration tweak can never leave stale text. The largest
+	## single hit is a threshold ladder, the other two scale with digit counts.
+	var gold := RunSettlement.gradient_of(config, "gold")
+	var max_hit := RunSettlement.gradient_of(config, "max_hit")
+	var damage := RunSettlement.gradient_of(config, "damage")
+	return [L10n.text("ui.settlement.waves_passed_tooltip") % RunSettlement.points_per_wave(config),
+		L10n.text("ui.settlement.gold_tooltip") % [int(gold.get("first_digit_count", 0)), roundi(float(gold.get("base_points", 0.0))), _multiplier_text(gold.get("step_multiplier", 1.0))],
+		L10n.text("ui.settlement.max_hit_tooltip") % [int(max_hit.get("gate_value", max_hit.get("first_value", 0))), int(max_hit.get("first_value", 0)), roundi(float(max_hit.get("base_points", 0.0))), roundi(float(max_hit.get("value_step", 1.0))), roundi(float(max_hit.get("points_increment", 0.0)))],
+		L10n.text("ui.settlement.damage_tooltip") % [int(damage.get("first_digit_count", 0)), roundi(float(damage.get("base_points", 0.0))), _multiplier_text(damage.get("step_multiplier", 1.0))]]
+
+
+func _multiplier_text(value: Variant) -> String:
+	## A slowed gradient can grow by 1.5 per tier; whole steps keep reading as
+	## "2" instead of "2.0" so the tooltip stays compact.
+	return String.num(maxf(1.0, float(value)), 2)
 
 
 func _refresh_result_heading() -> void:
@@ -251,7 +262,7 @@ func _refresh_result_heading() -> void:
 	var wave := int(report.get("end_wave", int(report.get("waves", 0)) + 1))
 	_subtitle.text = L10n.text("ui.settlement.retreat_wave") % wave if retreat else (L10n.text("ui.settlement.victory") if bool(report.victory) else L10n.text("ui.settlement.death_wave") % wave)
 	_subtitle.text += L10n.text("ui.settlement.difficulty_suffix") % str(report.get("difficulty_id", BattleDifficulty.DEFAULT_ID))
-	_heading.text = L10n.text("ui.settlement.retreat_multiplier" if retreat else "ui.settlement.multiplier") % roundi(float(report.get("reward_multiplier", report.get("difficulty_multiplier", 1.0))) * 100.0)
+	_heading.text = L10n.text("ui.settlement.retreat_multiplier" if retreat else "ui.settlement.multiplier") % roundi(float(report.get("reward_multiplier", 1.0)) * 100.0)
 
 
 func seek(seconds: float) -> void:
@@ -263,7 +274,7 @@ func seek(seconds: float) -> void:
 		_rows[i].points.text = "+" + _number(roundi(int(report.contributions[i]) * progress))
 		_rows[i].panel.modulate = Color.WHITE * (0.55 + progress * 0.45)
 	for monster in _monster_nodes: monster.count.text = "× " + _number(roundi(int(monster.amount) * _progress(0)))
-	_total_value.text = "+ " + _number(roundi(int(report.camp_currency) * _progress(4)))
+	_total_value.text = "+ " + _number(roundi(int(report.talent_points) * _progress(4)))
 	var pulse := maxf(0, 1 - absf(seconds - float(_config.presentation.stage_times[4]) - 0.3) / 0.3)
 	_total_value.scale = Vector2.ONE * (1 + pulse * 0.07)
 	_status.text = ("ui.settlement.saved" if bool(report.get("paid", false)) else "ui.settlement.save_failed") if _progress(4) >= 1 else "ui.settlement.counting"
@@ -271,7 +282,7 @@ func seek(seconds: float) -> void:
 		_status.text = "已保存到本机 · " + ("已同步到云端" if CloudSave.state == "synced" else "云端同步中" if CloudSave.is_busy() else "云端待同步")
 	_conversion.text = "ui.settlement.base_conversion_hint"
 	if _progress(4) >= 1:
-		_conversion.text = _number(int(report.camp_currency))
+		_conversion.text = _number(int(report.talent_points))
 	var voice_time := float(_config.presentation.voice_time)
 	_speech.visible = seconds >= voice_time and not _speech_text.is_empty()
 	_speech_label.visible_characters = -1 if _skipped else maxi(0, int((seconds - voice_time) * 18))
@@ -350,7 +361,7 @@ func _arrange() -> void:
 		tile.position = Vector2((index % columns) * (tw + tile_gap), floorf(float(index) / columns) * (th + tile_gap))
 		tile.size = Vector2(tw, th)
 		# Unknown enemies use the 32px stat atlas at 1x as a fallback.
-		var icon_size := STAT_ICON_SIZE if monster.icon.texture is AtlasTexture else MONSTER_ICON_SIZE
+		var icon_size := _stat_icon_size if monster.icon.texture is AtlasTexture else MONSTER_ICON_SIZE
 		monster.icon.position = Vector2(floorf((tw - icon_size) * 0.5), 4 + (MONSTER_ICON_SIZE - icon_size) / 2)
 		monster.icon.size = Vector2.ONE * icon_size
 		_place(monster.label, Vector2(4, 54), Vector2(tw - 8, 16), 12)
@@ -373,8 +384,8 @@ func _arrange() -> void:
 		var row: Dictionary = _rows[i]
 		row.panel.position = Vector2(0, i * (row_height + row_gap))
 		row.panel.size = Vector2(rw, row_height)
-		row.icon.position = Vector2(12, (row_height - STAT_ICON_SIZE) * 0.5)
-		row.icon.size = Vector2.ONE * STAT_ICON_SIZE
+		row.icon.position = Vector2(12, (row_height - _stat_icon_size) * 0.5)
+		row.icon.size = Vector2.ONE * _stat_icon_size
 		var value_x := floorf(rw * 0.48)
 		var label_x := 56.0
 		_place(row.label, Vector2(label_x, 0), Vector2(maxf(1, value_x - label_x - 8), row_height), 14 if rw < 440 else 16)
@@ -385,7 +396,7 @@ func _arrange() -> void:
 	_total.position = Vector2(0, rows_end + 36)
 	_total.size = Vector2(rw, 136)
 	_total_icon.position = Vector2(16, 32)
-	_total_icon.size = Vector2.ONE * CURRENCY_ICON_SIZE
+	_total_icon.size = Vector2.ONE * _total_icon_size
 	_place(_total_title, Vector2(96, 12), Vector2(rw - 112, 26), 16)
 	_place(_total_value, Vector2(96, 38), Vector2(rw - 112, 62), 40 if rw < 440 else 48)
 	_place(_status, Vector2(16, 110), Vector2(rw - 32, 18), 12)
@@ -446,18 +457,18 @@ func _arrange_mobile() -> void:
 		var row: Dictionary = _rows[index]
 		row.panel.position = Vector2(0, index * (row_height + 8))
 		row.panel.size = Vector2(rw, row_height)
-		row.icon.position = Vector2(10, (row_height - 28) * 0.5)
-		row.icon.size = Vector2(28, 28)
+		row.icon.position = Vector2(10, (row_height - _stat_icon_size) * 0.5)
+		row.icon.size = Vector2.ONE * _stat_icon_size
 		_place(row.label, Vector2(48, 0), Vector2(rw * 0.48 - 56, row_height), 18)
 		_place(row.value, Vector2(rw * 0.48, 0), Vector2(rw * 0.28 - 8, row_height), 23)
 		_place(row.points, Vector2(rw * 0.76, 0), Vector2(rw * 0.24 - 10, row_height), 20)
 	_place(_conversion, Vector2(0, rows_end), Vector2(rw, 24), 15)
 	_total.position = Vector2(0, rows_end + 28)
 	_total.size = Vector2(rw, 108)
-	_total_icon.position = Vector2(12, 28)
-	_total_icon.size = Vector2(48, 48)
-	_place(_total_title, Vector2(72, 8), Vector2(rw - 84, 24), 20)
-	_place(_total_value, Vector2(72, 32), Vector2(rw - 84, 48), 36)
+	_total_icon.position = Vector2(12, 20)
+	_total_icon.size = Vector2.ONE * _total_icon_size
+	_place(_total_title, Vector2(88, 8), Vector2(rw - 100, 24), 20)
+	_place(_total_value, Vector2(88, 32), Vector2(rw - 100, 48), 36)
 	_place(_status, Vector2(12, 82), Vector2(rw - 24, 20), 14)
 	_content.custom_minimum_size = Vector2(content_width, maxf(_left.size.y, _right.size.y))
 	_content.size = _content.custom_minimum_size

@@ -522,6 +522,8 @@ func _run_camp_meta_checks() -> bool:
 	passed = _print_check_result("camp currency unlock", building_unlock_ok and CampProgression.is_building_unlocked("camp_council_hall") and CampProgression.get_building_level("camp_council_hall") == 1) and passed
 	var blade_arena_unlock_ok := CampProgression.purchase_building_unlock("camp_blade_arena")
 	passed = _print_check_result("camp melee building unlock", blade_arena_unlock_ok and CampProgression.is_building_unlocked("camp_blade_arena") and CampProgression.get_building_level("camp_blade_arena") == 1) and passed
+	var blade_tier_ok := CampProgression.upgrade_building("camp_blade_arena")
+	passed = _print_check_result("camp melee building tier", blade_tier_ok and CampProgression.get_building_level("camp_blade_arena") == 2) and passed
 	var purchase_ok := CampProgression.purchase_upgrade("camp_upgrade_melee_damage")
 	passed = _print_check_result("camp upgrade option", purchase_ok and CampProgression.get_upgrade_option_level("camp_upgrade_melee_damage") == 1) and passed
 	if camp_root != null:

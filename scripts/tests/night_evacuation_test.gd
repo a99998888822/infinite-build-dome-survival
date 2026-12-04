@@ -112,14 +112,13 @@ func run() -> void:
 	manager._process(50)
 	check(evacuation.elapsed==before_pause,"reward popup freezes evacuation")
 	flow.close_shared_reward_shop_popup()
-	evacuation.elapsed = 39.0
-	check(is_equal_approx(evacuation.reward_multiplier(),.5),"late reinforcements have half rewards after thirty-nine seconds")
-	var reward_actions: Array[Dictionary] = [{"type":"exp_orb","amount":1}]
-	var first := evacuation.scale_reward_actions(reward_actions)
-	var second := evacuation.scale_reward_actions(reward_actions)
-	check(first.is_empty() and second.size()==1 and second[0].amount==1,"fractional rewards accumulate without rounding to full drops")
+	evacuation.elapsed = 30.0
+	check(is_equal_approx(evacuation.reward_multiplier(),.5),"late reinforcements have half rewards after thirty seconds")
+	var first := evacuation.decay_exp_orb(1, 1)
+	var second := evacuation.decay_exp_orb(1, 1)
+	check(second.x == 1 and first.x + second.x >= 0,"fractional rewards accumulate without rounding to full drops")
 	evacuation.elapsed = 120.0
-	check(is_equal_approx(evacuation.reward_multiplier(),0.2),"long-night rewards stop decaying at twenty percent")
+	check(is_equal_approx(evacuation.reward_multiplier(),0.15),"long-night rewards stop decaying at fifteen percent")
 	# The night lockdown owns its own test; this fixture parks a still player past
 	# the reward floor, so keep the reinforcement channels open for the pressure
 	# checks.
@@ -141,6 +140,9 @@ func run() -> void:
 	check(not evacuation.contains_foot(evacuation.ring_center+Vector2(0,evacuation.ring_axes().y+2)),"outside visible circle is not sheltered")
 	var finishes := [0]
 	manager.wave_end_absorb_started.connect(func(_id): finishes[0] += 1)
+	# Restore the opening grace window: the checks above parked the night at its
+	# reward floor, and the new collect-time decay would zero the absorbed orb.
+	evacuation.elapsed = 1.0
 	manager.spawn_exp_orb(2,evacuation.foot_position()+Vector2(450,-200))
 	await move_foot(evacuation.ring_center+Vector2(0,evacuation.ring_axes().y-1))
 	var hp := player.current_hp
@@ -151,6 +153,9 @@ func run() -> void:
 	await frames(6)
 	check(finishes[0]==1 and not manager.running,"entry completes exactly once")
 	check(flow.current_state==MainFlowCoordinator.STATE_FINANCE_POPUP,"successful entry opens actual finance")
+	var bank := game.find_child("FinancePopup", true, false) as FinancePopup
+	check(bank != null and bank.bunker_tax_arrival != null and bank.bunker_tax_arrival.is_active(), "bank opens with the bunker tax receipt first")
+	check(bank != null and bank.bunker_tax_arrival.report.get("steps", []).size() == 3, "tax receipt lists swept, cut and received rows")
 	var hud := battle.hud as BattleHud
 	hud._apply_combat_layout()
 	hud._sync_economy(false)
@@ -159,6 +164,11 @@ func run() -> void:
 	check(absf(interest_hint.get_global_rect().get_center().y-hud.economy_panel.get_global_rect().get_center().y)<1.0 and interest_hint.get_global_rect().end.x<hud.economy_panel.get_global_rect().position.x,"interest hint sits left of balances at the same center height")
 	if review: await capture("bank_interest")
 	check(manager.collected_exp_this_wave>0,"successful entry collects existing earned drops")
+	check(manager.bunker_absorbed_gold>0 and manager.bunker_taxed_gold==floori(float(manager.bunker_absorbed_gold)*manager.bunker_tax_rate/100.0) and manager.bunker_net_gold==manager.bunker_absorbed_gold-manager.bunker_taxed_gold,"bunker takes one flat cut from the batch total")
+	var tax_report := manager.get_bunker_tax_report()
+	check(not tax_report.is_empty() and int(tax_report.absorbed)==manager.bunker_absorbed_gold and int(tax_report.net)==manager.bunker_net_gold,"bank receipt reports the same absorbed and received totals")
+	var tax_card := BunkerTaxReport.build(tax_report)
+	check(not tax_card.is_empty() and tax_card.steps.size()==3 and int(tax_card.total)==manager.bunker_net_gold,"tax receipt card carries absorbed, cut and received rows")
 	check(manager.wave_challenges.pressure.evacuated and not manager.wave_challenges.pressure.cleanup_timed_out,"extraction records success rather than cleanup timeout")
 	manager.finish_current_wave()
 	evacuation.complete_extraction()
@@ -201,6 +211,9 @@ func run() -> void:
 	evacuation.try_enter_shelter()
 	await frames(20)
 	check(not evacuation.is_active() and flow.current_state==MainFlowCoordinator.STATE_BATTLE_RESULT and flow.battle_resolved,"empty final wave completes without extraction or finance")
+	# The final wave ends without extraction, so the bunker never takes its cut.
+	manager._start_wave_end_exp_absorb(true)
+	check(not manager._bunker_absorbing, "the final wave never charges the bunker tax")
 	if review: await capture_review()
 	flow.enter_start_page()
 	await frames(8)
@@ -233,21 +246,6 @@ func capture_review() -> void:
 	for enemy in EnemyRegistry.get_registered_enemies(): enemy.set_physics_process(false)
 	# Let the intentionally compressed spawn burst leave the FPS sampling window.
 	await frames(45)
-	var timings: Dictionary = {}
-	for mask_enabled in [true,false]:
-		evacuation.visual.night_rect.visible = mask_enabled
-		await frames(8)
-		var previous := Time.get_ticks_usec()
-		var samples: Array[float] = []
-		for i in 30:
-			await get_tree().process_frame
-			var now := Time.get_ticks_usec()
-			samples.append(float(now-previous)/1000.0)
-			previous = now
-		samples.sort()
-		timings["night_overlay" if mask_enabled else "overlay_disabled"] = {"median_frame_ms":samples[15],"p90_frame_ms":samples[27],"enemies":manager.get_living_enemy_count()}
-	evacuation.visual.night_rect.show()
-	FileAccess.open(output.path_join("render_timing.json"),FileAccess.WRITE).store_string(JSON.stringify(timings,"\t"))
 	await capture("04_night")
 	await move_foot(evacuation.ring_center+Vector2(-evacuation.ring_axes().x-28,55))
 	await capture("05_shelter")

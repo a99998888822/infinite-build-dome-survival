@@ -111,7 +111,8 @@ func _check_runtime() -> void:
 		tentacle.initialize(weapon)
 		tentacle.set_physics_process(false)
 		tentacle.try_attack(Vector2.RIGHT)
-		check(tentacle.directions.size() == 2 and is_equal_approx(weapon.get_hit_radius(), 24), "upgraded tentacle has two wider contacts")
+		check(tentacle.directions.size() == 2 and tentacle.fan_arc() > float(weapon.weapon_data.tentacle_arc_degrees), "upgraded tentacle fires two fans and widens the sweep")
+		check(weapon.get_hit_radius() > float(weapon.weapon_data.hit_radius), "damage area upgrades still grow the tentacle body")
 	elif weapon.is_earth_hammer():
 		var hammer := EarthHammer.new()
 		host.add_child(hammer)

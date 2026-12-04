@@ -113,9 +113,9 @@ func _run() -> void:
 	for record: Dictionary in CampProgression.get_building_records():
 		for level: String in record.get("levels", {}):
 			for effect: Dictionary in record.levels[level]:
-				if effect.get("unlock", "") == "run_start_double_level":
+				if effect.get("unlock", "") == "run_start_level_two":
 					CampProgression.state.building_levels[record.id] = int(level)
-	check(CampProgression.has_unlock("run_start_double_level"), "camp opening reward enabled")
+	check(CampProgression.has_unlock("run_start_level_one") and CampProgression.has_unlock("run_start_level_two"), "camp opening rewards enabled")
 	await _enter()
 	check(flow.current_state == MainFlowCoordinator.STATE_SHARED_REWARD_SHOP_POPUP and not guide.visible and not manager.running, "opening rewards shown before guide and wave")
 	flow.request_battle_utility("settings")

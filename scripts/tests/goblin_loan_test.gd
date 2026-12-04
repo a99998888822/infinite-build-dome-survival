@@ -314,7 +314,7 @@ func _live() -> void:
 	var expected := RunSettlement.build(manager.run_statistics.snapshot(),false)
 	manager.player.take_damage(99999,"loan_test")
 	await frames(12)
-	check(flow.current_battle_summary.camp_currency==expected.camp_currency and not ui.is_visible_in_tree(),"death ignores outstanding debt and hides the loan UI")
+	check(flow.current_battle_summary.talent_points==expected.talent_points and not ui.is_visible_in_tree(),"death ignores outstanding debt and hides the loan UI")
 	check(manager.economy_journal.entries.any(func(x):return str(x.get("kind",""))=="loan"),"loan activity is written to the bank journal")
 	flow.confirm_battle_result()
 	flow.enter_battle_selection("character_void_hunter",["weapon_void_blade"])
@@ -332,11 +332,11 @@ func _live() -> void:
 	manager.goblin_loans.debt={"amount":500,"due":720,"due_wave":manager.current_wave_index+1,"rate_percent":20,"rollovers":1}
 	manager.finance_system.deposit(1000,true,"test")
 	manager.add_exp_and_gold(0,100)
-	var balance := CampProgression.get_camp_currency()
+	var balance := CampProgression.get_talent_points()
 	flow.finish_current_wave()
 	await frames(16)
 	var victory_expected := RunSettlement.build(manager.run_statistics.snapshot(),true)
-	check(flow.current_victory and not manager.goblin_loans.debt.is_empty() and flow.current_battle_summary.camp_currency==victory_expected.camp_currency and CampProgression.get_camp_currency()==balance+int(victory_expected.camp_currency),"victory pays normal camp currency despite remaining debt")
+	check(flow.current_victory and not manager.goblin_loans.debt.is_empty() and flow.current_battle_summary.talent_points==victory_expected.talent_points and CampProgression.get_talent_points()==balance+int(victory_expected.talent_points),"victory pays normal Talent Points despite remaining debt")
 	live_completed=true
 
 

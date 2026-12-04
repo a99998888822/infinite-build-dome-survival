@@ -64,6 +64,12 @@ func _orbit_offset(angle: float) -> Vector2:
 	return AttackFootprint.project(Vector2.from_angle(angle) * reach)
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_pattern", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if not ready_to_tick(): return
 	if plan.orbit and (live_source == null or not live_source.has_effect("orbit")):
 		cancel()

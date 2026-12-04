@@ -4,6 +4,8 @@ class_name StatDefinitions
 const ARMOR_K: float = 300
 const ATTACK_SPEED_SCALE: float = 300.0
 const RANGE_BONUS_EFFICIENCY: float = 0.5
+const CONTROL_POWER_MIN: int = 0
+const CONTROL_POWER_MAX: int = 100
 const MIN_DAMAGE_TAKEN_PERCENT: float = 5
 const DEFAULT_HUMANITY: float = 100
 const DEFAULT_DIVINITY: float = 0
@@ -13,6 +15,8 @@ const DIVINITY_HIGH_THRESHOLD: float = 70
 # widest shelf the native layout contract supports. Base three plus this cap keeps
 # the widest reachable shelf inside it.
 const SHOP_OFFER_COUNT_BONUS_MAX: int = 5
+
+static var _fast_control_duration := OS.get_cmdline_user_args().has("--control-duration-fast")
 
 const CATEGORY_SURVIVAL: String = "生存"
 const CATEGORY_MOVEMENT: String = "移动"
@@ -203,8 +207,8 @@ const STAT_DEFINITIONS: Dictionary = {
 		"display_name": "控制强度",
 		"category": CATEGORY_CONTROL,
 		"default": 0,
-		"min": 0,
-		"max": 100,
+		"min": CONTROL_POWER_MIN,
+		"max": CONTROL_POWER_MAX,
 		"is_integer": true,
 		"is_percent": false,
 		"description": "所有软控、硬控持续时间乘以（1 + 控制强度 / 100），再受敌人控制抗性修正；保留雷电连锁目标数加成。"
@@ -296,6 +300,16 @@ const STAT_DEFINITIONS: Dictionary = {
 		"is_integer": true,
 		"is_percent": true,
 		"description": "局内商店价格折扣；10 表示商店价格降低 10%，负值表示涨价；多个来源逐层乘算叠加。"
+	},
+	"bunker_tax_percent": {
+		"display_name": "地堡税率",
+		"category": CATEGORY_REWARD,
+		"default": 50,
+		"min": 0,
+		"max": 100,
+		"is_integer": true,
+		"is_percent": true,
+		"description": "进入地堡时，被自动吸引进来的金币按此税率抽走；自己走过去捡起的金币不抽税，经验不受影响。天赋后续按等级下调该值。"
 	},
 	"shop_offer_count_bonus": {
 		"display_name": "商店选择数量加成",
@@ -439,7 +453,8 @@ static func calculate_attack_range_multiplier(area_size: float) -> float:
 
 
 static func calculate_control_duration(duration: float, control_power: float) -> float:
-	return maxf(duration, 0.0) * (1.0 + clamp_stat_value("control_power", control_power) / 100.0)
+	var power := float(roundi(clampf(control_power, CONTROL_POWER_MIN, CONTROL_POWER_MAX))) if _fast_control_duration else clamp_stat_value("control_power", control_power)
+	return maxf(duration, 0.0) * (1.0 + power / 100.0)
 
 
 static func calculate_damage_area_multiplier(damage_area_size: float) -> float:

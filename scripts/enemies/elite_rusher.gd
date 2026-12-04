@@ -55,9 +55,15 @@ func get_stat(stat_id: String, fallback_base_value: float = 0.0) -> float:
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"enemy_tick", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
-	super._physics_process(delta)
+	super._physics_process_body(delta)
 	if not alive:
 		return
 	if not has_status("frozen") and not has_status("stunned") and not has_status("blinded"):
@@ -98,7 +104,12 @@ func _process_special_behavior(delta: float) -> bool:
 			# charge in place; keep walls and terrain in the movement query.
 			var ignore_player := not get_collision_exceptions().has(target_player)
 			if ignore_player: add_collision_exception_with(target_player)
+			# The telegraphed charge must travel its authored distance even through
+			# its own crowd: ordinary enemy bodies are dropped for this one query.
+			var self_bodies := collision_mask & (1 << (ENEMY_BODY_LAYER - 1)) != 0
+			if self_bodies: set_collision_mask_value(ENEMY_BODY_LAYER, false)
 			var collision := move_and_collide(_direction * maxf(step, 0.0))
+			if self_bodies: set_collision_mask_value(ENEMY_BODY_LAYER, true)
 			if ignore_player: remove_collision_exception_with(target_player)
 			_travelled = clampf((global_position - _origin).dot(_direction), 0.0, distance)
 			_try_dash_damage(previous, _travelled)

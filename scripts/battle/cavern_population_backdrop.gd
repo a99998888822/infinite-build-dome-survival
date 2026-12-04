@@ -2,6 +2,24 @@ extends CavernMeadowBackdrop
 class_name CavernPopulationBackdrop
 ## Approved cavern population, terrain-matched grass and base-sorted props.
 const LANDMARK_STEP := Vector2(1850,1100)
+const BATTLE_OBSTACLE_SCALE := 2.0
+# --- Obstacle clusters --------------------------------------------------------------
+# Obstacles are generated from a cluster field, not from a hand-placed opening set: every
+# OBSTACLE_BLOCK square rolls one cluster, and a cell collects the trees of every cluster
+# that reaches it. That makes the population fully random per wave, deterministic per
+# (seed, position) and independent of streaming order.
+# Anchor block. A 700x480 block over a 1920x1080 view is ~6.2 blocks, so the chance below
+# times the mean cluster size lands the screen at the approved 15-18 trees.
+const OBSTACLE_BLOCK := Vector2(700.0, 480.0)
+const OBSTACLE_CLUSTER_CHANCE := 0.76
+# Cluster sizes: 1 tree (weight 3), 2 trees (5), 3-5 trees (10), 6-10 trees (5).
+const OBSTACLE_CLUSTER_BOUNDS: Array[int] = [1, 2, 5, 10]
+const OBSTACLE_CLUSTER_WEIGHTS: Array[float] = [3.0, 5.0, 10.0, 5.0]
+# Half of the 1920x1080 camera view. Only used to report "the obstacles on the opening
+# screen" for reviews and tests.
+const BATTLE_OPENING_HALF_SIZE := Vector2(960.0, 540.0)
+# How far a cluster's trees can reach from its anchor; block scans grow by this.
+const OBSTACLE_CLUSTER_REACH := 380.0
 # Large, changing grass draws can crash Godot's ANGLE/D3D11 renderer.
 # Keep each draw bounded while preserving the complete logical depth band.
 const MAX_GRASS_BATCH_INSTANCES := 128
@@ -10,6 +28,9 @@ const OCCLUSION_SHADER = preload("res://shaders/battle/cavern_player_occlusion.g
 const ENEMY_OCCLUSION = preload("res://scripts/battle/cavern_enemy_occlusion.gd")
 # Zero requests a fresh per-battle seed; explicit seeds reproduce review layouts.
 @export var population_seed: int = 0
+## Obstacle seed for the current wave. Zero derives it from `population_seed`, so a battle
+## starts from a random layout and every wave rerolls it (see `reroll_obstacles`).
+var obstacle_seed := 0
 var grass_atlas: ImageTexture
 var _grass_quad: QuadMesh
 var grass_bottoms: Array[float] = []
@@ -24,6 +45,8 @@ var shadow_active_count := 0
 var enemy_shadow_active_count := 0
 var scenery_bounds: Dictionary = {}
 var _bounds_to_warm: Array[String] = []
+var _obstacle_weights := PackedFloat32Array()
+var _obstacle_rng := RandomNumberGenerator.new()
 
 func _init() -> void:
 	scenery_config_path = "res://data_config/cavern_meadow_battlefield.json"
@@ -51,9 +74,18 @@ func _setup() -> void:
 	grass_atlas = ImageTexture.create_from_image(sheet)
 	grass_material = ShaderMaterial.new()
 	grass_material.shader = GRASS_SHADER
+	_obstacle_rng.randomize()
 	super._setup()
-	for group in [config.props, config.rubble, config.grass]:
+	# Ground litter reads its alpha bounds for the fixed shadow under each piece, so its
+	# textures warm with the rest instead of loading on the first streamed cell.
+	for group in [config.props, config.rubble, config.grass, config.get("ground_decor", [])]:
 		for row: Dictionary in group: _bounds_to_warm.append(row.texture)
+
+## The wave manager hands itself over here; every new wave rerolls the obstacle field.
+func set_world_context(subject: PlayerController, wave_manager: WaveManager) -> void:
+	super.set_world_context(subject, wave_manager)
+	if is_instance_valid(wave_manager) and not wave_manager.wave_started.is_connected(_on_wave_started):
+		wave_manager.wave_started.connect(_on_wave_started)
 
 func _stream_prewarm_ready() -> bool:
 	return _bounds_to_warm.is_empty()
@@ -83,11 +115,121 @@ func _clear_of_large(point: Vector2, nearby: Array[Dictionary], margin: float) -
 		if absf(d.x)<76+margin and d.y>-120-margin and d.y<20+margin: return false
 	return true
 
+## Obstacle seed for this battle or wave. Zero means "derive from the battle seed".
+func _obstacle_seed_value() -> int:
+	return obstacle_seed if obstacle_seed != 0 else population_seed
+
+
+## Variant weights, built once from the catalog so cluster rolls stay deterministic.
+func _obstacle_weight_table() -> PackedFloat32Array:
+	if _obstacle_weights.is_empty():
+		for row: Dictionary in config.props:
+			_obstacle_weights.append(maxf(float(row.get("weight", 1.0)), 0.001))
+	return _obstacle_weights
+
+
+## Cluster size from the approved weights: 1 tree (3), 2 trees (5), 3-5 trees (10),
+## 6-10 trees (5). The bucket is picked first, then a size uniformly inside it.
+func _cluster_size(rng: RandomNumberGenerator) -> int:
+	var bucket := rng.rand_weighted(PackedFloat32Array(OBSTACLE_CLUSTER_WEIGHTS))
+	var low := 1 if bucket == 0 else OBSTACLE_CLUSTER_BOUNDS[bucket - 1] + 1
+	return rng.randi_range(low, OBSTACLE_CLUSTER_BOUNDS[bucket])
+
+
+## Every tree of the cluster anchored in one block. Rows stagger sideways and each tree
+## gets its own depth step, so a grove layers both left-to-right and top-to-bottom instead
+## of reading as a flat grid.
+func _cluster_entries(block: Vector2i, seed_value: int) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	var rng := RandomNumberGenerator.new()
+	rng.seed = absi(block.x * 92837111 ^ block.y * 689287499 ^ seed_value ^ 20261130)
+	if rng.randf() >= OBSTACLE_CLUSTER_CHANCE: return entries
+	var size := _cluster_size(rng)
+	var anchor := Vector2(block) * OBSTACLE_BLOCK + Vector2(
+		rng.randf_range(90.0, OBSTACLE_BLOCK.x - 90.0), rng.randf_range(80.0, OBSTACLE_BLOCK.y - 80.0))
+	var per_row := clampi(ceili(sqrt(float(size))), 1, 4)
+	var column := rng.randf_range(86.0, 106.0)
+	var row_shift := column * rng.randf_range(0.46, 0.50) * (-1.0 if rng.randi_range(0, 1) == 0 else 1.0)
+	var depth := rng.randf_range(26.0, 32.0) * (-1.0 if rng.randi_range(0, 1) == 0 else 1.0)
+	# Trees sitting side by side also step forward or back along the diagonal, which is
+	# what makes the crowns overlap up-and-down as well as left-and-right.
+	var slope := depth * (0.32 + rng.randf_range(0.0, 0.5)) * (-1.0 if rng.randi_range(0, 1) == 0 else 1.0)
+	var mirror := -1.0 if rng.randi_range(0, 1) == 0 else 1.0
+	var weights := _obstacle_weight_table()
+	for index in size:
+		var row := index / per_row
+		var col := index % per_row
+		var spread := col - (per_row - 1) * 0.5
+		var offset := Vector2((spread * column + row * row_shift) * mirror,
+			row * depth + spread * slope + rng.randf_range(-depth * 0.18, depth * 0.18))
+		var point := (anchor + offset + Vector2(rng.randf_range(-6.0, 6.0), 0.0)).round()
+		var variant := rng.rand_weighted(weights)
+		entries.append(_placement("prop", variant, point, BATTLE_OBSTACLE_SCALE, rng.randf() < 0.5))
+	return entries
+
+
+## Every obstacle whose base lands inside `rect`, assembled from the clusters of every
+## block that can reach it. Independent of streaming order: a cell always sees the same
+## trees, whichever cell was built first.
+func _obstacles_in(rect: Rect2, seed_value: int) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	var reach := Vector2.ONE * OBSTACLE_CLUSTER_REACH
+	var first := Vector2i(((rect.position - reach) / OBSTACLE_BLOCK).floor())
+	var last := Vector2i(((rect.end + reach) / OBSTACLE_BLOCK).floor())
+	for block_y in range(first.y, last.y + 1):
+		for block_x in range(first.x, last.x + 1):
+			for entry: Dictionary in _cluster_entries(Vector2i(block_x, block_y), seed_value):
+				if rect.has_point(entry.point): entries.append(entry)
+	return entries
+
+
+## Every obstacle on the opening screen for the given seed. Reviews and the population
+## tests use this; the battle itself streams cells through `_solid_plan`.
+func _plan_battle_obstacles(layout_seed: int) -> Array[Dictionary]:
+	var screen := Rect2(-BATTLE_OPENING_HALF_SIZE, BATTLE_OPENING_HALF_SIZE * 2.0)
+	return _obstacles_in(screen, layout_seed)
+
+
+## Subclasses clear their own per-cell bookkeeping here before every cell is rebuilt.
+func _before_cell_reset() -> void:
+	pass
+
+
+## Rerolls the obstacle field for a new wave. Fully random, so a battle never replays the
+## same groves twice; the terrain seed is untouched, so only the props move.
+func reroll_obstacles() -> void:
+	obstacle_seed = maxi(_obstacle_rng.randi(), 1)
+	if not initialized: return
+	_before_cell_reset()
+	for key: Vector2i in cells.keys():
+		_retire_cell(key)
+	cells.clear()
+	_cell_jobs.clear()
+	grass_cells.clear()
+	_pending_cells.clear()
+	# Clearing the rect forces `_update_area` to plan and stream every cell again.
+	cell_rect = Rect2i()
+	_update_area()
+
+
+## Called once per wave: the meadow's obstacles are regenerated from a fresh seed.
+func _on_wave_started(_wave_id: String, _duration_seconds: int) -> void:
+	reroll_obstacles()
+
+
 func _solid_plan(key: Vector2i) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(key.x*73856093 ^ key.y*19349663 ^ population_seed ^ 14102026)
 	var origin := Vector2(key)*CELL
 	var plan: Array[Dictionary] = []
+	if not battle_obstacle_catalog_path.is_empty():
+		# Cluster field: a cell owns the trees whose bases land inside it, so the field is
+		# continuous across cell borders and every wave can reroll it.
+		var seed_value := _obstacle_seed_value()
+		plan.assign(_obstacles_in(Rect2(origin, CELL), seed_value))
+		# Grass placement keeps clear of the neighbouring trunks too.
+		var nearby := _obstacles_in(Rect2(origin - CELL * 0.5, CELL * 2.0), seed_value)
+		return {"entries":plan,"nearby":nearby,"rng":rng}
 	var nearby := _nearby_landmarks(origin+CELL*.5)
 	for entry: Dictionary in nearby:
 		if Vector2i((entry.point/CELL).floor())==key: plan.append(entry)
@@ -308,17 +450,18 @@ func _make_solid(entry: Dictionary, nodes: Array[Node]) -> void:
 	if entry.kind=="prop":
 		# Obstacles block movement at their ground footprint.
 		var body := BattleTerrainObstacle.new()
-		body.collision_layer = 6
+		body.collision_layer = BattleTerrainObstacle.SCENERY_MASK
 		body.collision_mask = 0
 		var shape := CollisionPolygon2D.new()
 		var polygon := PackedVector2Array()
-		var radius := Vector2(31,12) if entry.index==0 else Vector2(28,5)
+		var radius: Vector2 = entry.get("collision_radius", Vector2(31,12) if entry.index==0 else Vector2(28,5))
+		var center := Vector2(0, -radius.y * 0.55) if entry.has("collision_radius") else Vector2(0,-6)
 		for i in 12:
-			polygon.append(Vector2(cos(i*TAU/12),sin(i*TAU/12))*radius+Vector2(0,-6))
+			polygon.append(Vector2(cos(i*TAU/12),sin(i*TAU/12))*radius+center)
 		shape.polygon = polygon
 		body.add_child(shape)
 		sprite.add_child(body)
-		if entry.index==0:
+		if entry.index==0 or entry.has("collision_radius"):
 			var occlusion_material := ShaderMaterial.new()
 			occlusion_material.shader = OCCLUSION_SHADER
 			sprite.material = occlusion_material

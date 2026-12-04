@@ -106,7 +106,7 @@ func setup(sources: Array[WeaponInstance]) -> void:
 		card.add_child(mask)
 		cooldown_masks.append(mask)
 		var number := _label(card, 20)
-		number.text = str(i + 1) if i < 9 else "0" if i == 9 else "Tab·1"
+		number.text = _hotkey_label(i)
 		numbers.append(number)
 		var timer := _label(card, 20)
 		timer.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -270,8 +270,14 @@ func _get_tooltip(at_position: Vector2) -> String:
 
 
 func set_preview_page(page: int) -> void:
+	if preview_page == page:
+		return
 	preview_page = page
 	for i in numbers.size():
-		numbers[i].text = str(i + 1) if i < 9 else "0" if i == 9 else "Tab·1"
-	if page == 1 and numbers.size() > 10:
-		numbers[10].text = "1"
+		numbers[i].text = _hotkey_label(i)
+		headers[i].queue_redraw()
+
+
+func _hotkey_label(index: int) -> String:
+	var slot := index - preview_page * ActiveCombatController.HOTKEYS_PER_PAGE
+	return str(slot + 1) if slot >= 0 and slot < ActiveCombatController.HOTKEYS_PER_PAGE else ""

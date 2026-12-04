@@ -43,32 +43,41 @@ func check_talents() -> void:
 	var count := 0
 	for building in CampProgression.get_building_records():
 		for option in building.get("upgrade_options", []):
-			check(not stats.has(option.stat), "unique purchasable talent stat: " + str(option.stat))
-			stats[option.stat] = option.id
 			count += 1
-	check(count == 28, "twenty-eight unique purchasable talent attributes remain")
-	check(stats.luck == "camp_upgrade_relic_luck" and stats.drop_rate_percent == "camp_upgrade_drop_rate_percent", "retain designated luck and drop-rate paths")
+			var stat_id := str(option.get("stat", ""))
+			if stat_id.is_empty():
+				continue
+			# Two facilities may sell the same attribute; the id is the identity.
+			if stats.has(stat_id):
+				stats[stat_id].append(option.id)
+			else:
+				stats[stat_id] = [option.id]
+	check(count == 34, "every talent node remains")
+	check(stats.size() == 25, "unique purchasable attributes remain")
+	check(stats.luck == ["camp_upgrade_relic_luck"] and stats.drop_rate_percent == ["camp_upgrade_drop_rate_percent"], "retain designated luck and drop-rate paths")
+	check(stats.shop_offer_count_bonus == ["camp_upgrade_shop_offer_count"], "only the archive sells shop expansion")
 	var old := {"currencies": {"camp_currency": 1234}, "upgrade_levels": {"camp_upgrade_relic_luck": 3}}
 	for retired in CampProgression.RETIRED_UPGRADE_OPTIONS: old.upgrade_levels[retired] = 2
 	var migrated := CampProgression._sanitize_state(old)
-	check(migrated.currencies.camp_currency == 9634, "all seven retired level-two routes refund their historical escalating cost: 8400")
+	# 12,600 refunded camp coins join the stored 1,234, then the retired balance
+	# converts once at one percent into the new Talent Point field.
+	check(int(migrated.currencies.talent_points) == 138 and not migrated.currencies.has("camp_currency"), "refunded and stored camp coins convert at one percent: 13834 -> 138")
 	check(migrated.upgrade_levels == {"camp_upgrade_relic_luck": 3}, "retired levels removed and surviving talent level preserved")
 	check(CampProgression._sanitize_state(migrated) == migrated, "reloading migrated save cannot refund twice")
-	check(old.currencies.camp_currency == 1234 and old.upgrade_levels.size() == 8, "migration does not mutate source save or backup")
+	check(old.currencies.camp_currency == 1234 and old.upgrade_levels.size() == CampProgression.RETIRED_UPGRADE_OPTIONS.size() + 1, "migration does not mutate source save or backup")
 	for level in [0, 1, 2]:
 		var previous := {"currencies": {"camp_currency": 100}, "upgrade_levels": {"camp_upgrade_on_kill_heal": level}}
 		var refunded := CampProgression._sanitize_state(previous)
-		check(refunded.currencies.camp_currency == 100 + [0, 500, 1500][level] and refunded.upgrade_levels.is_empty(), "removed survival talent refunds exactly the purchased levels: " + str(level))
+		check(int(refunded.currencies.talent_points) == [1, 6, 16][level] and refunded.upgrade_levels.is_empty(), "removed survival talent refunds exactly the purchased levels: " + str(level))
 	for retired in CampProgression.RETIRED_UPGRADE_OPTIONS:
 		check(CampProgression.get_upgrade_option_record(retired).is_empty() and not CampProgression.can_purchase_upgrade(retired), "retired route cannot be repurchased: " + str(retired))
 	var validator := DataValidator.new()
 	check(validator.validate_all(DataRegistry.tables, DataRegistry.records_by_id), "current configuration passes full validation")
 	var duplicate_tables := DataRegistry.tables.duplicate(true)
 	var duplicate: Dictionary = duplicate_tables.camp_buildings[0].upgrade_options[0].duplicate(true)
-	duplicate.id = "test_duplicate_talent"
 	duplicate_tables.camp_buildings[-1].upgrade_options.append(duplicate)
 	check(not validator.validate_all(duplicate_tables, DataRegistry.records_by_id)
-		and validator.errors.any(func(message): return message.contains("duplicates upgrade stat")), "validator rejects future duplicates across buildings")
+		and validator.errors.any(func(message): return message.contains("Duplicate talent upgrade id")), "validator rejects duplicate talent ids across buildings")
 
 
 func _run() -> void:
@@ -208,7 +217,7 @@ func _run() -> void:
 	talents.show_talents_page()
 	talents._refresh_all()
 	await frames()
-	check(talents._summary_values.size() == 28, "actual talent summary includes all twenty-eight attributes")
+	check(talents._summary_values.size() == 25, "actual talent summary includes all twenty-five attributes")
 	await capture("talents_deduplicated")
 	CampProgression.end_transient_session()
 	game.queue_free()

@@ -45,7 +45,7 @@ func _run() -> void:
 	var menu := game.get_node("UiRoot/MainMenuUIController") as MainMenuUIController
 	menu.start_battle_button.pressed.emit()
 	await frames()
-	assert(menu.character_view.character_icon.size == Vector2(288,288))
+	assert(menu.character_view.character_icon.size == Vector2(216,216))
 	await capture("01_character_select_3x")
 	var flow := game.get_main_flow_coordinator()
 	flow.enter_battle_selection("character_void_hunter", ["weapon_void_blade"])

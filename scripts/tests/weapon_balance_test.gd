@@ -22,6 +22,8 @@ func shop_context(loadout: WeaponLoadout) -> Dictionary:
 
 
 func _run() -> void:
+	CampProgression.begin_transient_session()
+	TalentTestSupport.grant_weapon_talent_unlocks()
 	await setup([])
 	var player := PlayerController.new()
 	player.auto_initialize_on_ready = false

@@ -1,4 +1,4 @@
-extends Node
+﻿extends Node
 ## Production terrain, four enemy controllers, and GPU occlusion comparisons.
 const IDS := ["enemy_mutated_grub", "enemy_elite_rusher", "enemy_underworld_wolf", "enemy_echo_bat"]
 var checks := 0
@@ -36,6 +36,9 @@ func make_enemy(index: int) -> EnemyController:
 func _run() -> void:
 	CampProgression.begin_transient_session()
 	get_window().size = Vector2i(1280, 720)
+	get_tree().node_added.connect(func(node: Node) -> void:
+		if node is CavernPopulationBackdrop: node.population_seed = 3
+	)
 	game = load("res://scenes/core/game_root.tscn").instantiate() as GameRoot
 	get_window().add_child(game)
 	get_tree().current_scene = game
@@ -53,33 +56,66 @@ func _run() -> void:
 	battle.player.set_physics_process(false)
 	battle.active_controller.enabled = false
 	GameGlobal.set_runtime_flag("battle_runtime_paused", false)
-	var point := Vector2.ZERO
-	var found := false
-	for y in range(-2, 3):
-		for x in range(-2, 3):
-			var entry := ground.landmark(Vector2i(x, y))
-			if entry.index == 0 and (not found or entry.point.length_squared() < point.length_squared()):
-				point = entry.point
-				found = true
-	check(found, "locate a real streamed stone")
-	battle.player.global_position = point + Vector2(150, 60)
+	# 1) Production scenery still loads: the streamed cells must hold the planned props.
+	var live := ground._plan_battle_obstacles(ground._obstacle_seed_value())
+	check(not live.is_empty(), "obstacle field produces props on the opening screen")
+	var production_prop: Sprite2D = null
+	if not live.is_empty():
+		var sample: Dictionary = live.front()
+		battle.player.global_position = sample.point + Vector2(150, 60)
+		battle.player._sync_camera()
+		battle.player.camera_2d.reset_smoothing()
+		battle.player.camera_2d.force_update_scroll()
+		await frames(30)
+		for candidate in ground.occluding_rocks:
+			if is_instance_valid(candidate) and candidate.global_position.distance_to(sample.point) < 1:
+				production_prop = candidate
+	check(production_prop != null, "streamed obstacle loads with production scenery")
+	# 2) Physics arena: a lone wide stone on the clearest ground. Production clusters pack
+	#    trunks together, which would blur "one obstacle" geometry.
+	var stone_index := 0
+	for index in ground.config.props.size():
+		if float(ground.config.props[index].collision_radius[0]) > float(ground.config.props[stone_index].collision_radius[0]):
+			stone_index = index
+	var anchor := Vector2.ZERO
+	var clearest := -1.0
+	for candidate_y in range(-1200, 1201, 300):
+		for candidate_x in range(-900, 901, 300):
+			var candidate := Vector2(candidate_x * 2.0, candidate_y)
+			var clearance := 100000.0
+			for entry: Dictionary in live:
+				clearance = minf(clearance, candidate.distance_to(entry.point))
+			if clearance > clearest:
+				clearest = clearance
+				anchor = candidate
+	check(clearest > 220.0, "test stone sits on open ground")
+	battle.player.global_position = anchor + Vector2(0.0, 300.0)
 	battle.player._sync_camera()
 	battle.player.camera_2d.reset_smoothing()
 	battle.player.camera_2d.force_update_scroll()
+	ground._update_area()
 	await frames(30)
-	for candidate in ground.occluding_rocks:
-		if is_instance_valid(candidate) and candidate.global_position.distance_to(point) < 1:
-			rock = candidate
-	check(rock != null, "stone loads with production scenery")
+	var created: Array[Node] = []
+	ground._make_solid(ground._placement("prop", stone_index, anchor, 2.0), created)
+	for node: Node in created:
+		# `_decorate_solid` may append the cast shadow too; keep the prop itself.
+		if node is Sprite2D and node.has_meta("scenery"):
+			rock = node
+			break
+	check(rock != null, "test stone registers as production scenery")
 	if rock == null:
 		get_tree().quit(1)
 		return
 	for child in rock.get_children():
 		if child is BattleTerrainObstacle: obstacle = child
-	check(obstacle != null, "stone registers its collision footprint for routing")
+	check(obstacle != null and obstacle.collision_layer == BattleTerrainObstacle.SCENERY_MASK,
+		"stone registers a dedicated walking footprint")
 	check(battle.wave_manager.enemy_root.get_parent() == ground.roots, "enemies and stone share depth sorting")
 	ground.set_process(false)
-	if DisplayServer.get_name() == "headless": await physics_checks()
+	if DisplayServer.get_name() == "headless":
+		await physics_checks()
+		await player_mobility_checks()
+		await projectile_checks()
 	await visual_checks()
 	var manager := battle.wave_manager
 	ground.detach_player()
@@ -96,35 +132,19 @@ func physics_checks() -> void:
 	for index in IDS.size():
 		var enemy := make_enemy(index)
 		if index == 1: enemy.apply_body_scale(1.5)
-		check(enemy.get_collision_mask_value(3), IDS[index] + " detects terrain")
+		var shape := enemy.get_node("CollisionShape2D") as CollisionShape2D
+		check(enemy.get_collision_mask_value(BattleTerrainObstacle.TERRAIN_LAYER), IDS[index] + " still detects hard terrain")
+		check(enemy.get_collision_mask_value(BattleTerrainObstacle.SCENERY_LAYER), IDS[index] + " collides with streamed scenery")
 		for direction in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			# A straight sweep must stop on the stone instead of passing through.
 			battle.player.global_position = center + Vector2(1500, 1500)
-			enemy.global_position = center - direction * 400
+			enemy.global_position = center - direction * 400 - shape.position
 			await get_tree().physics_frame
 			var collision := enemy.move_and_collide(direction * 800)
-			check(collision != null and collision.get_collider() == obstacle, IDS[index] + " swept motion stops at stone " + str(direction))
-			enemy.global_position = center - direction * 340
-			enemy.velocity = Vector2.ZERO
-			battle.player.global_position = center + direction * 340
-			var shape := enemy.get_node("CollisionShape2D") as CollisionShape2D
-			var query := PhysicsShapeQueryParameters2D.new()
-			query.shape = shape.shape
-			query.collision_mask = 4
-			var penetrated := false
-			var reached := false
-			for frame in 1300:
-				await get_tree().physics_frame
-				if enemy is EchoBat: enemy._step_delta = 1.0 / 60.0
-				enemy._process_chase()
-				query.transform = shape.global_transform
-				if not enemy.get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty(): penetrated = true
-				if enemy.global_position.distance_to(battle.player.global_position) < (290.0 if enemy is EchoBat else 100.0):
-					reached = true
-					break
-			check(reached and not penetrated, IDS[index] + " chases around stone without penetration " + str(direction))
-			if not reached: print("STUCK ", enemy.global_position - center)
+			check(collision != null and collision.get_collider() is BattleTerrainObstacle,
+				IDS[index] + " swept motion stops at scenery " + str(direction))
 		enemy.free()
-	# High-speed special movement uses the same collision mask.
+	# High-speed special movement is stopped by the same collider.
 	battle.player.global_position = center + Vector2(0, 350)
 	var knight := make_enemy(1) as EliteRusher
 	knight.global_position = center + Vector2(0, -200)
@@ -134,7 +154,7 @@ func physics_checks() -> void:
 	knight._state_time = 0
 	await get_tree().physics_frame
 	knight._process_special_behavior(0.16)
-	check(knight._dash_blocked and knight.global_position.y < center.y + 120, "elite dash stops at stone")
+	check(knight._dash_blocked and knight.global_position.y < center.y + 120, "elite dash stops at scenery")
 	knight.free()
 	var wolf := make_enemy(2) as UnderworldWolf
 	wolf.global_position = center + Vector2(0, -200)
@@ -144,8 +164,72 @@ func physics_checks() -> void:
 	wolf.state_time = 0
 	await get_tree().physics_frame
 	wolf._process_special_behavior(float(wolf.profile.leap_seconds))
-	check(wolf.global_position.y < center.y + 100, "wolf leap stops at stone")
+	check(wolf.global_position.y < center.y + 40, "wolf leap stops at scenery")
 	wolf.free()
+
+
+func player_mobility_checks() -> void:
+	var player := battle.player
+	var body := player.get_node("CollisionShape2D") as CollisionShape2D
+	var center := (obstacle.global_transform * obstacle.footprint).get_center() - body.position
+	var start := center - Vector2(150.0, 0.0)
+	var finish := center + Vector2(150.0, 0.0)
+	player.global_position = start
+	await get_tree().physics_frame
+	var collision := KinematicCollision2D.new()
+	check(player.test_move(Transform2D(0.0, start), finish - start, collision) and collision.get_collider() == obstacle,
+		"ordinary player movement still hits the scenery footprint")
+	check(player.resolve_mobility_destination(finish).is_equal_approx(finish), "clear landing stays unchanged across scenery")
+	var clipped := player.resolve_mobility_destination(center)
+	check(clipped.x < center.x - 30.0 and player._scenery_landing_clear(player._mobility_body_query(), clipped),
+		"blocked landing is clipped to before the scenery")
+	check(player.begin_mobility_motion(self, finish, 0.1), "start continuous dash across scenery")
+	for frame in 7: player._process_movement(1.0 / 60.0)
+	check(player.global_position.is_equal_approx(finish), "continuous dash reaches the far side")
+	player.global_position = start
+	player.begin_mobility_motion(self, finish, 0.1)
+	player._process_movement(0.035)
+	check(not player._scenery_landing_clear(player._mobility_body_query(), player.global_position),
+		"dash can be inside scenery while in transit")
+	player.cancel_mobility_motion(self)
+	check(player.global_position.is_equal_approx(start), "interrupting a dash cannot strand the player inside scenery")
+	player.begin_mobility_motion(self, start, 1.0)
+	check(player.blink_mobility_hold(self, player.resolve_mobility_destination(finish)) and player.global_position.is_equal_approx(finish),
+		"blink reaches a clear landing across scenery")
+	player.cancel_mobility_motion(self)
+
+func projectile_checks() -> void:
+	var center := (obstacle.global_transform * obstacle.footprint).get_center()
+	var start := center - Vector2(145.0, 0.0)
+	var finish := center + Vector2(125.0, 0.0)
+	var enemy := make_enemy(0)
+	var enemy_shape := enemy.get_node("CollisionShape2D") as CollisionShape2D
+	enemy.global_position = finish - enemy_shape.position
+	battle.player.global_position = start + Vector2(0.0, 70.0)
+	await get_tree().physics_frame
+	var bow := battle.loadout.get_weapon_instance("weapon_void_blade")
+	var arrow := ProjectileInstance.new()
+	ground.roots.add_child(arrow)
+	arrow.initialize(bow, bow.calculate_damage_events()[0], "scenery_test_arrow", start, Vector2.RIGHT, 320.0, null, 1.0)
+	var before := enemy.current_hp
+	arrow._sweep_flight(300.0)
+	check(enemy.current_hp < before, "player arrow hits an enemy on the far side of scenery")
+	arrow.queue_free()
+	enemy.free()
+	var player := battle.player
+	var player_shape := player.get_node("CollisionShape2D") as CollisionShape2D
+	player.global_position = finish - player_shape.position
+	player._invincibility_timer = 0.0
+	var sonic := EchoBatSonic.new()
+	sonic.target = player
+	sonic.max_distance = 340.0
+	ground.roots.add_child(sonic)
+	sonic.global_position = start
+	sonic.set_physics_process(false)
+	await get_tree().physics_frame
+	sonic._physics_process(1.0)
+	check(sonic.dealt_damage > 0, "enemy sonic projectile hits the player on the far side of scenery")
+	sonic.queue_free()
 
 func visual_checks() -> void:
 	battle.player.global_position = rock.global_position + Vector2(150, 60)

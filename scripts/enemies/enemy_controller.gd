@@ -26,6 +26,10 @@ const DAMAGE_NUMBER_LAYER = preload("res://scripts/effects/damage_number_layer.g
 const BATCHED_NUMBERS_FLAG := "damage_numbers_batched"
 static var active_damage_numbers := 0
 static var _damage_number_themes: Dictionary = {}
+## Micro-optimisation: the wet-duration setter is skipped when the value would not
+## change. Control strength, resistance, elite super-armor counting, slow updates,
+## reactions and damage settlement all still run, so observable state is identical.
+static var skip_unchanged_wet_writes: bool = false
 const MAX_MOVE_SPEED_MULTIPLIER: float = 1.3
 const DEATH_FADE_SECONDS: float = 0.2
 const LIGHTNING_STUN_MAX_SECONDS: float = 3.0
@@ -40,9 +44,19 @@ const SUPER_ARMOR_COOLDOWN_SECONDS := 5.0
 const SUPER_ARMOR_CONTROL_WINDOW := 2.0
 const SUPER_ARMOR_CONTROL_INTERVAL := 0.3
 const SUPER_ARMOR_CONTROL_COUNT := 3
+## Fraction of the wet slow applied by a `persistent_wet` source, which carries no
+## slow parameter of its own.
+const DEFAULT_PERSISTENT_WET_SLOW := 0.8
+## Enemies share one physics layer, so their authored capsules push each other
+## apart instead of stacking. The physics body is also the hit body, so weapons
+## still read the authored capsule.
+const ENEMY_BODY_LAYER := 2
 
 @export var enemy_id: String = DEFAULT_ENEMY_ID
 @export var auto_initialize_on_ready: bool = true
+## A/B switch for the crowd-spacing pass; passing --no-enemy-collision keeps the
+## authored body but lets bodies overlap.
+@export var enemy_body_collision: bool = not ("--no-enemy-collision" in OS.get_cmdline_user_args())
 @export var knockback_speed: float = DEFAULT_KNOCKBACK_SPEED
 @export var knockback_seconds: float = DEFAULT_KNOCKBACK_SECONDS
 @export var idle_texture: Texture2D
@@ -100,6 +114,13 @@ var _wet_remaining: float = 0.0:
 		if (_wet_remaining > 0.0) != (value > 0.0): status_visual_revision += 1
 		_wet_remaining = value
 var _wet_slow_multiplier: float = 1.0
+## Wet that keeps slowing but is not consumed by freezing, so thaw re-wets the
+## target instead of leaving it dry. Refreshed by sources with the
+## `persistent_wet` trait.
+var _persistent_wet_remaining: float = 0.0:
+	set(value):
+		if (_persistent_wet_remaining > 0.0) != (value > 0.0): status_visual_revision += 1
+		_persistent_wet_remaining = value
 var _frozen_remaining: float = 0.0:
 	set(value):
 		if (_frozen_remaining > 0.0) != (value > 0.0): status_visual_revision += 1
@@ -153,6 +174,12 @@ func _ready() -> void:
 	add_to_group("enemies")
 	set_collision_mask_value(EvacuationBunker.ENEMY_BARRIER_LAYER, true)
 	set_collision_mask_value(BattleTerrainObstacle.TERRAIN_LAYER, true)
+	if enemy_body_collision:
+		set_collision_mask_value(ENEMY_BODY_LAYER, true)
+	# Streamed scenery (rocks, trees) has its own layer; enemies are solid against it too,
+	# otherwise they walk visibly through obstacles. The terrain route below keeps them
+	# from getting pinned on one.
+	set_collision_mask_value(BattleTerrainObstacle.SCENERY_LAYER, true)
 	_cavern_scenery = get_tree().get_first_node_in_group("battle_cavern") as Node2D
 	EnemyRegistry.register_enemy(self)
 	_spatial_tracking = true
@@ -193,6 +220,12 @@ func apply_body_scale(multiplier: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"enemy_tick", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if not alive:
 		_set_movement_visual(false, delta)
 		return
@@ -207,11 +240,12 @@ func _physics_process(delta: float) -> void:
 	_stunned_remaining = maxf(_stunned_remaining - delta, 0.0)
 	_slowed_remaining = maxf(_slowed_remaining - delta, 0.0)
 	_wet_remaining = maxf(_wet_remaining - delta, 0.0)
+	_persistent_wet_remaining = maxf(_persistent_wet_remaining - delta, 0.0)
 	_process_freeze(delta)
 	_light_remaining = maxf(_light_remaining - delta, 0.0)
 	_blinded_remaining = maxf(_blinded_remaining - delta, 0.0)
 	_blind_retrigger_remaining = maxf(_blind_retrigger_remaining - delta, 0.0)
-	if _wet_remaining <= 0.0:
+	if _wet_remaining <= 0.0 and _persistent_wet_remaining <= 0.0:
 		_wet_slow_multiplier = 1.0
 	if _slowed_remaining <= 0.0:
 		_slow_multiplier = 1.0
@@ -290,6 +324,7 @@ func initialize(target_enemy_id: String, player: PlayerController = null, runtim
 	_slowed_remaining = 0.0
 	_slow_multiplier = 1.0
 	_wet_remaining = 0.0
+	_persistent_wet_remaining = 0.0
 	_wet_slow_multiplier = 1.0
 	_frozen_remaining = 0.0
 	_thaw_reaction_data.clear()
@@ -392,15 +427,62 @@ func apply_wet(duration: float = 5.0, slow_multiplier: float = 0.8, control_powe
 	if not alive or duration <= 0.0:
 		return
 	# Wet still participates in elemental damage reactions; only its slow is control.
+	# Control accounting runs before the write so the elite window is never skipped.
 	var allow_slow := can_receive_control(slow_multiplier < 1.0)
 	var susceptibility := get_control_multiplier()
-	_wet_remaining = maxf(_wet_remaining, _control_duration(duration, control_power) * susceptibility)
+	_write_wet_remaining(maxf(_wet_remaining, _control_duration(duration, control_power) * susceptibility), false)
 	if allow_slow:
 		_wet_slow_multiplier = minf(_wet_slow_multiplier, lerpf(1.0, clampf(slow_multiplier, 0.05, 1.0), susceptibility))
 
 
+## Wet from a `persistent_wet` source: it slows like ordinary wet, but freezing
+## does not consume it, so thaw re-applies it instead of leaving the target dry.
+func apply_persistent_wet(duration: float = 5.0, control_power: float = -1.0) -> void:
+	if not alive or duration <= 0.0:
+		return
+	var allow_slow := can_receive_control(true)
+	var susceptibility := get_control_multiplier()
+	_write_wet_remaining(maxf(_persistent_wet_remaining, _control_duration(duration, control_power) * susceptibility), true)
+	if allow_slow:
+		_wet_slow_multiplier = minf(_wet_slow_multiplier, lerpf(1.0, DEFAULT_PERSISTENT_WET_SLOW, susceptibility))
+
+
+func has_persistent_wet() -> bool:
+	return _persistent_wet_remaining > 0.0
+
+
+## Water contacts take the short wet-refresh path unless a reaction is waiting:
+## burning means steam, and a slowed-but-not-frozen body freezes on contact.
+func needs_water_reaction() -> bool:
+	return has_status("burning") or (has_status("slowed") and not has_status("frozen"))
+
+
+## Freeze consumes ordinary wet and reports it; persistent wet survives instead.
+func consume_wet() -> bool:
+	if not alive or has_persistent_wet():
+		return false
+	var had_wet := _wet_remaining > 0.0
+	_wet_remaining = 0.0
+	_wet_slow_multiplier = 1.0
+	return had_wet
+
+
+func _write_wet_remaining(value: float, persistent: bool) -> void:
+	# Only the redundant setter call is skipped; nothing else in apply_wet is.
+	if skip_unchanged_wet_writes:
+		if persistent:
+			if is_equal_approx(_persistent_wet_remaining, value): return
+		elif is_equal_approx(_wet_remaining, value):
+			return
+	if persistent:
+		_persistent_wet_remaining = value
+	else:
+		_wet_remaining = value
+
+
 func clear_wet() -> void:
 	_wet_remaining = 0.0
+	_persistent_wet_remaining = 0.0
 	_wet_slow_multiplier = 1.0
 
 
@@ -471,7 +553,7 @@ func clear_blind() -> void:
 
 func get_status_visual_mask() -> int:
 	# Bit order matches EnemyStatusVisual.DRAW_STATUSES; bit 7 is normal fire.
-	var mask := int(_wet_remaining > 0.0) | (int(_light_remaining > 0.0) << 1)
+	var mask := int(_wet_remaining > 0.0 or _persistent_wet_remaining > 0.0) | (int(_light_remaining > 0.0) << 1)
 	mask |= int(_blinded_remaining > 0.0) << 2
 	mask |= int(_frozen_remaining > 0.0) << 3
 	mask |= int(_slowed_remaining > 0.0) << 4
@@ -486,7 +568,7 @@ func has_status(status_id: String) -> bool:
 	if status_id == "slowed":
 		return _slowed_remaining > 0.0
 	if status_id == "wet":
-		return _wet_remaining > 0.0
+		return _wet_remaining > 0.0 or _persistent_wet_remaining > 0.0
 	if status_id == "frozen":
 		return _frozen_remaining > 0.0
 	if status_id == "light":
@@ -982,6 +1064,11 @@ func is_alive() -> bool:
 	return alive
 
 
+## Minibosses arrive on top of the ordinary crowd budget, never inside it.
+func is_miniboss() -> bool:
+	return str(enemy_data.get("enemy_type", "")) == "elite"
+
+
 func get_drop_table_id() -> String:
 	return str(enemy_data.get("drop_table_id", ""))
 
@@ -1001,7 +1088,7 @@ func _process_chase() -> void:
 	var move_speed := get_chase_speed()
 	if _slowed_remaining > 0.0:
 		move_speed *= _slow_multiplier
-	if _wet_remaining > 0.0:
+	if _wet_remaining > 0.0 or _persistent_wet_remaining > 0.0:
 		move_speed *= _wet_slow_multiplier
 	var target_velocity := direction * move_speed
 	velocity = velocity.move_toward(target_velocity, CHASE_ACCELERATION * get_physics_process_delta_time())

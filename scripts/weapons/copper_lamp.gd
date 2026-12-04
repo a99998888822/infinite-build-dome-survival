@@ -23,11 +23,21 @@ var manual_control := false
 var manual_direction := Vector2.RIGHT
 
 
-func initialize(source: WeaponInstance) -> void:
+func initialize(source: WeaponInstance, trace: Callable = Callable()) -> void:
+	var started := Time.get_ticks_usec() if trace.is_valid() else 0
 	bind_weapon(source, "copper_lamps")
 	spray_audio = LOOP_AUDIO.new()
 	add_child(spray_audio)
-	spray_audio.configure(load(str(weapon.weapon_data.spray_loop_sfx)), -16.0, "CombatSFX")
+	if started > 0:
+		trace.call("lamp_audio_attach", started, source.weapon_id)
+		started = Time.get_ticks_usec()
+	var stream := load(str(weapon.weapon_data.spray_loop_sfx)) as AudioStreamWAV
+	if started > 0:
+		trace.call("lamp_audio_load", started, source.weapon_id)
+		started = Time.get_ticks_usec()
+	spray_audio.configure(stream, -16.0, "CombatSFX")
+	if started > 0:
+		trace.call("lamp_audio_configure", started, source.weapon_id)
 
 
 func cancel() -> void:
@@ -37,6 +47,12 @@ func cancel() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_lamp", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if not ready_to_tick():
 		if is_instance_valid(spray_audio):
 			spray_audio.set_active(false)

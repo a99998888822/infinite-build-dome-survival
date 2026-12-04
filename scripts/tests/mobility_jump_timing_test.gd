@@ -100,11 +100,10 @@ func _test_jump(id: String, automatic := false) -> void:
 	check(is_equal_approx(runtime.takeoff_seconds, 0.06), tag + " takeoff is six times faster at 60 ms")
 	check(is_equal_approx(runtime.landing_seconds, 0.36), tag + " landing keeps its original timing")
 	check(player.global_position == Vector2.ZERO and player.action_animator.current_frame == 0, tag + " starts takeoff at origin")
-	var takeoff_frames := {0: true}
-	var landing_frames := {}
 	var takeoff_still := true
 	var protected := true
-	var airborne := true
+	var travel_seen := false
+	var locomotion_matches := true
 	var landing_still := true
 	var captures := {}
 	var takeoff_ticks := 0
@@ -112,29 +111,29 @@ func _test_jump(id: String, automatic := false) -> void:
 		if player.is_mobility_moving():
 			player.play_weapon_action("weapon_wood_arrow", null, 0.0, Vector2.RIGHT)
 			protected = protected and player.action_animator.action in ["jump_forward", "jump_backward"]
+		var previous := player.global_position
 		await step()
 		if is_instance_valid(runtime) and runtime.phase == "takeoff": takeoff_ticks += 1
-		var frame := player.action_animator.current_frame
+		var clip := player.action_animator.current_clip
+		var moved := not weapon.is_star_tome() and not (player.global_position - previous).is_zero_approx()
+		travel_seen = travel_seen or moved
+		locomotion_matches = locomotion_matches and clip == ("move" if moved else "idle")
 		if is_instance_valid(runtime) and runtime.phase == "takeoff":
-			takeoff_frames[frame] = true
 			takeoff_still = takeoff_still and player.global_position == Vector2.ZERO and target.current_hp == 10000
-		elif is_instance_valid(runtime) and runtime.phase == "moving":
-			airborne = airborne and frame == 3
 		elif is_instance_valid(runtime) and runtime.phase == "landing":
-			landing_frames[frame] = true
 			landing_still = landing_still and player.global_position.is_equal_approx(destination)
 			if not captures.has("landing"):
 				check(not loadout.active_casting.can_cast(weapon), tag + " cannot recast during landing")
 		if not automatic and is_instance_valid(runtime):
-			var label := runtime.phase + "_" + str(frame)
-			if label in ["takeoff_1", "takeoff_2", "moving_3", "landing_3", "landing_5"] and not captures.has(label):
+			var label := runtime.phase + "_" + clip
+			if label in ["takeoff_idle", "moving_move", "landing_idle"] and not captures.has(label):
 				captures[label] = true
 				await capture(tag + "_" + label)
 		if is_instance_valid(runtime) and runtime.phase == "landing": captures["landing"] = true
-	check(takeoff_still and takeoff_frames.keys() == [0, 1, 2], tag + " first three frames stay at origin without damage")
+	check(takeoff_still, tag + " takeoff stays at origin without damage")
 	check(takeoff_ticks <= 3, tag + " starts travel within four physics ticks")
-	check(airborne, tag + " continuous travel holds apex pose")
-	check(landing_still and landing_frames.keys() == [3, 4, 5], tag + " final three frames play at destination")
+	check(locomotion_matches and travel_seen == (not weapon.is_star_tome()), tag + " only continuous displacement selects move")
+	check(landing_still, tag + " landing stays at destination")
 	check(protected, tag + " other attacks do not overwrite the jump")
 	check(player.global_position.is_equal_approx(destination) and not player.is_mobility_moving(), tag + " releases movement at destination")
 	check(target.current_hp < 10000, tag + " native attack still deals damage")
@@ -155,13 +154,13 @@ func _test_return() -> void:
 	var cooldown := float(loadout.active_casting.state_for(tome).remaining)
 	check(loadout.cast_weapon(tome, Vector2.ZERO), "return accepted after landing")
 	await step(3)
-	check(player.global_position == Vector2(170, 0) and player.action_animator.current_frame == 2, "return takes off before teleporting")
+	check(player.global_position == Vector2(170, 0) and player.action_animator.current_clip == "idle", "return stays idle before teleporting")
 	await capture("star_return_takeoff")
 	await step(1)
-	check(player.global_position == Vector2.ZERO and player.action_animator.current_frame == 3, "return teleports at apex")
+	check(player.global_position == Vector2.ZERO and player.action_animator.current_clip == "idle", "return teleports without switching clips")
 	await capture("star_return_apex")
 	await step(17)
-	check(player.action_animator.current_frame == 5, "return displays landing frame")
+	check(player.action_animator.current_clip == "idle", "return stays idle during landing")
 	await capture("star_return_landing")
 	await step(39)
 	check(target.current_hp == hp and not tome.is_return_ready(), "return adds no damage and consumes mark")

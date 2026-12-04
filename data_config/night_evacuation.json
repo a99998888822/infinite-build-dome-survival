@@ -2,7 +2,6 @@
   "grace_seconds": 3.0,
   "dusk_lead_seconds": 10.0,
   "night_seconds": 10.0,
-  "night_darkness": 0.88,
   "base_travel_distance": 1250.0,
   "offscreen_margin": 80.0,
   "ring_axes": [320.0, 175.0],
@@ -27,9 +26,9 @@
   "flank_half_angle_degrees": 45.0,
   "flank_min_radius": 440.0,
   "flank_max_radius": 560.0,
-  "reward_decay_start": 15.0,
-  "reward_decay_period": 24.0,
-  "minimum_reward_multiplier": 0.2,
+  "reward_decay_start": 12.0,
+  "reward_decay_period": 18.0,
+  "minimum_reward_multiplier": 0.15,
   "lockdown_at_minimum_reward": true,
   "lockdown_start_seconds": 70.0
 }

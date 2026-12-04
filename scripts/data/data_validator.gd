@@ -203,7 +203,7 @@ func _validate_integer_values(value_data: Variant, path: String) -> void:
 
 
 func _allows_fractional_config_value(path: String) -> bool:
-	if path.begins_with("characters[") and path.ends_with(".combat_visuals.walk_fps"):
+	if path.begins_with("characters[") and (path.ends_with(".combat_visuals.walk_fps") or path.ends_with(".combat_visuals.idle_fps")):
 		return true
 	if path.begins_with("drop_tables[") and path.ends_with(".augmentation_chance_percent"):
 		return true
@@ -602,6 +602,14 @@ func _validate_character_records(records: Array, records_by_id: Dictionary) -> v
 			continue
 		for weapon_index in start_weapons.size():
 			_validate_id_reference(str(start_weapons[weapon_index]), "weapons", records_by_id, "%s.start_weapons[%d]" % [path, weapon_index])
+		var start_slots: Variant = record.get("start_weapon_slots", {})
+		if not (start_slots is Dictionary):
+			errors.append("%s.start_weapon_slots must be an object." % path)
+		else:
+			for weapon_id in start_slots:
+				if weapon_id not in start_weapons:
+					errors.append("%s.start_weapon_slots must reference a starting weapon: %s." % [path, weapon_id])
+				_validate_non_negative_int(start_slots, str(weapon_id), path + ".start_weapon_slots")
 		var start_attachments: Variant = record.get("start_weapon_attachments", [])
 		if not (start_attachments is Array):
 			errors.append("%s.start_weapon_attachments must be an array." % path)
@@ -661,6 +669,16 @@ func _validate_character_starting_content(record: Dictionary, records_by_id: Dic
 	var fps: Variant = visuals.get("walk_fps", 0)
 	if not (fps is int or fps is float) or float(fps) <= 0:
 		errors.append("%s.combat_visuals.walk_fps must be positive." % path)
+	if visuals.has("use_move_for_actions") and not (visuals.use_move_for_actions is bool):
+		errors.append("%s.combat_visuals.use_move_for_actions must be a boolean." % path)
+	if visuals.has("idle_frames") or visuals.get("use_move_for_actions", false):
+		_validate_non_negative_int(visuals, "idle_frames", path + ".combat_visuals")
+		var idle_frames: Variant = visuals.get("idle_frames", 0)
+		if (idle_frames is int or idle_frames is float) and idle_frames < 1:
+			errors.append("%s.combat_visuals.idle_frames must be positive." % path)
+		var idle_fps: Variant = visuals.get("idle_fps", 0)
+		if not (idle_fps is int or idle_fps is float) or float(idle_fps) <= 0:
+			errors.append("%s.combat_visuals.idle_fps must be positive." % path)
 
 
 func _validate_enemy_records(records: Array, records_by_id: Dictionary) -> void:
@@ -802,7 +820,6 @@ func _validate_enemy_adaptation_records(records: Array) -> void:
 func _validate_camp_building_records(records: Array, records_by_id: Dictionary) -> void:
 	# 营地建筑既包含等级效果，也包含局外升级项，需分开校验。
 	_validate_talent_chains(records)
-	var upgrade_stats: Dictionary = {}
 	for record_index in records.size():
 		var record: Variant = records[record_index]
 		if not (record is Dictionary):
@@ -812,6 +829,7 @@ func _validate_camp_building_records(records: Array, records_by_id: Dictionary) 
 		_validate_reference(record, "unlock_condition.building", "camp_buildings", records_by_id, path)
 		_validate_camp_unlock_condition(record.get("unlock_condition", {}), path)
 		_validate_camp_levels(record.get("levels", {}), path)
+		_validate_camp_upgrade_costs(record.get("levels", {}), record.get("building_upgrade_costs", {}), path)
 		var upgrade_options: Variant = record.get("upgrade_options", [])
 		if not (upgrade_options is Array):
 			errors.append("%s.upgrade_options must be an array." % path)
@@ -824,21 +842,49 @@ func _validate_camp_building_records(records: Array, records_by_id: Dictionary) 
 			var required := ["id", "currency", "cost", "max_level"]
 			if option.has("feature"):
 				required.append("description")
-				if str(option.feature) not in ["quick_shop", "reserve_weapons", "restock"]:
+				if str(option.feature) not in ["quick_shop", "reserve_weapons", "restock", "unlock_weapon"]:
 					errors.append("%s.upgrade_options[%d] has an unknown feature." % [path, option_index])
+				if str(option.feature) == "unlock_weapon":
+					required.append("weapon_id")
+					_validate_reference(option, "weapon_id", "weapons", records_by_id, "%s.upgrade_options[%d]" % [path, option_index])
 			else:
 				required.append_array(["stat", "value_per_level"])
 			_validate_required_fields(option, required, "%s.upgrade_options[%d]" % [path, option_index])
 			_validate_camp_currency_field(option, "%s.upgrade_options[%d]" % [path, option_index])
-			var stat_id := str(option.get("stat", ""))
-			var option_path := "%s.upgrade_options[%d]" % [path, option_index]
-			if not stat_id.is_empty():
-				if upgrade_stats.has(stat_id):
-					errors.append("%s duplicates upgrade stat '%s' already defined at %s." % [option_path, stat_id, upgrade_stats[stat_id]])
-				else:
-					upgrade_stats[stat_id] = option_path
-			if option.has("required_building_level") and int(option["required_building_level"]) < 1:
-				errors.append("%s.upgrade_options[%d].required_building_level must be at least 1." % [path, option_index])
+			# Two facilities may raise the same attribute (for example the archive
+			# and the arena both sell shop expansion); only the id must stay
+			# unique, which _validate_talent_chains enforces.
+	_validate_weapon_talent_unlocks(records, records_by_id)
+
+
+func _validate_weapon_talent_unlocks(records: Array, records_by_id: Dictionary) -> void:
+	# A weapon may only be gated by an existing unlock_weapon node that names it.
+	var unlock_options: Dictionary = {}
+	for building in records:
+		if not building is Dictionary:
+			continue
+		for option in building.get("upgrade_options", []):
+			if option is Dictionary and str(option.get("feature", "")) == "unlock_weapon":
+				unlock_options[str(option.get("id", ""))] = str(option.get("weapon_id", ""))
+	var weapons: Variant = records_by_id.get("weapons", {})
+	if not weapons is Dictionary:
+		return
+	for weapon_id in weapons:
+		var weapon: Variant = weapons[weapon_id]
+		if not (weapon is Dictionary):
+			continue
+		var gate := str(weapon.get("talent_unlock", "")).strip_edges()
+		if gate.is_empty():
+			continue
+		if not unlock_options.has(gate):
+			errors.append("weapons[%s].talent_unlock references an unknown unlock_weapon talent: %s." % [str(weapon_id), gate])
+		elif unlock_options[gate] != str(weapon_id):
+			errors.append("weapons[%s].talent_unlock %s unlocks a different weapon: %s." % [str(weapon_id), gate, unlock_options[gate]])
+	for option_id in unlock_options:
+		var gated_weapon := str(unlock_options[option_id])
+		var gated_record: Variant = weapons.get(gated_weapon, {})
+		if not (gated_record is Dictionary) or str(gated_record.get("talent_unlock", "")) != str(option_id):
+			errors.append("talent %s unlocks %s, but that weapon does not name this talent as its talent_unlock." % [str(option_id), gated_weapon])
 
 
 func _validate_talent_chains(records: Array) -> void:
@@ -847,10 +893,6 @@ func _validate_talent_chains(records: Array) -> void:
 	for building in records:
 		if not building is Dictionary or not building.get("upgrade_options", []) is Array:
 			continue
-		var max_level := 1
-		if building.get("levels", {}) is Dictionary:
-			for level in building.get("levels", {}):
-				max_level = maxi(max_level, int(str(level)))
 		for option in building.get("upgrade_options", []):
 			if not option is Dictionary:
 				continue
@@ -861,8 +903,6 @@ func _validate_talent_chains(records: Array) -> void:
 			owners[id] = str(building.get("id", ""))
 			if int(option.get("max_level", 0)) < 1:
 				errors.append("Talent %s max_level must be positive." % id)
-			if int(option.get("required_building_level", 1)) > max_level:
-				errors.append("Talent %s required_building_level exceeds building maximum." % id)
 	for id in options:
 		var visited: Dictionary = {}
 		var cursor := str(id)
@@ -893,6 +933,11 @@ func _validate_camp_levels(levels: Variant, path: String) -> void:
 		if not (level_effects is Array):
 			errors.append("%s.levels.%s must be an array." % [path, str(level_key)])
 			continue
+		if level_effects.is_empty():
+			# A tier you can pay for but that grants nothing is a data bug: drop the
+			# level (and its upgrade cost) instead of keeping an empty slot.
+			errors.append("%s.levels.%s grants nothing; delete the level instead." % [path, str(level_key)])
+			continue
 		for effect_index in level_effects.size():
 			var effect: Variant = level_effects[effect_index]
 			var effect_path := "%s.levels.%s[%d]" % [path, str(level_key), effect_index]
@@ -900,6 +945,27 @@ func _validate_camp_levels(levels: Variant, path: String) -> void:
 				errors.append("%s must be an object." % effect_path)
 				continue
 			_validate_camp_level_effect(effect, effect_path)
+
+
+func _validate_camp_upgrade_costs(levels: Variant, costs: Variant, path: String) -> void:
+	# 升级费用必须与现有等级一一对应：删等级时不能留下孤儿价格，缺价格也不能白升。
+	if not (costs is Dictionary):
+		errors.append("%s.building_upgrade_costs must be an object." % path)
+		return
+	if not (levels is Dictionary):
+		return
+	var maximum := 1
+	for level_key in levels:
+		maximum = maxi(maximum, int(str(level_key)))
+	for level_key in costs:
+		var level := int(str(level_key))
+		if level < 2 or level > maximum or not levels.has(str(level_key)):
+			errors.append("%s.building_upgrade_costs.%s has no matching level." % [path, str(level_key)])
+		elif int(costs[level_key]) <= 0:
+			errors.append("%s.building_upgrade_costs.%s must be positive." % [path, str(level_key)])
+	for level in range(2, maximum + 1):
+		if not costs.has(str(level)):
+			errors.append("%s.building_upgrade_costs is missing level %d." % [path, level])
 
 
 func _validate_camp_level_effect(effect: Dictionary, path: String) -> void:

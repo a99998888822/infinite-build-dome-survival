@@ -68,6 +68,12 @@ func owns_jump_animation() -> bool:
 	return not cancelled and not replay_only
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_saber", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if not ready_to_tick(): return
 	age += delta
 	if not blinked and age + 0.000001 >= half_jump:
@@ -166,6 +172,5 @@ func _release_jump() -> void:
 	if weapon == null or not is_instance_valid(weapon.owner_player): return
 	var player := weapon.owner_player
 	if player._mobility_owner != null and player._mobility_owner.get_ref() == self:
-		if player.action_animator.action in ["jump_forward", "jump_backward"]:
-			player.action_animator.reset()
+		player.action_animator.finish_mobility_action()
 	player.cancel_mobility_motion(self)

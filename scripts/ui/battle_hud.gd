@@ -494,7 +494,7 @@ func _refresh_active_combat() -> void:
 		var weapon := loadout.weapon_instances[i]
 		var state := loadout.active_casting.state_for(weapon)
 		var selected := battle != null and battle.active_controller != null and battle.active_controller.selected_weapon == weapon
-		if battle != null and battle.active_controller != null and battle.active_controller.mouse_weapon_controls():
+		if battle != null and battle.active_controller != null:
 			selected = battle.active_controller.selected_weapon == weapon if battle.active_controller.selected_weapon != null else battle.active_controller.current_weapon == weapon
 		combat_bar.update_slot(i, state.remaining, state.total, state.executing, selected)
 	var move_text := L10n.text("ui.hud.controls.keyboard_move") if CombatSettings.keyboard_movement else L10n.text("ui.hud.controls.mouse_move")

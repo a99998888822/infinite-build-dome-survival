@@ -195,8 +195,10 @@ func _refresh() -> void:
 		for i in choices.size():
 			var choice: Dictionary = choices[i]
 			var progress: Dictionary = choice.progress
+			var currencies: Dictionary = progress.get("currencies", {})
+			var talent_points := maxi(int(currencies.get("talent_points", currencies.get("camp_currency", 0))), 0)
 			var label := "保留本机进度" if choice.get("local", false) else "恢复云端进度 %d" % i
-			label += " · 天赋点 %d · 已购天赋 %d" % [int(progress.currencies.camp_currency), progress.upgrade_levels.size()]
+			label += " · 天赋点 %d · 已购天赋 %d" % [talent_points, progress.upgrade_levels.size()]
 			_button(label, _cloud_choices, cloud.choose_progress.bind(i))
 	if show_cloud:
 		_primary.text = "退出 TapTap 登录"

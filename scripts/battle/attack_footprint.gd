@@ -4,7 +4,12 @@ class_name AttackFootprint
 
 const ELLIPSE_RATIO := 145.0 / 220.0
 const FLAIL_ARC := 130.0
+## The tentacle fan is wider than the flail arc and must stay convex: a sector
+## whose half angle is 89 degrees still holds the origin as a single vertex.
+const TENTACLE_ARC_LIMIT := 178.0
+const ELLIPSE_SAFE_INTERIOR_SQUARED := 0.98
 static var _contacts: Dictionary = {}
+static var reuse_sweep_geometry := OS.get_cmdline_user_args().has("--reuse-sweep-geometry")
 
 
 static func _forget_contacts() -> void:
@@ -61,39 +66,80 @@ static func ellipse_shape(axes: Vector2) -> ConvexPolygonShape2D:
 	return shape
 
 
-static func body_overlaps(shape: Shape2D, transform: Transform2D, enemy: EnemyController, motion := Vector2.ZERO) -> bool:
+static func body_overlaps(shape: Shape2D, transform: Transform2D, enemy: EnemyController, motion := Vector2.ZERO, ellipse_axes := Vector2.ZERO) -> bool:
 	if not is_instance_valid(enemy) or not enemy.is_inside_tree() or not enemy.is_alive():
 		return false
 	var body := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if body == null or body.disabled or body.shape == null or (enemy.collision_layer & 2) == 0:
 		return false
+	var body_shape := body.shape
+	var body_transform := body.global_transform
+	if ellipse_axes.x > 0.0 and ellipse_axes.y > 0.0 and transform.x == Vector2.RIGHT and transform.y == Vector2.DOWN and motion == Vector2.ZERO:
+		if body_shape is CircleShape2D or body_shape is CapsuleShape2D or body_shape is RectangleShape2D:
+			var center := (body_transform.origin - transform.origin) / ellipse_axes
+			if center.length_squared() < ELLIPSE_SAFE_INTERIOR_SQUARED:
+				return true
 	# Reject disjoint world bounds before the expensive convex shape test. Ground
 	# spells use 96 vertices and can run this once per enemy for every impact.
 	# Transform both rectangles so offset/scaled/rotated colliders stay covered.
 	var attack_bounds := transform * shape.get_rect()
 	if not motion.is_zero_approx():
 		attack_bounds = attack_bounds.merge(Rect2(attack_bounds.position + motion, attack_bounds.size))
-	if not attack_bounds.grow(0.001).intersects(body.global_transform * body.shape.get_rect(), true):
+	return _body_overlaps_edge(shape, transform, attack_bounds.grow(0.001), body_shape, body_transform, motion)
+
+
+static func ground_ellipse_overlaps(shape: Shape2D, transform: Transform2D, axes: Vector2, padded_bounds: Rect2, enemy: EnemyController, use_capsule_core: bool = true) -> bool:
+	if not is_instance_valid(enemy) or not enemy.is_inside_tree() or not enemy.is_alive() or (enemy.collision_layer & 2) == 0:
 		return false
-	if motion.is_zero_approx():
-		# Cache geometry only. Repeated area procs still resolve live health,
-		# status, damage callbacks and RNG for every original hit.
-		_track_shape(shape)
-		_track_shape(body.shape)
-		# Collision is invariant under a common translation. Dense waves repeatedly
-		# test identical collider shapes at the same offset from different impacts.
-		# Retain both bases (including scale/skew); only remove the shared origin.
-		var local_attack := transform
-		var local_body := body.global_transform
-		local_body.origin -= local_attack.origin
-		local_attack.origin = Vector2.ZERO
-		var key := [shape.get_instance_id(), local_attack, body.shape.get_instance_id(), local_body]
-		if _contacts.has(key): return _contacts[key]
-		var result := shape.collide(transform, body.shape, body.global_transform)
-		if _contacts.size() >= 4096: _contacts.clear()
-		_contacts[key] = result
-		return result
-	return shape.collide_with_motion(transform, motion, body.shape, body.global_transform, Vector2.ZERO)
+	var body := enemy.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+	if body == null or body.disabled:
+		return false
+	var body_shape := body.shape
+	if body_shape == null:
+		return false
+	var center := Vector2.ZERO
+	if body_shape is CircleShape2D or body_shape is CapsuleShape2D or body_shape is RectangleShape2D:
+		center = (body.global_position - transform.origin) / axes
+		if center.length_squared() < ELLIPSE_SAFE_INTERIOR_SQUARED:
+			return true
+	var body_transform := body.global_transform
+	if use_capsule_core and body_shape is CapsuleShape2D:
+		var capsule := body_shape as CapsuleShape2D
+		var half_core := body_transform.y * (capsule.height * 0.5 - capsule.radius) / axes
+		var length_squared := half_core.length_squared()
+		if length_squared > 0.0:
+			var nearest := center - half_core * clampf(center.dot(half_core) / length_squared, -1.0, 1.0)
+			if nearest.length_squared() < ELLIPSE_SAFE_INTERIOR_SQUARED:
+				return true
+	return _body_overlaps_edge(shape, transform, padded_bounds, body_shape, body_transform, Vector2.ZERO)
+
+
+static func _body_overlaps_edge(shape: Shape2D, transform: Transform2D, padded_bounds: Rect2, body_shape: Shape2D, body_transform: Transform2D, motion: Vector2) -> bool:
+	if not padded_bounds.intersects(body_transform * body_shape.get_rect(), true):
+		return false
+	if not motion.is_zero_approx():
+		return shape.collide_with_motion(transform, motion, body_shape, body_transform, Vector2.ZERO)
+	return _shapes_overlap_at_rest(shape, transform, body_shape, body_transform)
+
+
+static func _shapes_overlap_at_rest(shape: Shape2D, transform: Transform2D, body_shape: Shape2D, body_transform: Transform2D) -> bool:
+	# Cache geometry only. Repeated area procs still resolve live health,
+	# status, damage callbacks and RNG for every original hit.
+	_track_shape(shape)
+	_track_shape(body_shape)
+	# Collision is invariant under a common translation. Dense waves repeatedly
+	# test identical collider shapes at the same offset from different impacts.
+	# Retain both bases (including scale/skew); only remove the shared origin.
+	var local_attack := transform
+	var local_body := body_transform
+	local_body.origin -= local_attack.origin
+	local_attack.origin = Vector2.ZERO
+	var key := [shape.get_instance_id(), local_attack, body_shape.get_instance_id(), local_body]
+	if _contacts.has(key): return _contacts[key]
+	var result := shape.collide(transform, body_shape, body_transform)
+	if _contacts.size() >= 4096: _contacts.clear()
+	_contacts[key] = result
+	return result
 
 
 static func lamp_shape(direction: Vector2, reach: float, degrees: float) -> ConvexPolygonShape2D:
@@ -112,6 +158,8 @@ static func lamp_shape(direction: Vector2, reach: float, degrees: float) -> Conv
 
 
 static func body_entry_fraction(shape: Shape2D, transform: Transform2D, motion: Vector2, enemy: EnemyController) -> float:
+	if reuse_sweep_geometry:
+		return _body_entry_fraction_prepared(shape, transform, motion, enemy)
 	if body_overlaps(shape, transform, enemy): return 0.0
 	if not body_overlaps(shape, transform, enemy, motion): return INF
 	var low := 0.0
@@ -121,6 +169,38 @@ static func body_entry_fraction(shape: Shape2D, transform: Transform2D, motion: 
 		if body_overlaps(shape, transform, enemy, motion * middle): high = middle
 		else: low = middle
 	return high
+
+
+static func _body_entry_fraction_prepared(shape: Shape2D, transform: Transform2D, motion: Vector2, enemy: EnemyController) -> float:
+	if not is_instance_valid(enemy) or not enemy.is_inside_tree() or not enemy.is_alive():
+		return INF
+	var body := enemy.get_node_or_null(^"CollisionShape2D") as CollisionShape2D
+	if body == null or body.disabled or body.shape == null or (enemy.collision_layer & 2) == 0:
+		return INF
+	var body_shape := body.shape
+	var body_transform := body.global_transform
+	var body_bounds := body_transform * body_shape.get_rect()
+	var attack_bounds := transform * shape.get_rect()
+	if attack_bounds.grow(0.001).intersects(body_bounds, true) and _shapes_overlap_at_rest(shape, transform, body_shape, body_transform):
+		return 0.0
+	if motion.is_zero_approx() or not _prepared_sweep_hits(shape, transform, attack_bounds, motion, body_shape, body_transform, body_bounds):
+		return INF
+	var low := 0.0
+	var high := 1.0
+	for iteration in 14:
+		var middle := (low + high) * 0.5
+		if _prepared_sweep_hits(shape, transform, attack_bounds, motion * middle, body_shape, body_transform, body_bounds):
+			high = middle
+		else:
+			low = middle
+	return high
+
+
+static func _prepared_sweep_hits(shape: Shape2D, transform: Transform2D, bounds: Rect2, motion: Vector2, body_shape: Shape2D, body_transform: Transform2D, body_bounds: Rect2) -> bool:
+	if motion.is_zero_approx():
+		return bounds.grow(0.001).intersects(body_bounds, true) and _shapes_overlap_at_rest(shape, transform, body_shape, body_transform)
+	var swept_bounds := bounds.merge(Rect2(bounds.position + motion, bounds.size)).grow(0.001)
+	return swept_bounds.intersects(body_bounds, true) and shape.collide_with_motion(transform, motion, body_shape, body_transform, Vector2.ZERO)
 
 
 static func targeting_shape(source: WeaponInstance) -> Shape2D:
@@ -200,3 +280,22 @@ static func in_lamp_cone(offset: Vector2, direction: Vector2, reach: float, degr
 static func in_flail_fan(offset: Vector2, direction: Vector2, reach: float) -> bool:
 	var ground := unproject(offset)
 	return ground.length_squared() <= reach * reach + 0.0001 and absf(ground_direction(direction).angle_to(ground)) <= deg_to_rad(FLAIL_ARC) * 0.5 + 0.00001
+
+
+static func fan_shape(direction: Vector2, reach: float, degrees: float) -> ConvexPolygonShape2D:
+	# A ground-plane sector from the caster: the origin vertex plus the arc, so
+	# the whole fan intersects every body it visibly covers.
+	var shape := ConvexPolygonShape2D.new()
+	var pose := ground_transform(direction)
+	var half_angle := deg_to_rad(clampf(degrees, 1.0, TENTACLE_ARC_LIMIT)) * 0.5
+	var radius := maxf(reach, 0.01)
+	var points := PackedVector2Array([Vector2.ZERO])
+	for i in 49:
+		points.append(pose * (Vector2.from_angle(lerpf(-half_angle, half_angle, i / 48.0)) * radius))
+	shape.points = points
+	return shape
+
+
+static func in_fan(offset: Vector2, direction: Vector2, reach: float, degrees: float) -> bool:
+	var ground := unproject(offset)
+	return ground.length_squared() <= reach * reach + 0.0001 and absf(ground_direction(direction).angle_to(ground)) <= deg_to_rad(clampf(degrees, 1.0, TENTACLE_ARC_LIMIT)) * 0.5 + 0.00001

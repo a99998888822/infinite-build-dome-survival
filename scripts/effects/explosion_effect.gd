@@ -1,6 +1,7 @@
 extends Node2D
 class_name ExplosionEffect
 const TARGETS = preload("res://scripts/battle/combat_target_query.gd")
+const DIAGNOSTICS = preload("res://scripts/battle/combat_diagnostics.gd")
 const REACTION_BLOCKS = preload("res://scripts/effects/reaction_block_visual.gd")
 
 const PARTICLE_WORLD_SCRIPT = preload("res://scripts/effects/particle_world.gd")
@@ -39,8 +40,12 @@ var cancelled := false
 static func spawn(parent: Node, hit_position: Vector2, weapon: WeaponInstance, damage_event: DamageEvent, attachment_item_id: String = "", damage_multiplier_override: float = -1.0, radius_override: float = -1.0, reaction_id: String = "") -> void:
 	if parent == null or weapon == null or damage_event == null:
 		return
+	var construction := DIAGNOSTICS.begin_spawn()
 	var effect := ExplosionEffect.new()
+	DIAGNOSTICS.finish_spawn(&"spawn_construct", construction)
+	var attachment := DIAGNOSTICS.begin_spawn()
 	parent.add_child(effect)
+	DIAGNOSTICS.finish_spawn(&"spawn_attach", attachment)
 	effect._weapon = weapon
 	effect._damage_event = damage_event
 	effect._hit_position = hit_position

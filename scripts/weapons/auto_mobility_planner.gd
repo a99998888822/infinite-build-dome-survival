@@ -165,8 +165,7 @@ func propose(weapon: WeaponInstance, player: PlayerController, intent: Vector2, 
 		if not safe_path(origin, landing, retreat, weapon.is_star_tome() or weapon.is_saber(), context): continue
 		var hits := 0
 		if weapon.is_hand_cannon():
-			var target_path := player.resolve_mobility_destination(point)
-			if target_path.distance_squared_to(point) > 4.0: continue
+			if not DirectedWeaponRuntime.clear_path(player, origin, point): continue
 			hits = 1
 		else:
 			for threat: Dictionary in context.threats:

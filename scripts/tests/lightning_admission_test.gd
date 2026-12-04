@@ -69,6 +69,22 @@ func budget_test() -> void:
 		old._process(0.05)
 		current._process(0.05)
 		check(same_regions(old, current), "independent spark cleanup clock")
+	old.reset()
+	current.reset()
+	for point in [Vector2.ZERO, Vector2(80, 0), Vector2(120, 0), Vector2(80, 0)]:
+		check(old.claim(point) == current.claim(point) and same_regions(old, current), "new closer anchor invalidates cached ownership")
+	old._process(0.06)
+	current._process(0.06)
+	check(old.claim(Vector2.ZERO) == current.claim(Vector2.ZERO), "keep one of two anchors active")
+	old._process(0.05)
+	current._process(0.05)
+	check(old.claim(Vector2(80, 0)) == current.claim(Vector2(80, 0)) and same_regions(old, current), "expired anchor cannot be reused")
+	for pass_index in 3:
+		for index in 400:
+			var point := Vector2(index % 20, index / 20.0)
+			check(old.claim(point) == current.claim(point), "cache capacity rollover preserves tier")
+		check(same_regions(old, current) and current._regions_by_point.size() <= BUDGET.REGION_CACHE_LIMIT,
+			"bounded cache preserves admission history after pass %d" % pass_index)
 	old.free()
 	current.free()
 
@@ -140,9 +156,12 @@ func early_exit_test() -> void:
 
 func run() -> void:
 	CampProgression.begin_transient_session()
+	var previous_cache_mode := BUDGET.cache_point_regions
+	BUDGET.cache_point_regions = true
 	budget_test()
 	burst_test()
 	early_exit_test()
+	BUDGET.cache_point_regions = previous_cache_mode
 	GameGlobal.clear_runtime_flag("review_visual_adaptive")
 	CampProgression.end_transient_session()
 	print("LIGHTNING_ADMISSION_TEST checks=%d failures=%d" % [checks, failures])

@@ -37,20 +37,22 @@ func _run() -> void:
 	check(flow.current_state == flow.STATE_BATTLE_RESULT and flow.current_victory and flow.current_battle_summary.waves == 12, "twelfth wave ends in a paid victory receipt")
 	check(not manager.start_next_wave() and not flow.request_next_wave(), "no thirteenth wave can start")
 	var victory := flow.current_battle_summary.duplicate(true)
-	check(int(victory.camp_currency) == roundi(int(victory.base_camp_currency) * 2.5), "victory pays the increased reward")
+	check(victory.talent_points == int(victory.base_talent_points) and int(victory.contributions[0]) == 36, "victory keeps the whole subtotal and twelve waves pay thirty-six points")
+	check(victory.gradients == [0, 120, 132, 120] and int(victory.contributions[1]) == 120, "four-digit gold pays 120 while a 5.4k hit pays 132 and a six-digit total pays 120")
 	await _capture_result("03_victory")
 	flow.confirm_battle_result()
 	await frames(6)
 	await _start()
 	_sample_income(8)
 	flow.current_wave_index = 8
-	var balance := CampProgression.get_camp_currency()
+	var balance := CampProgression.get_talent_points()
 	manager.player.set("_invincibility_timer", 0.0)
 	manager.player.take_damage(999999, "review_death")
 	await frames(12)
 	var defeat := flow.current_battle_summary.duplicate(true)
-	check(flow.current_state == flow.STATE_BATTLE_RESULT and not flow.current_victory and defeat.camp_currency == 636, "actual death uses the twenty-percent increase")
-	check(CampProgression.get_camp_currency() == balance + 636, "defeat receipt pays the displayed amount")
+	var defeat_expected := roundi(int(defeat.base_talent_points) * 0.6)
+	check(flow.current_state == flow.STATE_BATTLE_RESULT and not flow.current_victory and int(defeat.contributions[0]) == 24 and defeat.talent_points == defeat_expected, "an eight-wave death pays sixty percent of eight wave points plus the two gradients")
+	check(CampProgression.get_talent_points() == balance + int(defeat.talent_points), "defeat receipt pays the displayed amount")
 	await _capture_result("04_defeat")
 	flow.confirm_battle_result()
 	await frames(6)
@@ -58,7 +60,7 @@ func _run() -> void:
 	_sample_income(8)
 	flow.current_wave_index = 8
 	var expected := RunSettlement.build(manager.run_statistics.snapshot(), false)
-	balance = CampProgression.get_camp_currency()
+	balance = CampProgression.get_talent_points()
 	flow.request_battle_utility("settings")
 	await frames(6)
 	var overlay := game.find_child("BattleUtilityOverlay", true, false) as BattleUtilityOverlay
@@ -67,15 +69,15 @@ func _run() -> void:
 	await frames(8)
 	var retreat := flow.current_battle_summary.duplicate(true)
 	check(flow.current_state == flow.STATE_BATTLE_RESULT and retreat.outcome == "retreat" and retreat.paid, "settings button opens and persists the retreat receipt")
-	check(retreat.camp_currency == floori(int(expected.camp_currency) * 0.5) and retreat.camp_currency == 318, "retreat pays exactly half of the corresponding defeat")
+	check(retreat.talent_points == expected.talent_points and retreat.talent_points == defeat.talent_points, "retreat pays exactly the same sixty percent as a defeat")
 	check(retreat.waves == 8 and manager.run_statistics.frozen and not manager.running, "retreat freezes stats without crediting an unfinished wave")
-	check(CampProgression.get_camp_currency() == balance + 318, "retreat pays the displayed amount")
+	check(CampProgression.get_talent_points() == balance + int(retreat.talent_points), "retreat pays the displayed amount")
 	flow.return_to_main_menu_from_settings()
 	flow.present_battle_result(true)
-	check(flow.current_battle_summary == retreat and CampProgression.get_camp_currency() == balance + 318, "repeat return and late outcomes cannot pay twice")
+	check(flow.current_battle_summary == retreat and CampProgression.get_talent_points() == balance + int(retreat.talent_points), "repeat return and late outcomes cannot pay twice")
 	await _capture_result("05_retreat")
 	var panel := game.find_child("BattleResultPanel", true, false) as RunSettlementPanel
-	check(panel._subtitle.text.contains("撤离") and panel._conversion.text.contains("636 ×50% = 318"), "retreat UI explains the half-reward calculation")
+	check(panel._subtitle.text.contains("撤离") and panel._conversion.text == panel._number(int(retreat.talent_points)), "retreat UI shows the final Talent Point number")
 	await click_at(panel.back_button.get_global_rect().get_center())
 	await frames(8)
 	check(flow.current_state == flow.STATE_START_PAGE and flow.get_bound_player() == null, "receipt confirmation returns to menu and releases combat")
@@ -102,6 +104,8 @@ func _sample_income(completed_waves: int) -> void:
 	manager.run_statistics.kills = 1800
 	manager.run_statistics.combat_gold = 2500
 	manager.run_statistics.interest = 1600
+	manager.run_statistics.damage_dealt = 120000
+	manager.run_statistics.max_hit = 5400
 	manager.run_statistics.completed_waves = completed_waves
 	manager.run_statistics.monsters = {"enemy_mutated_grub": 1700, "enemy_echo_bat": 80, "enemy_elite_rusher": 15, "enemy_underworld_wolf": 5}
 

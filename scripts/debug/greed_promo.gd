@@ -128,7 +128,6 @@ func _run() -> void:
 		if take != "sale":
 			_point(aim)
 			controller._update_indicator()
-			controller._update_cursor_icon()
 			battle.hud._refresh_wave_display()
 			_update_bar()
 		if frame % 15 == 0:

@@ -60,10 +60,28 @@ func _run() -> void:
 	popup.shop_grid.scroll.scroll_vertical = 10000
 	await frames(15)
 	await capture("04_shop_spacing_narrow_bottom")
+	if not MobileProfile.is_mobile():
+		await _check_desktop_card_height()
 	AudioManager.stop_combat_sfx()
 	AudioManager.stop_bgm()
 	print("SHOP_CARD_SPACING_REVIEW failures=", failures)
 	get_tree().quit(1 if failures else 0)
+
+
+func _check_desktop_card_height() -> void:
+	var grid := popup.shop_grid
+	var long_offer := _relic("relic_finance_manager")
+	long_offer.description = "Long shop description for overflow testing.\n".repeat(15)
+	var short_offer := _relic("relic_finance_manager")
+	short_offer.description = "Short description."
+	grid.set_offers([long_offer, short_offer], true)
+	await frames(10)
+	check(is_equal_approx(grid._pool[0].size.y, VirtualShopGrid.CARD_HEIGHT), "long description keeps the desktop card height")
+	check(is_equal_approx(grid._pool[1].size.y, VirtualShopGrid.CARD_HEIGHT), "long description does not enlarge neighboring cards")
+	check(grid._pool[0]._description.scroll_active, "overflowing description remains scrollable")
+	grid.set_offers([short_offer], true)
+	await frames(10)
+	check(not grid._pool[0]._description.scroll_active, "reused card disables scrolling for a short description")
 
 
 func _relic(id: String) -> Dictionary:

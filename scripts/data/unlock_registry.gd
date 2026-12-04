@@ -1,4 +1,4 @@
-﻿extends RefCounted
+extends RefCounted
 class_name UnlockRegistry
 
 const BUILDING_UNLOCKS: Array[String] = [
@@ -26,7 +26,8 @@ const BUILDING_UNLOCKS: Array[String] = [
 	"camp_upgrade_dome_shelter",
 	"camp_upgrade_council_hall",
 	"run_start_random_relic",
-	"run_start_double_level",
+	"run_start_level_one",
+	"run_start_level_two",
 ]
 
 const BUILDING_STAGES: Array[String] = [

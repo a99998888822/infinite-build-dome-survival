@@ -4,13 +4,11 @@ class_name PreparationOfferCard
 signal purchase_requested(offer: Dictionary)
 signal preview_requested(offer: Dictionary)
 signal preview_cleared
-signal minimum_height_requested(height: float)
 const ICON_FRAME_SIZE := Vector2(72, 72)
 const MOBILE_ICON_FRAME_SIZE := Vector2(56, 56)
 const TITLE_FONT_SIZE := 16
 const KIND_FONT_SIZE := 16
 const DESCRIPTION_FONT_SIZE := 16
-const DESCRIPTION_MIN_FONT_SIZE := 16
 const TEXT_LEFT_PADDING := 8
 var offer: Dictionary = {}
 var _icon: TextureRect
@@ -97,10 +95,10 @@ func _ready() -> void:
 	_description.scroll_active = false
 	_description.custom_minimum_size.y = 32
 	_description.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_description.add_theme_font_size_override("normal_font_size", DESCRIPTION_FONT_SIZE)
 	var text_font := _name_label.get_theme_font("font")
-	for key in ["normal_font", "bold_font", "italics_font", "bold_italics_font", "mono_font"]:
-		_description.add_theme_font_override(key, text_font)
+	for font_style in ["normal", "bold", "italics", "bold_italics", "mono"]:
+		_description.add_theme_font_override(font_style + "_font", text_font)
+		_description.add_theme_font_size_override(font_style + "_font_size", DESCRIPTION_FONT_SIZE)
 	_description.add_theme_color_override("default_color", FinanceUIStyle.MUTED)
 	description_margin.add_child(_description)
 	_description.resized.connect(_queue_description_fit)
@@ -229,23 +227,7 @@ func _fit_description() -> void:
 		return
 	# Measure shaped, wrapped text after layout; character counts miss newlines,
 	# translation lengths and changes in the available card width.
-	var available_height := floorf(_description.size.y)
 	_description.scroll_active = false
-	for font_size in range(DESCRIPTION_FONT_SIZE, DESCRIPTION_MIN_FONT_SIZE - 1, -1):
-		for font_key in ["normal_font_size", "bold_font_size", "italics_font_size", "bold_italics_font_size", "mono_font_size"]:
-			_description.add_theme_font_size_override(font_key, font_size)
-		if _description.get_content_height() <= available_height:
-			return
-	# Keep very long descriptions readable. The virtual grid reserves more row
-	# height only if shrinking to the minimum still cannot show the complete text.
-	if MobileProfile.is_mobile():
-		# A narrow phone card must not inflate the entire virtual shelf from a
-		# transient wrapped-text measurement. Keep its body scrollable instead.
-		_description.scroll_active = true
-		_description.mouse_filter = Control.MOUSE_FILTER_PASS
-		return
-	# Derive the height from intrinsic content. Pooled cards may still have the
-	# previous row's allocated height; adding to that makes repeated binds grow
-	# an entire shelf even when the description has not changed.
-	var required := get_combined_minimum_size().y + maxf(0, _description.get_content_height() - _description.custom_minimum_size.y)
-	minimum_height_requested.emit(ceilf(required))
+	var overflows := _description.get_content_height() > floorf(_description.size.y)
+	_description.scroll_active = overflows
+	_description.mouse_filter = Control.MOUSE_FILTER_PASS if overflows else Control.MOUSE_FILTER_IGNORE

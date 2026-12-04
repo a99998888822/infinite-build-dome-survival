@@ -97,6 +97,7 @@ func automatic_furnace() -> FurnaceRuntime:
 
 func _run() -> void:
 	CampProgression.begin_transient_session()
+	TalentTestSupport.grant_weapon_talent_unlocks()
 	check(DataRegistry.get_load_errors().is_empty(), "configuration loads")
 	session = RecordingSession.new()
 	add_child(session)
@@ -222,17 +223,13 @@ func _test_saber() -> void:
 	var runtime := saber.mobility_runtime.get_ref() as SaberRuntime
 	check(is_equal_approx(runtime.half_jump, 0.06) and is_equal_approx(runtime.jump_duration, 0.42), "saber uses fast takeoff and original landing duration")
 	check(not loadout.cast_weapon(saber, Vector2(-300,0)), "one mobility sequence at a time")
-	var before := {}
-	var after := {}
-	before[player.action_animator.current_frame] = true
+	var only_idle := player.action_animator.current_clip == "idle"
 	for i in 43:
 		await step(1)
-		if player.action_animator.current_clip == "jump_forward":
-			if runtime.blinked: after[player.action_animator.current_frame] = true
-			else: before[player.action_animator.current_frame] = true
+		only_idle = only_idle and player.action_animator.current_clip == "idle"
 		if i == 1: check(player.global_position == Vector2.ZERO and target.current_hp == 10000, "no motion or hit before fast takeoff finishes")
 		if i == 3: check(runtime.blinked and player.global_position != Vector2.ZERO, "saber blinks within four physics ticks")
-	check(before.keys() == [0,1,2] and after.keys() == [3,4,5], "jump plays three frames on each side")
+	check(only_idle, "saber's stationary phases and instantaneous blink do not interrupt idle")
 	check(player.global_position.is_equal_approx(Vector2(300,0)) and target.current_hp == 9968 and miss.current_hp == 10000, "blink lands and path deals one narrow hit")
 	await reset()
 	saber.runtime_stats.projectile_count = 5

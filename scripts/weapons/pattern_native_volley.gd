@@ -50,6 +50,12 @@ func is_attacking() -> bool:
 	return false
 
 func _physics_process(_delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(_delta)
+	FrameProfiler.finish(&"proj_pattern", profiled)
+
+
+func _physics_process_body(_delta: float) -> void:
 	if not ready_to_tick(): return
 	if not is_attacking(): cancel()
 

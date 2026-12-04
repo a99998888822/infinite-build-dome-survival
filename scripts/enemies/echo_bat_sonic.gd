@@ -40,6 +40,12 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"sonic_wave", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)): return
 	if not is_instance_valid(target) or not target.is_alive():
 		queue_free()

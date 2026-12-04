@@ -90,6 +90,9 @@ content.camp_buildings.camp_upgrade_weapon_crit_chance.name,武器暴击训练,C
 content.camp_buildings.camp_upgrade_weapon_crit_damage.name,武器爆伤训练,Critical Damage Training
 content.camp_buildings.camp_upgrade_weapon_damage.name,武器伤害训练,Weapon Damage Training
 content.characters.character_capitalist.display_name,资本家,Capitalist
+content.characters.character_tidewalker.description,潮湿和结霜不再减速敌人，但每件武器都将追加一次结霜效果。,"Wet and Frost no longer slow enemies, but every weapon appends one extra Frost effect."
+content.characters.character_tidewalker.display_name,冰霜学徒,Frost Apprentice
+content.characters.character_tidewalker.trait.frost_apprentice.title,冰霜,Frost
 content.characters.character_void_hunter.description,初始最大生命 30；每升一级，最大生命 +1，并回复 1 点生命。,Starts with 30 Max HP. Each level grants +1 Max HP and restores 1 HP.
 content.characters.character_void_hunter.display_name,初心者,Novice
 content.drop_tables.drop_basic_enemy.description,附魔基础掉率6%，每次最多1个；白/绿/蓝/紫占比10/60/25/5，档内等权。幸运与掉落加成采用有上界的递减收益；本波每生成1个附魔，普通怪后续概率乘45%。前5波所有来源合计最多3个，之后4个；连续两次完成且击杀至少8个有效敌人的战斗没有附魔，第二次波末补1个。波末自动收取附魔。精英遗物仍使用独立的逐次减半规则。,"Base enchantment drop chance: 6%, at most 1 per drop. Common/Uncommon/Rare/Epic weights: 10/60/25/5, equal within each tier. Luck and drop bonuses have capped diminishing returns. Each enchantment generated this wave multiplies subsequent normal-enemy chances by 45%. All sources share a cap of 3 in waves 1–5, then 4. If two completed waves in a row each have at least 8 eligible kills and no enchantment drops, one is granted at the end of the second wave. Enchantments are collected automatically at wave end. Elite relic drops use a separate successive-halving rule."

@@ -4,13 +4,17 @@ signal state_loaded(success: bool)
 signal state_changed
 signal building_changed(building_id: String)
 
-const SCHEMA_VERSION: int = 1
+const SCHEMA_VERSION: int = 2
 const PROFILE_ID: String = "profile_01"
 const SAVE_DIR: String = "user://saves"
 const SAVE_PATH: String = "user://saves/profile_01.json"
 const BACKUP_PATH: String = "user://saves/profile_01.backup.json"
 const TEMP_PATH: String = "user://saves/profile_01.tmp.json"
 const LEGACY_SAVE_PATH: String = "user://camp_progression.json"
+# The camp coin field is retired. A stored balance converts once into Talent
+# Points at one percent, capped so an old fortune cannot skip the talent tree.
+const LEGACY_CAMP_CONVERSION: int = 100
+const MAX_LEGACY_TALENT_POINTS: int = 1000
 # Removed purchase routes. Keep only historical IDs and prices for save refunds.
 const RETIRED_UPGRADE_OPTIONS: Dictionary = {
 	"camp_upgrade_damage_percent_melee": {"cost": 200, "max_level": 5},
@@ -20,6 +24,11 @@ const RETIRED_UPGRADE_OPTIONS: Dictionary = {
 	"camp_upgrade_luck": {"cost": 800, "max_level": 10},
 	"camp_upgrade_relic_drop_rate": {"cost": 500, "max_level": 5},
 	"camp_upgrade_on_kill_heal": {"cost": 500, "max_level": 2},
+	# Branches dropped by the 2026-12-01 talent redesign. Their levels refund at
+	# the price the old tree charged, then the retired balance converts once.
+	"camp_upgrade_load_capacity": {"cost": 500, "max_level": 5},
+	"camp_upgrade_weapon_attack_speed": {"cost": 300, "max_level": 10},
+	"camp_upgrade_control_power_ranged": {"cost": 600, "max_level": 5},
 }
 # Options whose maximum level was lowered after release. Levels above the new cap
 # are refunded at their historical purchase price and clamped, so a repeated load
@@ -212,9 +221,20 @@ func has_cloud_progress() -> bool:
 
 
 func valid_cloud_progress(value: Variant) -> bool:
-	if not value is Dictionary or value.get("schema_version") != SCHEMA_VERSION or value.get("profile_id") != PROFILE_ID:
+	if not value is Dictionary or value.get("profile_id") != PROFILE_ID:
 		return false
-	if not value.get("currencies") is Dictionary or not _valid_cloud_number(value.currencies.get("camp_currency")):
+	var raw_version: Variant = value.get("schema_version", 0)
+	if not (raw_version is int or raw_version is float):
+		return false
+	var version := int(raw_version)
+	if version < 1 or version > SCHEMA_VERSION:
+		return false
+	if not value.get("currencies") is Dictionary:
+		return false
+	var currencies: Dictionary = value.get("currencies")
+	# Older archives still carry the retired camp coin balance, which converts on load.
+	var balance: Variant = currencies.get("talent_points", currencies.get("camp_currency"))
+	if not _valid_cloud_number(balance):
 		return false
 	for field in ["building_levels", "upgrade_levels", "run_settlements"]:
 		if not value.get(field) is Dictionary or value[field].size() > 100000:
@@ -314,7 +334,7 @@ func can_purchase_building_unlock(building_id: String) -> bool:
 		return false
 	if not condition.has("cost"):
 		return false
-	return get_camp_currency() >= int(condition.get("cost", 0))
+	return get_talent_points() >= int(condition.get("cost", 0))
 
 
 func purchase_building_unlock(building_id: String) -> bool:
@@ -322,7 +342,7 @@ func purchase_building_unlock(building_id: String) -> bool:
 		return false
 	var condition := get_building_unlock_condition(building_id)
 	var cost := int(condition.get("cost", 0))
-	_set_camp_currency_value(get_camp_currency() - cost)
+	_set_talent_points_value(get_talent_points() - cost)
 	var building_levels: Dictionary = state.get("building_levels", {})
 	building_levels[building_id] = maxi(int(building_levels.get(building_id, 0)), 1)
 	state["building_levels"] = building_levels
@@ -363,7 +383,7 @@ func can_purchase_building_upgrade(building_id: String) -> bool:
 	var max_level := get_building_max_level(building_id)
 	if current_level <= 0 or current_level >= max_level:
 		return false
-	return get_camp_currency() >= get_building_upgrade_cost(building_id, current_level + 1)
+	return get_talent_points() >= get_building_upgrade_cost(building_id, current_level + 1)
 
 
 func set_building_level(building_id: String, level: int) -> bool:
@@ -393,9 +413,9 @@ func upgrade_building(building_id: String) -> bool:
 	if current_level >= max_level:
 		return false
 	var cost := get_building_upgrade_cost(building_id, current_level + 1)
-	if get_camp_currency() < cost:
+	if get_talent_points() < cost:
 		return false
-	_set_camp_currency_value(get_camp_currency() - cost)
+	_set_talent_points_value(get_talent_points() - cost)
 	return set_building_level(building_id, current_level + 1)
 
 
@@ -435,7 +455,59 @@ func get_upgrade_option_parent_building_id(option_id: String) -> String:
 	return ""
 
 
+func get_weapon_unlock_option_id(weapon_id: String) -> String:
+	# Talent-gated weapons declare their unlock node in weapons.json; a weapon
+	# without the field is available from the start of the run.
+	if not DataRegistry.has_table("weapons"):
+		return ""
+	var weapon := DataRegistry.get_record("weapons", weapon_id)
+	return str(weapon.get("talent_unlock", "")).strip_edges()
+
+
+func is_weapon_unlocked(weapon_id: String) -> bool:
+	var option_id := get_weapon_unlock_option_id(weapon_id)
+	if option_id.is_empty():
+		return true
+	if get_upgrade_option_record(option_id).is_empty():
+		return false
+	return get_upgrade_option_level(option_id) > 0
+
+
+func get_weapon_unlock_weapon_id(option_id: String) -> String:
+	var option := get_upgrade_option_record(option_id)
+	if option.is_empty() or str(option.get("feature", "")) != "unlock_weapon":
+		return ""
+	return str(option.get("weapon_id", ""))
+
+
+func get_locked_weapon_ids() -> Array[String]:
+	var locked: Array[String] = []
+	if not DataRegistry.has_table("weapons"):
+		return locked
+	for record in DataRegistry.get_table("weapons"):
+		if not (record is Dictionary):
+			continue
+		var weapon_id := str(record.get("id", ""))
+		if not weapon_id.is_empty() and not is_weapon_unlocked(weapon_id):
+			locked.append(weapon_id)
+	return locked
+
+
+func get_run_start_level_bonus() -> int:
+	# 议事大厅 raises the opening level once per unlocked tier instead of a
+	# single double-level unlock, so the two levels stay separately priced.
+	var bonus := 0
+	if has_unlock("run_start_level_one"):
+		bonus += 1
+	if has_unlock("run_start_level_two"):
+		bonus += 1
+	return bonus
+
+
 func is_upgrade_visible(option_id: String) -> bool:
+	# A branch node appears as soon as the node before it is owned: the facility
+	# only has to stand (level 1) and every `requires_upgrade` ancestor needs one
+	# bought level. Facility tiers no longer hide branches.
 	# Follow the whole chain defensively: invalid/cyclic data must never unlock a purchase.
 	var owner := get_upgrade_option_parent_building_id(option_id)
 	if owner.is_empty() or is_building_release_locked(owner) or not is_building_unlocked(owner):
@@ -447,7 +519,7 @@ func is_upgrade_visible(option_id: String) -> bool:
 			return false
 		visited[cursor] = true
 		var record := get_upgrade_option_record(cursor)
-		if record.is_empty() or get_building_level(owner) < int(record.get("required_building_level", 1)):
+		if record.is_empty():
 			return false
 		cursor = str(record.get("requires_upgrade", ""))
 		if not cursor.is_empty() and get_upgrade_option_level(cursor) < 1:
@@ -459,18 +531,14 @@ func can_purchase_upgrade(option_id: String) -> bool:
 	var option := get_upgrade_option_record(option_id)
 	if option.is_empty() or not is_upgrade_visible(option_id):
 		return false
-	var owner_building_id := get_upgrade_option_parent_building_id(option_id)
-	if owner_building_id.is_empty():
+	if get_upgrade_option_parent_building_id(option_id).is_empty():
 		return false
 	if option.has("currency") and str(option.get("currency", "")) != "camp_currency":
-		return false
-	var required_building_level := int(option.get("required_building_level", 1))
-	if required_building_level > 0 and get_building_level(owner_building_id) < required_building_level:
 		return false
 	var current_level := get_upgrade_option_level(option_id)
 	if current_level >= int(option.get("max_level", 0)):
 		return false
-	return get_camp_currency() >= get_upgrade_cost(option_id)
+	return get_talent_points() >= get_upgrade_cost(option_id)
 
 
 func purchase_upgrade(option_id: String) -> bool:
@@ -478,7 +546,7 @@ func purchase_upgrade(option_id: String) -> bool:
 		return false
 	var option := get_upgrade_option_record(option_id)
 	var cost := get_upgrade_cost(option_id)
-	_set_camp_currency_value(get_camp_currency() - cost)
+	_set_talent_points_value(get_talent_points() - cost)
 	var upgrade_levels: Dictionary = state.get("upgrade_levels", {})
 	upgrade_levels[option_id] = get_upgrade_option_level(option_id) + 1
 	state["upgrade_levels"] = upgrade_levels
@@ -500,33 +568,48 @@ func reset_upgrade_options_and_refund() -> int:
 			for purchased_level in range(1, option_level + 1):
 				refund += get_upgrade_cost(option_id, purchased_level)
 	state["upgrade_levels"] = {}
-	_set_camp_currency_value(get_camp_currency() + refund)
+	_set_talent_points_value(get_talent_points() + refund)
 	_save_and_notify("reset_upgrade_options")
 	return refund
 
 
-func get_camp_currency() -> int:
+func get_talent_points() -> int:
 	var currencies: Variant = state.get("currencies", {})
 	if currencies is Dictionary:
-		return int((currencies as Dictionary).get("camp_currency", 0))
+		return maxi(int((currencies as Dictionary).get("talent_points", 0)), 0)
 	return 0
 
 
+func set_talent_points(amount: int) -> void:
+	_set_talent_points_value(amount)
+	_save_and_notify("talent_points")
+
+
+func add_talent_points(amount: int) -> void:
+	set_talent_points(get_talent_points() + amount)
+
+
+## Deprecated camp coin accessors. The field itself is retired, but the talent
+## tree still spends through these names, so they read and write the single
+## spendable Talent Point balance until that page is reworked.
+func get_camp_currency() -> int:
+	return get_talent_points()
+
+
 func set_camp_currency(amount: int) -> void:
-	_set_camp_currency_value(amount)
-	_save_and_notify("camp_currency")
+	set_talent_points(amount)
 
 
 func add_camp_currency(amount: int) -> void:
-	set_camp_currency(get_camp_currency() + amount)
+	add_talent_points(amount)
 
 
-func apply_final_settlement(camp_currency_gain: int, run_id: String = "") -> bool:
-	var amount := maxi(camp_currency_gain, 0)
+func apply_run_settlement(talent_points_gain: int, run_id: String = "") -> bool:
+	var amount := maxi(talent_points_gain, 0)
 	var receipts: Dictionary = state.get("run_settlements", {}).duplicate(true)
 	if not run_id.is_empty() and receipts.has(run_id): return int(receipts[run_id]) == amount
 	var before := state.duplicate(true)
-	_set_camp_currency_value(get_camp_currency() + amount)
+	_set_talent_points_value(get_talent_points() + amount)
 	if not run_id.is_empty(): receipts[run_id] = amount
 	state["run_settlements"] = receipts
 	if not save_state():
@@ -600,7 +683,7 @@ func _build_default_state() -> Dictionary:
 		"schema_version": SCHEMA_VERSION,
 		"profile_id": PROFILE_ID,
 		"currencies": {
-			"camp_currency": 0,
+			"talent_points": 0,
 		},
 		"building_levels": building_levels,
 		"upgrade_levels": {},
@@ -651,7 +734,12 @@ func _merge_state(default_state: Dictionary, saved_state: Dictionary) -> Diction
 		merged["upgrade_levels"] = _sanitize_string_int_dictionary(saved_state.get("upgrade_levels", {}))
 	var currencies: Dictionary = merged.get("currencies", {}).duplicate(true)
 	if saved_state.has("currencies") and saved_state["currencies"] is Dictionary:
-		currencies["camp_currency"] = maxi(int((saved_state["currencies"] as Dictionary).get("camp_currency", currencies.get("camp_currency", 0))), 0)
+		var saved_currencies: Dictionary = saved_state["currencies"]
+		if saved_currencies.has("talent_points"):
+			currencies["talent_points"] = maxi(int(saved_currencies.get("talent_points", 0)), 0)
+		if saved_currencies.has("camp_currency"):
+			# Retired balance; _sanitize_state converts it exactly once.
+			currencies["camp_currency"] = maxi(int(saved_currencies.get("camp_currency", 0)), 0)
 	elif saved_state.has("camp_currency"):
 		currencies["camp_currency"] = maxi(int(saved_state.get("camp_currency", 0)), 0)
 	merged["currencies"] = currencies
@@ -752,33 +840,39 @@ func _sanitize_state(raw_state: Dictionary) -> Dictionary:
 		"schema_version": SCHEMA_VERSION,
 		"profile_id": PROFILE_ID,
 		"currencies": {
-			"camp_currency": 0,
+			"talent_points": 0,
 		},
 		"building_levels": {},
 		"upgrade_levels": {},
 		"settings": DEFAULT_VOLUME_SETTINGS.duplicate(true),
 	}
-	if raw_state.has("schema_version"):
-		result["schema_version"] = int(raw_state.get("schema_version", SCHEMA_VERSION))
 	if raw_state.has("profile_id"):
 		result["profile_id"] = str(raw_state.get("profile_id", PROFILE_ID))
 	if raw_state.has("building_levels"):
 		result["building_levels"] = _sanitize_string_int_dictionary(raw_state.get("building_levels", {}))
 	if raw_state.has("upgrade_levels"):
 		result["upgrade_levels"] = _sanitize_string_int_dictionary(raw_state.get("upgrade_levels", {}))
+	var legacy_camp := 0
 	if raw_state.has("currencies") and raw_state["currencies"] is Dictionary:
-		result["currencies"]["camp_currency"] = maxi(int((raw_state["currencies"] as Dictionary).get("camp_currency", 0)), 0)
+		var raw_currencies: Dictionary = raw_state["currencies"]
+		result["currencies"]["talent_points"] = maxi(int(raw_currencies.get("talent_points", 0)), 0)
+		legacy_camp = maxi(int(raw_currencies.get("camp_currency", 0)), 0)
 	elif raw_state.has("camp_currency"):
-		result["currencies"]["camp_currency"] = maxi(int(raw_state.get("camp_currency", 0)), 0)
+		legacy_camp = maxi(int(raw_state.get("camp_currency", 0)), 0)
+	if raw_state.has("talent_points"):
+		result["currencies"]["talent_points"] = maxi(int(raw_state.get("talent_points", 0)), 0)
 	if raw_state.has("settings"):
 		result["settings"] = _sanitize_settings_dictionary(raw_state.get("settings", {}))
 	result["run_settlements"] = _sanitize_string_int_dictionary(raw_state.get("run_settlements", {}))
-	_refund_retired_upgrade_options(result)
-	_refund_reduced_upgrade_levels(result)
+	# Refunds land in the retired balance first so a single conversion rule can
+	# never turn an old purchase refund into a full-price Talent Point windfall.
+	legacy_camp += _refund_retired_upgrade_options(result)
+	legacy_camp += _refund_reduced_upgrade_levels(result)
+	_convert_legacy_camp_currency(result, legacy_camp)
 	return result
 
 
-func _refund_reduced_upgrade_levels(migrated: Dictionary) -> void:
+func _refund_reduced_upgrade_levels(migrated: Dictionary) -> int:
 	var levels: Dictionary = migrated.get("upgrade_levels", {})
 	var refund := 0
 	for option_id in REDUCED_UPGRADE_MAX_LEVELS:
@@ -793,12 +887,10 @@ func _refund_reduced_upgrade_levels(migrated: Dictionary) -> void:
 		for purchased_level in range(new_max_level + 1, purchased_levels + 1):
 			refund += int(capped_option.cost) * purchased_level
 		levels[option_id] = new_max_level
-	if refund <= 0:
-		return
-	migrated["currencies"]["camp_currency"] += refund
+	return refund
 
 
-func _refund_retired_upgrade_options(migrated: Dictionary) -> void:
+func _refund_retired_upgrade_options(migrated: Dictionary) -> int:
 	var levels: Dictionary = migrated.get("upgrade_levels", {})
 	var refund := 0
 	for option_id in RETIRED_UPGRADE_OPTIONS:
@@ -811,7 +903,18 @@ func _refund_retired_upgrade_options(migrated: Dictionary) -> void:
 		levels.erase(option_id)
 	# Erasing the legacy IDs makes repeated loads/saves idempotent. Remaining
 	# upgrades keep their levels; removed upgrades return their full purchase cost.
-	migrated["currencies"]["camp_currency"] += refund
+	return refund
+
+
+func _convert_legacy_camp_currency(migrated: Dictionary, legacy_camp: int) -> void:
+	## One-time conversion: the retired camp coin field pays one percent as
+	## Talent Points and is capped, then the old key disappears from the save so
+	## repeating the migration can never pay twice.
+	var currencies: Dictionary = migrated.get("currencies", {})
+	var converted := mini(MAX_LEGACY_TALENT_POINTS, int(float(maxi(0, legacy_camp)) / float(LEGACY_CAMP_CONVERSION)))
+	currencies.erase("camp_currency")
+	currencies["talent_points"] = maxi(0, int(currencies.get("talent_points", 0))) + converted
+	migrated["currencies"] = currencies
 
 
 func _sanitize_string_int_dictionary(value: Variant) -> Dictionary:
@@ -833,9 +936,10 @@ func _sanitize_settings_dictionary(value: Variant) -> Dictionary:
 	return result
 
 
-func _set_camp_currency_value(amount: int) -> void:
+func _set_talent_points_value(amount: int) -> void:
 	var currencies: Dictionary = state.get("currencies", {})
-	currencies["camp_currency"] = maxi(amount, 0)
+	currencies.erase("camp_currency")
+	currencies["talent_points"] = maxi(amount, 0)
 	state["currencies"] = currencies
 
 

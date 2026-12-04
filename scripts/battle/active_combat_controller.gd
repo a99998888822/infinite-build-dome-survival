@@ -1,14 +1,15 @@
 extends Node
 class_name ActiveCombatController
 ## UI receives events first. Aim references the instance, never a stale slot index.
+const HOTKEYS_PER_PAGE := 9
+
 var battle: BattleRoot
 var player: PlayerController
 var loadout: WeaponLoadout
 var selected_weapon: WeaponInstance
 var current_weapon: WeaponInstance
 var current_slot := 0
-var cursor_icon: CursorWeaponIcon
-var _cursor_layer: CanvasLayer
+var hotkey_page := 0
 var _pointer_position := Vector2.ZERO
 var _marker_pointer_position := Vector2.ZERO
 var _has_pointer_position := false
@@ -28,12 +29,6 @@ func initialize(context: BattleRoot) -> void:
 	player.get_parent().add_child(indicator)
 	player.get_parent().add_child(marker)
 	indicator.hide()
-	_cursor_layer = CanvasLayer.new()
-	_cursor_layer.layer = 40
-	add_child(_cursor_layer)
-	cursor_icon = CursorWeaponIcon.new()
-	cursor_icon.name = "CurrentWeaponCursor"
-	_cursor_layer.add_child(cursor_icon)
 	CombatSettings.settings_changed.connect(_settings_changed)
 	loadout.loadout_changed.connect(_on_loadout_changed)
 	player.died.connect(clear_input)
@@ -56,10 +51,6 @@ func _settings_changed() -> void:
 	loadout.active_casting.mobility_planner.reset_intent()
 	_sync_current_weapon()
 
-func mouse_weapon_controls() -> bool:
-	## Aiming, the weapon cursor and click-to-cast belong to desktop input.
-	return MobileProfile.uses_pointer() and CombatSettings.keyboard_movement
-
 func _sync_current_weapon() -> void:
 	var count := mini(10, loadout.weapon_instances.size())
 	if count == 0:
@@ -80,25 +71,11 @@ func _sync_current_weapon() -> void:
 
 func _on_loadout_changed() -> void:
 	clear_input()
+	hotkey_page = mini(hotkey_page, _hotkey_page_count() - 1)
 	_sync_current_weapon()
 
-func cycle_weapon(direction: int) -> void:
-	if not mouse_weapon_controls() or not can_control(): return
-	_sync_current_weapon()
-	var count := mini(10, loadout.weapon_instances.size())
-	if count == 0: return
-	var aiming := selected_weapon != null
-	if current_weapon == null: return
-	for offset in range(1, count + 1):
-		var slot := posmod(current_slot + direction * offset, count)
-		if not CombatSettings.is_weapon_automatic(loadout.weapon_instances[slot]):
-			current_slot = slot
-			current_weapon = loadout.weapon_instances[slot]
-			break
-	if aiming:
-		selected_weapon = current_weapon
-		_update_indicator()
-	_update_cursor_icon()
+func _hotkey_page_count() -> int:
+	return maxi(1, ceili(float(loadout.weapon_instances.size()) / HOTKEYS_PER_PAGE))
 
 func can_control() -> bool:
 	return enabled and is_instance_valid(player) and player.alive and battle._main_flow_coordinator != null and battle._main_flow_coordinator.get_current_state() == MainFlowCoordinator.STATE_WAVE_COMBAT and not bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false))
@@ -158,66 +135,63 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if player.accept_move_key(event):
 			get_viewport().set_input_as_handled()
+			return
 		if not event.pressed:
 			return
 		if code >= KEY_1 and code <= KEY_9:
-			select_slot(code - KEY_1)
+			_cast_hotkey(code - KEY_1)
 			get_viewport().set_input_as_handled()
-		elif code == KEY_0:
-			select_slot(9)
+		elif code >= KEY_KP_1 and code <= KEY_KP_9:
+			_cast_hotkey(code - KEY_KP_1)
+			get_viewport().set_input_as_handled()
+		elif code == KEY_TAB and _hotkey_page_count() > 1:
+			hotkey_page = (hotkey_page + 1) % _hotkey_page_count()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton and MobileProfile.uses_pointer():
-		if mouse_weapon_controls() and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-			if not _pointer_over_ui():
-				cycle_weapon(-1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1)
-			get_viewport().set_input_as_handled()
-		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed and mouse_weapon_controls():
-			_mouse_weapon_click()
-			get_viewport().set_input_as_handled()
-		elif event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
+		if event.button_index == MOUSE_BUTTON_RIGHT and event.pressed:
 			cancel_aim()
 			right_held = true
+			# Only the right-click movement scheme owns the destination order.
 			if not player.keyboard_movement:
 				player.request_move(pointer_world())
 				marker.show_destination(player.move_destination)
 				_marker_pointer_position = _pointer_position
 			get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_LEFT and event.pressed and selected_weapon != null:
+			# Quick Cast already fired on the number key; otherwise the second
+			# step of a manual cast is this confirmation click.
 			if _cast_at_aim(selected_weapon):
 				cancel_aim()
 			get_viewport().set_input_as_handled()
 
-func _mouse_weapon_click() -> void:
-	_sync_current_weapon()
-	if selected_weapon != null:
-		if _cast_at_aim(selected_weapon): cancel_aim()
-	elif current_weapon == null:
+func _cast_hotkey(offset: int) -> void:
+	var index := hotkey_page * HOTKEYS_PER_PAGE + offset
+	if index >= loadout.weapon_instances.size():
 		return
-	elif CombatSettings.quick_cast or current_weapon.is_return_ready():
-		if _cast_at_aim(current_weapon): cancel_aim()
-	else:
-		selected_weapon = current_weapon
-		_update_indicator()
-	_update_cursor_icon()
+	_press_weapon(loadout.weapon_instances[index])
 
 func select_slot(index: int) -> void:
 	if MobileProfile.is_mobile() or not can_control() or index < 0 or index >= mini(10, loadout.weapon_instances.size()):
 		return
-	var weapon := loadout.weapon_instances[index]
-	if CombatSettings.is_weapon_automatic(weapon) and not weapon.is_mobility_weapon(): return
-	cancel_aim()
-	if weapon.is_return_ready():
-		_cast_at_aim(weapon)
+	_press_weapon(loadout.weapon_instances[index])
+
+func _press_weapon(weapon: WeaponInstance) -> void:
+	## Number keys and battle-bar squares share one entry. Quick Cast releases at
+	## the pointer at once; with it off the skill becomes the aimed weapon and the
+	## next left click confirms. A ready mobility return stays a single press.
+	if weapon == null:
+		return
+	if CombatSettings.is_weapon_automatic(weapon) and not weapon.is_mobility_weapon():
 		return
 	if not CombatSettings.is_weapon_automatic(weapon):
-		current_slot = index
+		current_slot = loadout.weapon_instances.find(weapon)
 		current_weapon = weapon
-	if CombatSettings.quick_cast:
+	if weapon.is_return_ready() or CombatSettings.quick_cast:
+		cancel_aim()
 		_cast_at_aim(weapon)
-	else:
-		selected_weapon = weapon
-		_update_indicator()
-	_update_cursor_icon()
+		return
+	selected_weapon = weapon
+	_update_indicator()
 
 func cancel_aim() -> bool:
 	var had_aim := selected_weapon != null
@@ -230,7 +204,6 @@ func cancel_aim() -> bool:
 func clear_input() -> void:
 	cancel_aim()
 	stop_movement()
-	if is_instance_valid(cursor_icon): cursor_icon.hide()
 
 func stop_movement() -> void:
 	# A stop order overrides held right-click movement without cancelling a cast.
@@ -258,7 +231,6 @@ func _notification(what: int) -> void:
 		clear_input()
 
 func _process(_delta: float) -> void:
-	_update_cursor_icon()
 	if not can_control():
 		return
 	if right_held and not player.keyboard_movement:
@@ -274,24 +246,6 @@ func _process(_delta: float) -> void:
 	if not player.has_move_destination:
 		marker.clear_destination()
 	_update_indicator()
-
-func _update_cursor_icon() -> void:
-	if not is_instance_valid(cursor_icon): return
-	if not mouse_weapon_controls() or not can_control() or not _has_pointer_position or _pointer_over_ui():
-		cursor_icon.hide()
-		return
-	_sync_current_weapon()
-	var shown_weapon := selected_weapon if selected_weapon != null else current_weapon
-	if shown_weapon == null:
-		cursor_icon.hide()
-		return
-	cursor_icon.update_weapon(shown_weapon, selected_weapon != null, loadout.active_casting.can_cast(shown_weapon))
-	cursor_icon.follow_pointer(_pointer_position, get_viewport().get_visible_rect().size)
-	cursor_icon.show()
-
-func _pointer_over_ui() -> bool:
-	var hovered := get_viewport().gui_get_hovered_control()
-	return hovered != null and hovered.mouse_filter != Control.MOUSE_FILTER_IGNORE
 
 func _update_indicator() -> void:
 	loadout.active_casting.manual_aiming = selected_weapon != null

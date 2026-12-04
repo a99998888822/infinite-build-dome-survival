@@ -53,6 +53,12 @@ func add_light(global_position: Vector2, color: Color, energy: float, radius: fl
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"fx_particles", profiled)
+
+
+func _process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	for order_index in range(_order.size() - 1, -1, -1):

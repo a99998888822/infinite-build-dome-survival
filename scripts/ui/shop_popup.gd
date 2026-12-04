@@ -262,6 +262,8 @@ func _translate_purchase_error(reason: String) -> String:
 			return L10n.text("error.shop.closed")
 		"insufficient_gold_for_refresh":
 			return L10n.text("error.shop.reroll_insufficient_gold")
+		"weapon_not_unlocked", "release_locked":
+			return L10n.text("error.bank.weapon_not_unlocked")
 		_:
 			return L10n.text("error.shop.operation_failed")
 

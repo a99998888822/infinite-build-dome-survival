@@ -111,13 +111,13 @@
 
 ## 屏幕覆盖与环境
 
-战斗世界通常渲染到独立 SubViewport，再由主视口的 `WorldViewportLayer`（CanvasLayer -3）展示。环境底色层 -4、远景层 -2、洞窟边缘层 -1 以及夜幕/界面覆盖使用 CanvasLayer，不能把它们的层号与上表 Z 值混排。
+战斗世界通常渲染到独立 SubViewport，再由主视口的 `WorldViewportLayer`（CanvasLayer -3）展示。环境底色层 -4、远景层 -2、洞窟边缘层 -1 以及界面覆盖使用 CanvasLayer，不能把它们的层号与上表 Z 值混排。
 
-- 夜幕覆盖使用主视口 CanvasLayer 19，撤离方向提示使用 20。
-- HUD 使用 CanvasLayer 29，战斗工具覆盖 30，当前武器鼠标图标 40；属于界面/屏幕显示，不受“草簇与怪物之间”的规则约束。
+- 撤离方向提示使用主视口 CanvasLayer 20；夜间不再叠屏幕变暗覆盖层（原 CanvasLayer 19 已随黑雾一起删除）。
+- HUD 使用 CanvasLayer 29，战斗工具覆盖 30；属于界面/屏幕显示，不受“草簇与怪物之间”的规则约束。
 - 场景光照、云影和受击屏幕反馈还会修改 Shader、颜色或画面表现；它们不是一组可用世界 Z 排序的攻击实体。
 
-依据：[世界视口展示](../../scripts/core/game_root.gd)、[夜幕与撤离](../../scripts/battle/night_evacuation_visual.gd)、[鼠标图标](../../scripts/battle/active_combat_controller.gd)、[屏幕受击反馈](../../scripts/effects/combat_hit_feedback.gd)。
+依据：[世界视口展示](../../scripts/core/game_root.gd)、[撤离与地堡](../../scripts/battle/night_evacuation_visual.gd)、[屏幕受击反馈](../../scripts/effects/combat_hit_feedback.gd)。
 
 ## 后续调整建议（尚未实施）
 

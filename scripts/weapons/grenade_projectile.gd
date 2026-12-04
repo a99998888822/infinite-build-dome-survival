@@ -30,6 +30,7 @@ var _ground_visual: Node2D
 func initialize(source: WeaponInstance, event: DamageEvent, start: Vector2, target: Vector2) -> void:
 	weapon = source
 	damage_event = event.duplicate_event()
+	if damage_event.split_child: damage_event.mark_projectile_split()
 	start_position = start
 	target_position = target
 	flight_seconds = maxf(0.01, float(weapon.weapon_data.get("grenade_flight_seconds", 0.45)))
@@ -49,6 +50,12 @@ func initialize(source: WeaponInstance, event: DamageEvent, start: Vector2, targ
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_grenade", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if cancelled or bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	if is_instance_valid(weapon.owner_player) and not weapon.owner_player.alive:

@@ -1,0 +1,218 @@
+{
+  "sheet": "res://assets/ui/shared/ui_icon_sheet.png",
+  "canvas": [
+    384,
+    340
+  ],
+  "canvas_basis": "1920x1080 logical canvas, 1:1 source pixels",
+  "stat": 36,
+  "total": 36,
+  "total_display": 72,
+  "menu": 36,
+  "icons": {
+    "icon.waves": {
+      "source": "icon_waves.png",
+      "rect": [
+        2,
+        2,
+        36,
+        36
+      ],
+      "display": [
+        36,
+        36
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "icon.gold": {
+      "source": "icon_gold.png",
+      "rect": [
+        40,
+        2,
+        36,
+        36
+      ],
+      "display": [
+        36,
+        36
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "icon.max_hit": {
+      "source": "icon_max_hit.png",
+      "rect": [
+        78,
+        2,
+        36,
+        36
+      ],
+      "display": [
+        36,
+        36
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "icon.damage": {
+      "source": "icon_damage.png",
+      "rect": [
+        116,
+        2,
+        36,
+        36
+      ],
+      "display": [
+        36,
+        36
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "icon.talent_points": {
+      "source": "icon_talent_points.png",
+      "rect": [
+        154,
+        2,
+        36,
+        36
+      ],
+      "display": [
+        36,
+        36
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "icon.menu_battle": {
+      "source": "icon_menu_battle.png",
+      "rect": [
+        2,
+        42,
+        36,
+        36
+      ],
+      "display": [
+        36,
+        36
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "icon.menu_talent": {
+      "source": "icon_menu_talent.png",
+      "rect": [
+        40,
+        42,
+        36,
+        36
+      ],
+      "display": [
+        36,
+        36
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "icon.menu_settings": {
+      "source": "icon_menu_settings.png",
+      "rect": [
+        78,
+        42,
+        36,
+        36
+      ],
+      "display": [
+        36,
+        36
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "icon.menu_quit": {
+      "source": "icon_menu_quit.png",
+      "rect": [
+        116,
+        42,
+        36,
+        36
+      ],
+      "display": [
+        36,
+        36
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "button.normal": {
+      "source": "button_normal.png",
+      "rect": [
+        2,
+        90,
+        320,
+        78
+      ],
+      "display": [
+        320,
+        78
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "button.hover": {
+      "source": "button_hover.png",
+      "rect": [
+        2,
+        172,
+        320,
+        78
+      ],
+      "display": [
+        320,
+        78
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    },
+    "button.focus": {
+      "source": "button_focus.png",
+      "rect": [
+        2,
+        254,
+        320,
+        78
+      ],
+      "display": [
+        320,
+        78
+      ],
+      "scale": [
+        1.0,
+        1.0
+      ]
+    }
+  }
+}

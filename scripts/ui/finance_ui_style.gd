@@ -224,6 +224,7 @@ static func reason(code: String) -> String:
 		"insufficient_gold_for_refresh": L10n.text("error.bank.reroll_insufficient_gold"),
 		"already_purchased": L10n.text("error.bank.already_purchased"),
 		"weapon_already_owned": L10n.text("error.bank.weapon_already_owned"),
+		"weapon_not_unlocked": L10n.text("error.bank.weapon_not_unlocked"),
 		"load_capacity_exceeded": L10n.text("error.bank.insufficient_load"),
 		"upgrade_no_longer_available": L10n.text("error.bank.upgrade_requirements_changed"),
 		"relic_stack_limit": L10n.text("error.bank.relic_stack_limit"),

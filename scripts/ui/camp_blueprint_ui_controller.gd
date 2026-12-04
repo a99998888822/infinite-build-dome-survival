@@ -34,6 +34,7 @@ var _detail_next: Label
 var _detail_cost: Label
 var _detail_purchase: Button
 var _currency_label: Label
+var _currency_icon: TextureRect
 var _reset_button: Button
 var _back_button: Button
 var _hint: Label
@@ -125,6 +126,14 @@ func _build_interface() -> void:
 	_currency_label = _label(33, TEXT)
 	_currency_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content.add_child(_currency_label)
+	# The balance shares the settlement's talent-point glyph from the UI sheet.
+	_currency_icon = TextureRect.new()
+	_currency_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_currency_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_currency_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_currency_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_currency_icon.texture = UiIconSheet.atlas("icon.talent_points")
+	_content.add_child(_currency_icon)
 	var index := 0
 	for building in CampProgression.get_building_records():
 		for option in building.get("upgrade_options", []):
@@ -133,7 +142,10 @@ func _build_interface() -> void:
 			row.position = Vector2(26.666667 + floori(index / 14.0) * 236.666667, 86.666667 + (index % 14) * 33.333333)
 			row.size = Vector2(233.333333, 33.333333)
 			_summary_panel.add_child(row)
-			_summary_values[str(option.stat)] = row
+			var stat_key := str(option.stat)
+			if not _summary_values.has(stat_key):
+				_summary_values[stat_key] = []
+			_summary_values[stat_key].append(row)
 			index += 1
 	_reset_button = _button("", 20)
 	_reset_button.pressed.connect(_on_reset_pressed)
@@ -266,8 +278,28 @@ func _layout_content() -> void:
 	# Re-apply the selected record so a resized viewport keeps the details intact.
 	if _selected_id.is_empty(): _layout_detail_purchase()
 	else: _refresh_detail()
+	_layout_currency_icon()
 	_apply_view()
 	queue_redraw()
+
+
+func _layout_currency_icon() -> void:
+	## The balance text is centered in a wide label, so the glyph is placed from
+	## the measured text edge instead of a fixed offset. Vertically it follows the
+	## font's ascent/descent, not the label rect: the label is top aligned, so a
+	## rect-centred glyph sat visibly below the digits.
+	if _currency_icon == null or _currency_label == null: return
+	var icon_size := float(UiIconSheet.stat_size())
+	var gap := 10.0
+	var font := _currency_label.get_theme_font("font")
+	var font_size := _currency_label.get_theme_font_size("font_size")
+	var text_width := font.get_string_size(_currency_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
+	var text_left := _currency_label.position.x + (_currency_label.size.x - text_width) * 0.5
+	var text_center := _currency_label.position.y + (font.get_ascent(font_size) + font.get_descent(font_size)) * 0.5
+	_currency_icon.size = Vector2.ONE * icon_size
+	_currency_icon.position = Vector2(
+		roundf(text_left - gap - icon_size),
+		roundf(text_center - icon_size * 0.5))
 
 
 func _layout_detail_purchase(cost_row_y := 150.0) -> void:
@@ -421,16 +453,22 @@ func _refresh_summary() -> void:
 	var visible_count := 0
 	for stat in _summary_values:
 		var value := float(totals.get(stat, 0.0))
-		var label: Label = _summary_values[stat]
-		label.visible = not is_zero_approx(value)
-		label.text = "%s %s" % [_stat_name(stat), _signed_number(value)] if label.visible else ""
-		if not label.visible: continue
+		# Two facilities may sell the same attribute; only the first row is used.
+		var labels: Array = _summary_values[stat]
+		for label: Label in labels:
+			label.visible = false
+		if is_zero_approx(value):
+			continue
+		var label: Label = labels[0]
+		label.visible = true
+		label.text = "%s %s" % [_stat_name(stat), _signed_number(value)]
 		label.position = Vector2(26.666667 + floori(visible_count / 14.0) * 236.666667, 86.666667 + (visible_count % 14) * 33.333333)
 		label.add_theme_color_override("font_color", PALETTE.ACTIVE)
 		visible_count += 1
 	_summary_empty.text = L10n.text("ui.talent_tree.empty")
 	_summary_empty.visible = visible_count == 0
 	_currency_label.text = L10n.text("ui.talent_tree.balance") % str(CampProgression.get_camp_currency())
+	_layout_currency_icon()
 	_summary_title.text = L10n.source("升级属性汇总")
 	_reset_button.text = L10n.text("ui.camp.reset_upgrades")
 	_back_button.text = L10n.text("ui.common.return_to_main_menu")
@@ -536,6 +574,7 @@ func _building_benefits(record: Dictionary, level: int) -> String:
 	var stats: Dictionary = {}
 	var perks := PackedStringArray()
 	var first_tier := false
+	var opening_levels := 0
 	for level_key in record.get("levels", {}):
 		if int(level_key) > level: continue
 		for effect in record.levels[level_key]:
@@ -546,12 +585,15 @@ func _building_benefits(record: Dictionary, level: int) -> String:
 				var unlock := str(effect.get("unlock", ""))
 				if unlock.begins_with("camp_upgrade_"): first_tier = true
 				elif unlock == "run_start_random_relic": perks.append(L10n.text("ui.talent_tree.start_relic"))
-				elif unlock == "run_start_double_level": perks.append(L10n.text("ui.talent_tree.start_levels"))
+				elif unlock == "run_start_level_one" or unlock == "run_start_level_two": opening_levels += 1
 				else: perks.append(L10n.source(str(effect.get("name", ""))))
+	if opening_levels > 0:
+		perks.append(L10n.text("ui.talent_tree.start_levels") % opening_levels)
 	var entries := PackedStringArray()
 	for stat in stats: entries.append(_stat_name(stat) + _signed_number(float(stats[stat])))
 	entries.append_array(perks)
-	if entries.is_empty(): return L10n.text("ui.talent_tree.first_tier_obtained" if first_tier else "ui.talent_tree.none")
+	if entries.is_empty():
+		return L10n.text("ui.talent_tree.first_tier_obtained" if first_tier and level <= 1 else "ui.talent_tree.none")
 	return L10n.text("ui.talent_tree.benefit_separator").join(entries)
 
 
@@ -572,12 +614,42 @@ func _purchase_selected() -> void:
 	if _selected_id.is_empty(): return
 	var node: TalentNodeButton = _nodes[_selected_id]
 	if node.disabled: return
+	var visible_before := _visible_node_ids()
 	var success := false
 	if node.building:
 		success = CampProgression.upgrade_building(_selected_id) if node.lit else CampProgression.purchase_building_unlock(_selected_id)
 	else: success = CampProgression.purchase_upgrade(_selected_id)
 	if success: AudioManager.play_ui_sfx("purchase_success")
 	_refresh_all()
+	if success: _reveal_new_nodes(visible_before)
+
+
+func _visible_node_ids() -> Dictionary:
+	var ids: Dictionary = {}
+	for id in _nodes:
+		if _nodes[id].visible: ids[id] = true
+	return ids
+
+
+func _reveal_new_nodes(before: Dictionary) -> void:
+	# The next node in a chain appears the moment its prerequisite is bought, but
+	# it can land above or below the page. Pan just enough to show it instead of
+	# leaving the purchase looking like it did nothing.
+	var bounds := Rect2()
+	var found := false
+	var to_content := _content.get_global_transform().affine_inverse()
+	for id in _nodes:
+		var node: TalentNodeButton = _nodes[id]
+		if not node.visible or before.has(id): continue
+		var screen := node.get_global_rect()
+		var rect := Rect2(to_content * screen.position, screen.size)
+		bounds = rect if not found else bounds.merge(rect)
+		found = true
+	if not found: return
+	var safe := Rect2(Vector2(24, 130), _content.size - Vector2(48, 250))
+	if safe.intersects(bounds): return
+	_pan += safe.get_center() - bounds.get_center()
+	_apply_view()
 
 
 func _on_reset_pressed() -> void:

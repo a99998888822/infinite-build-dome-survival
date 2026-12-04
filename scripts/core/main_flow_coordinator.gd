@@ -206,16 +206,17 @@ func start_confirmed_battle() -> bool:
 	_first_guide_pending = CombatSettings.should_show_combat_guide()
 	if _first_guide_pending:
 		_set_battle_runtime_paused(true)
-		if CampProgression.has_unlock("run_start_double_level"):
-			request_shared_reward_shop_popup(2, "camp_start_level")
-			request_shared_reward_shop_popup(3, "camp_start_level")
+		var opening_levels := CampProgression.get_run_start_level_bonus()
+		if opening_levels > 0:
+			for offset in opening_levels:
+				request_shared_reward_shop_popup(2 + offset, "camp_start_level")
 		else:
 			_begin_combat_guide()
 		return true
 	var started := request_next_wave()
-	if started and CampProgression != null and CampProgression.has_method("has_unlock") and CampProgression.has_unlock("run_start_double_level"):
-		request_shared_reward_shop_popup(2, "camp_start_level")
-		request_shared_reward_shop_popup(3, "camp_start_level")
+	if started and CampProgression != null and CampProgression.has_method("get_run_start_level_bonus"):
+		for offset in CampProgression.get_run_start_level_bonus():
+			request_shared_reward_shop_popup(2 + offset, "camp_start_level")
 	return started
 
 
@@ -736,7 +737,7 @@ func present_battle_result(victory: bool, summary: Dictionary = {}) -> void:
 	current_battle_summary = RunSettlement.build(statistics.freeze(), victory, current_difficulty_id, str(summary.get("reason", "")) == "retreat")
 	current_battle_summary["end_wave"] = maxi(current_wave_index + 1, 1)
 	current_battle_summary["reason"] = str(summary.get("reason", ""))
-	current_battle_summary["paid"] = CampProgression.apply_final_settlement(int(current_battle_summary.camp_currency), str(current_battle_summary.run_id))
+	current_battle_summary["paid"] = CampProgression.apply_run_settlement(int(current_battle_summary.talent_points), str(current_battle_summary.run_id))
 	if _bound_wave_manager != null:
 		_bound_wave_manager.running = false
 		_bound_wave_manager.clear_battle_entities()
@@ -757,7 +758,7 @@ func present_battle_result(victory: bool, summary: Dictionary = {}) -> void:
 func confirm_battle_result() -> void:
 	if current_state != STATE_BATTLE_RESULT: return
 	if not bool(current_battle_summary.get("paid", false)):
-		current_battle_summary["paid"] = CampProgression.apply_final_settlement(int(current_battle_summary.camp_currency), str(current_battle_summary.run_id))
+		current_battle_summary["paid"] = CampProgression.apply_run_settlement(int(current_battle_summary.talent_points), str(current_battle_summary.run_id))
 		battle_result_changed.emit(current_victory, current_battle_summary.duplicate(true))
 		if not bool(current_battle_summary.paid): return
 	enter_start_page()
@@ -1302,6 +1303,7 @@ func get_preparation_payload() -> Dictionary:
 		if not specialization.offer.is_empty() and not bool(specialization.offer.purchased):
 			payload["battle_specialization"]["principal_after_payment"] = _bound_wave_manager.finance_system.project_specialization_principal(int(specialization.offer.price))
 		payload["goblin_loan"] = _bound_wave_manager.goblin_loans.snapshot(get_current_gold())
+		payload["bunker_tax"] = _bound_wave_manager.get_bunker_tax_report()
 		payload["strong_refresh"] = has_strong_refresh()
 		payload["interest_pact"] = _bound_wave_manager.goblin_trades.interest_pact
 		payload["interest_pact_terms"] = _bound_wave_manager.goblin_trades.get_interest_pact_terms()
@@ -1520,6 +1522,8 @@ func get_offer_unavailable_reason(offer: Dictionary, check_gold: bool = true) ->
 	if str(offer.get("offer_type", "")) in [ShopOfferGenerator.OFFER_NEW_WEAPON, ShopOfferGenerator.OFFER_WEAPON_UPGRADE]:
 		if bool(DataRegistry.get_record("weapons", target).get("release_locked", false)):
 			return "release_locked"
+		if str(offer.get("offer_type", "")) == ShopOfferGenerator.OFFER_NEW_WEAPON and not CampProgression.is_weapon_unlocked(target):
+			return "weapon_not_unlocked"
 	match str(offer.get("offer_type", "")):
 		ShopOfferGenerator.OFFER_NEW_WEAPON:
 			if _bound_loadout == null or _bound_loadout.has_weapon(target):

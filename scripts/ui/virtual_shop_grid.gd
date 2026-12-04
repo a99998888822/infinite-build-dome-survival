@@ -16,8 +16,6 @@ var _columns := 4
 var _last_start := -1
 var _logical_focus := 0
 var _card_height := CARD_HEIGHT
-var _pending_card_height := 0.0
-var _height_update_queued := false
 var _card_min_width := CARD_MIN_WIDTH
 var _content_revision := 0
 
@@ -42,7 +40,6 @@ func set_offers(next_offers: Array, reset_scroll: bool = false) -> void:
 	offers = next_offers
 	_card_height = 220.0 if MobileProfile.is_mobile() else CARD_HEIGHT
 	_card_min_width = 172.0 if MobileProfile.is_mobile() else CARD_MIN_WIDTH
-	_pending_card_height = 0.0
 	if reset_scroll:
 		_logical_focus = 0
 		scroll.scroll_vertical = 0
@@ -87,7 +84,6 @@ func _refresh_pool(force: bool = false) -> void:
 		card.purchase_requested.connect(func(offer): purchase_requested.emit(offer))
 		card.preview_requested.connect(func(offer): preview_requested.emit(offer))
 		card.preview_cleared.connect(func(): preview_cleared.emit())
-		card.minimum_height_requested.connect(_grow_card_height)
 		card.buy_button.gui_input.connect(_on_card_key.bind(card))
 		card.buy_button.focus_entered.connect(func(): _logical_focus = int(card.get_meta("offer_index", 0)))
 		_pool.append(card)
@@ -108,26 +104,6 @@ func _refresh_pool(force: bool = false) -> void:
 			card.refresh_availability(reason, gold)
 		card.position = Vector2((index % _columns) * (width + GAP), (index / _columns) * (_card_height + GAP))
 		card.size = Vector2(width, _card_height)
-
-
-func _grow_card_height(height: float) -> void:
-	if height <= _card_height:
-		return
-	_pending_card_height = maxf(_pending_card_height, height)
-	if _height_update_queued:
-		return
-	_height_update_queued = true
-	_apply_card_height.call_deferred()
-
-
-func _apply_card_height() -> void:
-	_height_update_queued = false
-	if _pending_card_height <= _card_height:
-		return
-	_card_height = _pending_card_height
-	_pending_card_height = 0.0
-	canvas.custom_minimum_size.y = maxf(0, ceilf(float(offers.size()) / float(_columns)) * (_card_height + GAP) - GAP)
-	_refresh_pool(true)
 
 
 func _on_card_key(event: InputEvent, card: PreparationOfferCard) -> void:

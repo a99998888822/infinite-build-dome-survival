@@ -97,6 +97,9 @@ script = ExtResource("27_utility")
 script = ExtResource("24_wetland")
 grass_clusters_enabled = false
 scenery_config_path = "res://data_config/cavern_meadow_battlefield.json"
+battle_obstacle_catalog_path = "res://data_config/battle_obstacles.json"
+obstacle_shadow_strength = 2.0
+obstacle_shadow_min_opacity = 0.16
 
 [node name="StoneBrickFloor" type="Sprite2D" parent="CombatRenderWorld"]
 visible = false

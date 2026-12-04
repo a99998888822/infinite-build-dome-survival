@@ -1,18 +1,23 @@
 extends RefCounted
 
 const EFFECT_CONTEXT_SCRIPT = preload("res://scripts/effects/effect_context.gd")
+const DIAGNOSTICS = preload("res://scripts/battle/combat_diagnostics.gd")
 static var _cached_frame := -1
 static var _entries: Dictionary = {}
 const MAX_FRAME_CONTEXTS := 64
 
 
 static func build_weapon_context(weapon: Variant, effect_id: String, base_parameters: Dictionary = {}, attachment_item_id: String = "") -> RefCounted:
-	return _build_context(_capture_inputs(weapon, effect_id, base_parameters, attachment_item_id))
+	var phase := DIAGNOSTICS.begin_impact_phase()
+	var context := _build_context(_capture_inputs(weapon, effect_id, base_parameters, attachment_item_id))
+	DIAGNOSTICS.finish_impact_phase("context", phase)
+	return context
 
 
 # Read-only contexts for repeated reaction detonations. Compare actual inputs,
 # including modifiers and attachment order, so a damage callback can change them.
 static func build_cached_weapon_context(weapon: Variant, effect_id: String, base_parameters: Dictionary = {}, attachment_item_id: String = "") -> RefCounted:
+	var phase := DIAGNOSTICS.begin_impact_phase()
 	var frame := Engine.get_process_frames()
 	if frame != _cached_frame:
 		_entries.clear()
@@ -22,9 +27,11 @@ static func build_cached_weapon_context(weapon: Variant, effect_id: String, base
 	var key := str(weapon.get_instance_id() if weapon != null else 0) + ":" + effect_id + "\u001f" + attachment_item_id
 	var entry: Dictionary = _entries.get(key, {})
 	if not entry.is_empty() and _matches_cached_weapon(weapon, effect_id, base_parameters, attachment_item_id, entry):
+		DIAGNOSTICS.finish_impact_phase("context", phase)
 		return entry.context
 	var inputs := _capture_inputs(weapon, effect_id, base_parameters, attachment_item_id)
 	if not entry.is_empty() and inputs == entry.inputs:
+		DIAGNOSTICS.finish_impact_phase("context", phase)
 		return entry.context
 	entry = {"inputs": inputs, "context": _build_context(inputs), "weapon_id": 0, "modifiers": []}
 	# Only the concrete weapon's getters have the known backing data below.
@@ -34,6 +41,7 @@ static func build_cached_weapon_context(weapon: Variant, effect_id: String, base
 		entry.modifiers = weapon.effect_modifiers.duplicate(true)
 	if _entries.size() >= MAX_FRAME_CONTEXTS: _entries.clear()
 	_entries[key] = entry
+	DIAGNOSTICS.finish_impact_phase("context", phase)
 	return entry.context
 
 

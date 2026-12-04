@@ -3,6 +3,7 @@ render_mode unshaded;
 #include "res://shaders/battle/meadow/sunlight/sunlight.gdshaderinc"
 uniform vec2 object_root;
 uniform sampler2D face_mask : filter_nearest, repeat_disable;
+uniform bool has_face_mask = true;
 uniform bool mask_flip = false;
 uniform vec2 view_size = vec2(1280.0,720.0);
 uniform float fade_start = 95.0;
@@ -28,7 +29,7 @@ float hero_alpha(vec2 point) {
 void fragment() {
     float height = max(0.0,object_root.y-world_point.y);
     vec2 plane = ground_plane(vec2(world_point.x,object_root.y))-vec2(.42,.32)*height;
-    float face = texture(face_mask,vec2(mask_flip ? 1.0-UV.x : UV.x,UV.y)).r;
+    float face = has_face_mask ? texture(face_mask,vec2(mask_flip ? 1.0-UV.x : UV.x,UV.y)).r : .35 + .45*(1.0-UV.y);
     COLOR.rgb = receive_sun(COLOR.rgb,plane,face,1.0);
 	// Paint on opaque stone pixels only. Exposed parts of the real animated
 	// character retain their normal rendering and never receive a duplicate.

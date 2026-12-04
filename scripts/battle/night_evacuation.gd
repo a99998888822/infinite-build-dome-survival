@@ -19,7 +19,10 @@ var spawn_authorized := false
 var flank_spawn_authorized := false
 var spawn_timers: Array[float] = []
 var rng := RandomNumberGenerator.new()
-var reward_remainder := 0.0
+## Night has begun for this wave. Decay only applies to orbs collected after it.
+var begun := false
+var exp_reward_remainder := 0.0
+var gold_reward_remainder := 0.0
 var spawned_count := 0
 var extracted_count := 0
 var next_hunter_at := 33.0
@@ -52,7 +55,9 @@ func reset() -> void:
 	spawn_authorized = false
 	flank_spawn_authorized = false
 	elapsed = 0.0
-	reward_remainder = 0.0
+	begun = false
+	exp_reward_remainder = 0.0
+	gold_reward_remainder = 0.0
 	spawned_count = 0
 	next_hunter_at = 33.0
 	next_flank_at = float(config.flank_first_seconds)
@@ -98,6 +103,7 @@ func begin() -> void:
 	previous_foot = foot_position()
 	elapsed = 0.0
 	active = true
+	begun = true
 	manager.cleanup_active = true
 	manager.cleanup_time_left = 0.0
 	manager.spawn_timers_ms.clear()
@@ -290,17 +296,21 @@ func apply_pressure(enemy: EnemyController) -> void:
 func reward_multiplier() -> float:
 	return maxf(float(config.minimum_reward_multiplier),pow(.5,maxf(0,elapsed-float(config.reward_decay_start))/float(config.reward_decay_period)))
 
-func scale_reward_actions(actions: Array[Dictionary]) -> Array[Dictionary]:
-	var result: Array[Dictionary] = []
-	for source in actions:
-		var action := source.duplicate(true)
-		if str(action.get("type",""))=="exp_orb":
-			var exact := float(action.amount)*reward_multiplier()+reward_remainder
-			action.amount = floori(exact)
-			reward_remainder = exact-float(action.amount)
-			if int(action.amount)<=0: continue
-		result.append(action)
-	return result
+
+## Every exp orb collected after nightfall is valued at the current night
+## multiplier, whether it dropped now or was left on the ground at dusk. Exp and
+## gold decay on separate remainders so neither channel silently rounds down.
+func decay_exp_orb(exp_amount: int, gold_amount: int) -> Vector2i:
+	var multiplier := reward_multiplier() if begun else 1.0
+	if is_equal_approx(multiplier, 1.0):
+		return Vector2i(maxi(0, exp_amount), maxi(0, gold_amount))
+	var exact_exp := float(maxi(0, exp_amount)) * multiplier + exp_reward_remainder
+	var exp_out := floori(exact_exp + 0.00000001)
+	exp_reward_remainder = maxf(0.0, exact_exp - float(exp_out))
+	var exact_gold := float(maxi(0, gold_amount)) * multiplier + gold_reward_remainder
+	var gold_out := floori(exact_gold + 0.00000001)
+	gold_reward_remainder = maxf(0.0, exact_gold - float(gold_out))
+	return Vector2i(exp_out, gold_out)
 
 
 ## The lockdown starts once the night reward has decayed to its configured floor.

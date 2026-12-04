@@ -17,6 +17,11 @@ var economy_log: EconomyLogPanel
 var portrait: BankCounterPortrait
 var trade_presentation: GoblinTradePresentation
 var interest_arrival: InterestArrivalPresentation
+## The bunker tax receipt reuses the arrival card and plays before interest.
+var bunker_tax_arrival: InterestArrivalPresentation
+var _arrival_queue: Array[Dictionary] = []
+var _active_arrival := ""
+var _last_bunker_tax_id := ""
 var loan_presentation: GoblinLoanPresentation
 var shop_grid: VirtualShopGrid
 var workbench: EnchantmentWorkbench
@@ -166,6 +171,7 @@ func configure(next_payload: Dictionary) -> void:
 		if not settlements.is_empty() and settlements.back().has("challenge_settlement"):
 			_feedback.text = "ui.bank.challenge_deposit_done" if settlements.back().challenge_settlement.has("deposited") else "ui.challenge.settled"
 		FinanceUIStyle.label(_feedback, 20, FinanceUIStyle.MUTED)
+	_sync_bunker_tax_arrival()
 	_sync_interest_arrival()
 	_sync_live_trade()
 	loan_presentation.configure(payload.get("goblin_loan",{}))
@@ -177,13 +183,52 @@ func _sync_interest_arrival() -> void:
 	if report.is_empty() or str(report.id).is_empty() or str(report.id) == _last_arrival_id: return
 	_last_arrival_id = str(report.id)
 	_tooltip.hide()
-	interest_arrival.present(report)
+	_enqueue_arrival("interest", report)
+
+
+func _sync_bunker_tax_arrival() -> void:
+	var report := BunkerTaxReport.build(payload.get("bunker_tax", {}))
+	if report.is_empty() or str(report.id) == _last_bunker_tax_id: return
+	_last_bunker_tax_id = str(report.id)
+	_tooltip.hide()
+	_enqueue_arrival("bunker_tax", report)
+
+
+func _enqueue_arrival(kind: String, report: Dictionary) -> void:
+	_arrival_queue.append({"kind": kind, "report": report})
+	_present_next_arrival()
+
+
+func _present_next_arrival() -> void:
+	if not _active_arrival.is_empty() or _arrival_queue.is_empty(): return
+	var entry: Dictionary = _arrival_queue.pop_front()
+	_active_arrival = str(entry.kind)
+	var card := bunker_tax_arrival if _active_arrival == "bunker_tax" else interest_arrival
+	if card == null:
+		_active_arrival = ""
+		return
+	card.present(entry.report)
 	_layout()
+
+
+func _on_arrival_finished() -> void:
+	_active_arrival = ""
+	_present_next_arrival()
 
 
 func reset_interest_arrival() -> void:
 	_last_arrival_id = ""
-	interest_arrival.stop()
+	_last_bunker_tax_id = ""
+	_stop_arrivals()
+
+
+## Stops whatever receipt is on screen without re-arming the dedupe ids: closing
+## the bank must not replay the same receipt when it is reopened.
+func _stop_arrivals() -> void:
+	_arrival_queue.clear()
+	_active_arrival = ""
+	if interest_arrival != null: interest_arrival.stop()
+	if bunker_tax_arrival != null: bunker_tax_arrival.stop()
 
 
 func _on_interest_arrived(amount: int) -> void:
@@ -205,6 +250,16 @@ func _on_interest_arrived(amount: int) -> void:
 				affordable = offer
 	if not affordable.is_empty():
 		_feedback.text = L10n.text("ui.bank.interest_purchase_hint") % [amount, L10n.record_text(affordable, "display_name", "ui.bank.shop.product")]
+	FinanceUIStyle.label(_feedback, 20, FinanceUIStyle.GOLD)
+
+
+func _on_bunker_tax_arrived(amount: int) -> void:
+	if _arrival_pulse != null and _arrival_pulse.is_valid(): _arrival_pulse.kill()
+	_summary.modulate = Color("fff0a4")
+	_arrival_pulse = create_tween()
+	_arrival_pulse.tween_property(_summary, "modulate", Color.WHITE, 0.6)
+	if amount <= 0: return
+	_feedback.text = L10n.text("ui.bunker.tax.feedback") % amount
 	FinanceUIStyle.label(_feedback, 20, FinanceUIStyle.GOLD)
 
 
@@ -249,12 +304,27 @@ func show_popup() -> void:
 	_enchantment_notice_shown = false
 	show()
 	_layout()
-	if interest_arrival.is_active(): interest_arrival.grab_focus()
+	if _arrival_active(): _active_arrival_card().grab_focus()
+
+
+func _active_arrival_card() -> InterestArrivalPresentation:
+	if bunker_tax_arrival != null and bunker_tax_arrival.is_active(): return bunker_tax_arrival
+	return interest_arrival
+
+
+func _arrival_active() -> bool:
+	return (interest_arrival != null and interest_arrival.is_active()) \
+		or (bunker_tax_arrival != null and bunker_tax_arrival.is_active())
+
+
+func _skip_active_arrival() -> void:
+	var card := _active_arrival_card()
+	if card != null and card.is_active(): card.skip()
 
 
 func hide_popup() -> void:
 	_enchantment_notice.hide()
-	interest_arrival.stop()
+	_stop_arrivals()
 	cancel_trade("finance_closed")
 	hide()
 	_sale_layer.hide()
@@ -287,7 +357,7 @@ func cancel_trade(reason: String) -> void:
 
 func _on_trade_cancelled(reason: String) -> void:
 	if reason in ["rejected", "accepted", "purchase", "sale", "deposit", "withdraw", "refresh", "resolved"]:
-		interest_arrival.skip()
+		_skip_active_arrival()
 	if not _live_trade_token.is_empty():
 		_live_trade_token = ""
 		if flow != null: flow.cancel_goblin_trade()
@@ -493,6 +563,12 @@ func _build() -> void:
 	interest_arrival = InterestArrivalPresentation.new()
 	main_panel.add_child(interest_arrival)
 	interest_arrival.arrived.connect(_on_interest_arrived)
+	interest_arrival.finished.connect(_on_arrival_finished)
+	bunker_tax_arrival = InterestArrivalPresentation.new()
+	bunker_tax_arrival.name = "BunkerTaxArrival"
+	main_panel.add_child(bunker_tax_arrival)
+	bunker_tax_arrival.arrived.connect(_on_bunker_tax_arrived)
+	bunker_tax_arrival.finished.connect(_on_arrival_finished)
 	var loan_layer := CanvasLayer.new()
 	loan_layer.name = "LoanLayer"
 	loan_layer.layer = 32
@@ -671,6 +747,8 @@ func _layout() -> void:
 		var half_size := Vector2(minf(center.x - screen_rect.position.x - 16, main_panel.get_global_rect().end.x - center.x), center.y - main_panel.global_position.y)
 		var receipt_rect := Rect2(center - half_size - main_panel.global_position, half_size * 2)
 		interest_arrival.arrange(screen_rect.size, Vector2(88, 42 if short_window else 56), receipt_rect)
+		if bunker_tax_arrival != null:
+			bunker_tax_arrival.arrange(screen_rect.size, Vector2(88, 42 if short_window else 56), receipt_rect)
 	_place(_tabs, Rect2(work_x, body_y, work_w, 28 if short_window else 30))
 	var content_y := body_y + (34.0 if short_window else 40.0)
 	var content_h := maxf(24, body_bottom - content_y)
@@ -899,7 +977,7 @@ func _buy_specialization(token: String, choice_id: String) -> void:
 	if flow == null: return
 	var result := flow.purchase_battle_specialization(token, choice_id)
 	if bool(result.get("success", false)):
-		interest_arrival.skip()
+		_skip_active_arrival()
 		_feedback_message(L10n.text("ui.bank.purchase_done_prefix") + L10n.text(str(result.name_key)), true)
 	else:
 		show_error(str(result.get("reason", "")))
@@ -932,7 +1010,7 @@ func _open_sale(kind: String, id: String) -> void:
 	if not bool(_quote.get("success", false)):
 		show_error(str(_quote.get("reason", "")))
 		return
-	interest_arrival.skip()
+	_skip_active_arrival()
 	_tooltip.hide()
 	var sale_extent := 32.0 if kind == "enchantment" else 36.0
 	# Reset a reused dialog's previous binding so weapon/enchantment tiers stay distinct.
@@ -1034,8 +1112,8 @@ func handle_back_request() -> bool:
 		return false
 	if loan_presentation.is_active():
 		loan_presentation.dismiss_quote()
-	elif interest_arrival.is_active():
-		interest_arrival.skip()
+	elif _arrival_active():
+		_skip_active_arrival()
 	elif _sale_layer.visible:
 		_sale_layer.hide()
 	else:
@@ -1070,7 +1148,7 @@ func _input(event: InputEvent) -> void:
 
 func _observe_disabled_purchase(point: Vector2) -> void:
 	if not is_visible_in_tree() or not main_panel.is_visible_in_tree() or flow == null or flow.get_current_state()!=MainFlowCoordinator.STATE_FINANCE_POPUP: return
-	if _sale_layer.visible or loan_presentation.is_active() or interest_arrival.is_active() or not _shop.is_visible_in_tree(): return
+	if _sale_layer.visible or loan_presentation.is_active() or _arrival_active() or not _shop.is_visible_in_tree(): return
 	if economy_log.panel.visible and economy_log.panel.get_global_rect().has_point(point): return
 	if not shop_grid.scroll.get_global_rect().has_point(point): return
 	for card: PreparationOfferCard in shop_grid._pool:

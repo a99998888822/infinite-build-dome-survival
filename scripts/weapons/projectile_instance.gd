@@ -20,6 +20,9 @@ const DESTRUCTIBLE_TEST_AREA_SCRIPT = preload("res://scripts/terrain/destructibl
 const EFFECT_PARAMETER_RESOLVER_SCRIPT = preload("res://scripts/effects/effect_parameter_resolver.gd")
 const COMBAT_EFFECT_WORLD_SCRIPT = preload("res://scripts/effects/combat_effect_world.gd")
 const PLASMA_VISUAL_SCRIPT = preload("res://scripts/effects/plasma_ball_visual.gd")
+const DIAGNOSTICS = preload("res://scripts/battle/combat_diagnostics.gd")
+
+static var skip_empty_plasma_impacts := OS.get_cmdline_user_args().has("--skip-empty-plasma-impacts")
 
 var projectile_id: String = ""
 var weapon: WeaponInstance = null
@@ -61,14 +64,17 @@ func initialize(
 	visual_scale: float,
 	spawn_projectile_callback: Callable = Callable(),
 	ignored_target_ids: Dictionary = {},
-	split_depth: int = 0
+	split_depth: int = 0,
+	trace: Callable = Callable()
 ) -> bool:
 	if source_weapon == null or source_damage_event == null:
 		return false
+	var started := Time.get_ticks_usec() if trace.is_valid() else 0
 	CombatRenderWorld.set_world_layer(self, CombatRenderWorld.ATTACK_Z)
 	weapon = source_weapon
 	damage_event = source_damage_event.duplicate_event()
 	if split_depth == 0 and not source_weapon.is_bounce_attack: damage_event.proc_budget = {}
+	if split_depth > 0 and damage_event.split_child: damage_event.mark_projectile_split()
 	projectile_id = source_projectile_id.strip_edges()
 	global_position = start_position
 	direction = flight_direction.normalized() if not flight_direction.is_zero_approx() else Vector2.RIGHT
@@ -101,12 +107,21 @@ func initialize(
 	collision_shape.disabled = true
 	add_child(collision_shape)
 	collision_shape.set_deferred("disabled", false)
+	if started > 0:
+		trace.call("projectile_collision_setup", started, weapon.weapon_id)
+		started = Time.get_ticks_usec()
 
 	if _is_plasma_projectile():
-		_sorted_visual = preload("res://scripts/effects/combat_sorted_visual.gd").attach(self)
+		_sorted_visual = preload("res://scripts/effects/combat_sorted_visual.gd").attach(self, trace, weapon.weapon_id)
+		var visual_started := Time.get_ticks_usec() if started > 0 else 0
 		_plasma_visual = PLASMA_VISUAL_SCRIPT.new()
 		_sorted_visual.add_child(_plasma_visual)
-		_plasma_visual.initialize(weapon, projectile_id)
+		if visual_started > 0:
+			trace.call("plasma_visual_attach", visual_started, weapon.weapon_id)
+			visual_started = Time.get_ticks_usec()
+		_plasma_visual.initialize(weapon, projectile_id, trace)
+		if visual_started > 0:
+			trace.call("plasma_visual_initialize", visual_started, weapon.weapon_id)
 	elif weapon.weapon_id == "weapon_void_blade":
 		_wood_arrow_visual = preload("res://scripts/effects/wood_arrow_visual.gd").new()
 		_wood_arrow_visual.rotation = direction.angle()
@@ -120,6 +135,9 @@ func initialize(
 		sprite.scale = Vector2.ONE * visual_scale * weapon.get_projectile_visual_scale()
 		sprite.rotation = direction.angle()
 		add_child(sprite)
+	if started > 0:
+		trace.call("projectile_visual", started, weapon.weapon_id)
+		started = Time.get_ticks_usec()
 
 	if _split_depth == 0 and not _is_plasma_projectile() and _wood_arrow_visual == null:
 		var trail_context := EFFECT_PARAMETER_RESOLVER_SCRIPT.build_weapon_context(weapon, "projectile_trail")
@@ -130,10 +148,18 @@ func initialize(
 		})
 
 	body_entered.connect(_on_body_entered)
+	if started > 0:
+		trace.call("projectile_finalize", started, weapon.weapon_id)
 	return true
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"proj_projectile", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if not active:
 		return
 	if is_instance_valid(weapon.owner_player) and not weapon.owner_player.alive:
@@ -292,7 +318,10 @@ func _process_plasma_contact(delta: float) -> void:
 	if _plasma_tick_timer > 0.0 and _plasma_contact_hold_left > 0.0:
 		speed = contact_speed
 		return
+	var query_started := Time.get_ticks_usec() if DIAGNOSTICS.plasma_contact_profile_enabled else 0
 	var enemies := _query_plasma_enemies()
+	if query_started > 0:
+		DIAGNOSTICS.record_plasma_query(Time.get_ticks_usec() - query_started)
 	if enemies.is_empty():
 		# Keep the impact readable even when the first tick kills its target.
 		# Only movement lingers; damage still requires actual surface contact.
@@ -338,28 +367,50 @@ func _process_plasma_tick(enemies: Array[EnemyController]) -> void:
 		_destroy()
 		return
 	var contacted := false
+	var empty_impacts := 0
+	var skipped_impacts := 0
+	var batch_started := Time.get_ticks_usec() if DIAGNOSTICS.plasma_contact_profile_enabled else 0
+	var copy_usec := 0
+	var direct_usec := 0
+	var hits := 0
 	AudioManager.begin_combat_audio()
 	for enemy in enemies:
 		if enemy == null or not enemy.is_alive():
 			continue
+		var phase_started := Time.get_ticks_usec() if batch_started > 0 else 0
 		var tick_event := damage_event.duplicate_event()
 		tick_event.hit_position = enemy.global_position
+		if batch_started > 0:
+			copy_usec += Time.get_ticks_usec() - phase_started
 		# Each plasma ball can cast its enchantments up to five times per target,
 		# as set by PLASMA_ENCHANT_CASTS_PER_TARGET. Split children track their own
 		# per-target counts, and each cast uses the shared 20% damage scale below.
 		if _should_cast_enchantment(enemy):
-			var effect_event := tick_event.duplicate_event()
-			effect_event.damage = maxi(1, int(roundi(float(effect_event.damage) * PLASMA_ENCHANTMENT_DAMAGE_SCALE)))
-			# Elemental effects and reactions use original damage plus the elemental
-			# bonus, not damage. Keep their shared scale through delayed event copies.
-			effect_event.elemental_damage_scale *= PLASMA_ENCHANTMENT_DAMAGE_SCALE
-			COMBAT_EFFECT_WORLD_SCRIPT.trigger_weapon_impact(get_parent(), weapon, effect_event, enemy.global_position, direction, enemy)
+			if skip_empty_plasma_impacts and empty_impacts > 0:
+				skipped_impacts += 1
+			else:
+				var effect_event := tick_event.duplicate_event()
+				effect_event.damage = maxi(1, int(roundi(float(effect_event.damage) * PLASMA_ENCHANTMENT_DAMAGE_SCALE)))
+				# Elemental effects and reactions use original damage plus the elemental
+				# bonus, not damage. Keep their shared scale through delayed event copies.
+				effect_event.elemental_damage_scale *= PLASMA_ENCHANTMENT_DAMAGE_SCALE
+				if not COMBAT_EFFECT_WORLD_SCRIPT.trigger_weapon_impact(get_parent(), weapon, effect_event, enemy.global_position, direction, enemy):
+					empty_impacts += 1
 		if _split_depth == 0 and not _has_split and weapon.has_effect("split"):
 			_has_split = true
 			_spawn_split_projectiles(enemy.global_position)
+		if batch_started > 0:
+			phase_started = Time.get_ticks_usec()
 		enemy.take_attack_damage(tick_event.damage, tick_event, tick_event.is_critical, direction)
 		plasma_target_hit.emit(enemy, tick_event.damage)
+		if batch_started > 0:
+			direct_usec += Time.get_ticks_usec() - phase_started
+			hits += 1
 		contacted = true
+	if DIAGNOSTICS.enabled and empty_impacts + skipped_impacts > 0:
+		DIAGNOSTICS.count(&"plasma_empty_impacts", empty_impacts + skipped_impacts)
+		if skipped_impacts > 0:
+			DIAGNOSTICS.count(&"plasma_empty_impacts_skipped", skipped_impacts)
 	if contacted:
 		# One cue for the contact batch, never one per victim in the area.
 		AudioManager.play_weapon_hit_sfx(weapon.weapon_id)
@@ -368,6 +419,8 @@ func _process_plasma_tick(enemies: Array[EnemyController]) -> void:
 	_plasma_tick_timer = maxf(float(weapon.weapon_data.get("plasma_tick_interval", 0.1)), 0.01)
 	if _plasma_tick_count >= 5:
 		_destroy()
+	if batch_started > 0:
+		DIAGNOSTICS.record_plasma_batch(Time.get_ticks_usec() - batch_started, copy_usec, direct_usec, hits)
 
 
 func _get_target_hit_limit() -> int:

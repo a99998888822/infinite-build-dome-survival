@@ -4,6 +4,7 @@ class_name ElementReactionResolver
 const REACTION_VISUAL = preload("res://scripts/effects/element_reaction_visual.gd")
 const REACTION_TEXT = preload("res://scripts/effects/element_reaction_text.gd")
 const REFLECTION = preload("res://scripts/effects/light_reflection_effect.gd")
+const DIAGNOSTICS = preload("res://scripts/battle/combat_diagnostics.gd")
 
 const ELEMENT_WATER: String = "water"
 const ELEMENT_FIRE: String = "fire"
@@ -24,6 +25,9 @@ const DEFAULT_LIGHT_DURATION: float = 5.0
 const DEFAULT_DARK_DURATION: float = 2.0
 const DEFAULT_STEAM_DAMAGE_MULTIPLIER: float = 1.5
 const DARK_FLAME_DURATION: float = 10.0
+## Character traits that rewrite this player's water and frost behaviour.
+const TRAIT_PERSISTENT_WET: String = "persistent_wet"
+const TRAIT_FROST_APPRENTICE: String = "frost_apprentice"
 
 enum ElectricContact { NONE = 0, BURNING_DETONATED = 1, EXTRA_TRIGGER = 2 }
 
@@ -31,30 +35,38 @@ enum ElectricContact { NONE = 0, BURNING_DETONATED = 1, EXTRA_TRIGGER = 2 }
 ## Most water contacts only refresh wet. Avoid constructing generic input and
 ## result dictionaries for every victim; complex reactions keep the generic API.
 static func apply_water_contact(enemy: EnemyController, parent: Node, event: DamageEvent,
-		wet_duration: float, wet_slow_multiplier: float) -> void:
-	preload("res://scripts/battle/combat_diagnostics.gd").count(&"contacts.water")
+		wet_duration: float, wet_slow_multiplier: float, in_audio_scope: bool = false) -> void:
+	if DIAGNOSTICS.enabled: DIAGNOSTICS.count(&"contacts.water")
 	if not is_instance_valid(enemy) or not enemy.is_alive(): return
-	if enemy.has_status("burning") or (enemy.has_status("slowed") and not enemy.has_status("frozen")):
+	var breakdown := DIAGNOSTICS.enabled and DIAGNOSTICS.impact_breakdown_active()
+	var contact_phase := DIAGNOSTICS.begin_impact_phase() if breakdown else 0
+	if enemy.needs_water_reaction():
 		apply_element(enemy, "water", {
 			"parent": parent, "hit_position": enemy.global_position,
 			"source_id": event.source_weapon_id, "damage": event.damage,
 			"original_damage": event.get_elemental_base_damage(),
 			"wet_duration": wet_duration, "wet_slow_multiplier": wet_slow_multiplier,
 			"damage_event": event})
+		if breakdown:
+			DIAGNOSTICS.finish_impact_breakdown("contact_reaction", contact_phase)
 		return
-	AudioManager.begin_combat_audio()
+	if not in_audio_scope: AudioManager.begin_combat_audio()
 	var hit_position := enemy.global_position
-	var was_holy := enemy.has_status("holy_flame")
-	var was_dark_flame := enemy.has_status("dark_flame")
-	enemy.apply_wet(maxf(wet_duration, 0.1), clampf(wet_slow_multiplier, 0.05, 1.0), event.control_power)
-	if not was_holy and enemy.has_status("holy_flame"): emit_feedback(parent, "holy", hit_position)
-	if not was_dark_flame and enemy.has_status("dark_flame"): emit_feedback(parent, "dark_flame", hit_position)
+	if DIAGNOSTICS.wet_refresh_audit_enabled:
+		_audit_wet_refresh(enemy, wet_duration, wet_slow_multiplier, event)
+	else:
+		_apply_wet(enemy, wet_duration, wet_slow_multiplier, event.control_power, event)
+	if enemy.has_status("burning"):
+		if enemy.has_status("holy_flame"): emit_feedback(parent, "holy", hit_position)
+		if enemy.has_status("dark_flame"): emit_feedback(parent, "dark_flame", hit_position)
 	if enemy.claim_light_reflection():
 		var direction := Vector2.RIGHT
 		if is_instance_valid(event.source_player):
 			direction = event.source_player.global_position.direction_to(enemy.global_position)
 		REFLECTION.spawn(parent, hit_position, direction, event, REFLECTION.DEFAULT_RADIUS * event.damage_area_scale)
-	AudioManager.end_combat_audio()
+	if not in_audio_scope: AudioManager.end_combat_audio()
+	if breakdown:
+		DIAGNOSTICS.finish_impact_breakdown("contact_refresh", contact_phase)
 
 
 ## Native lightning contacts supply no damage_event to the reaction resolver.
@@ -85,7 +97,7 @@ static func _apply_electric_statuses(enemy: Node, parent: Node, hit_position: Ve
 		enemy.clear_burning()
 		return ElectricContact.BURNING_DETONATED
 	if enemy.has_status("wet"):
-		enemy.clear_wet()
+		enemy.consume_wet()
 		# A single local cue replaces both the wet outline and stun orbit.
 		if is_instance_valid(enemy._lightning_visual): enemy._lightning_visual.hide()
 		emit_feedback(parent, "conduct", hit_position, {"follow": weakref(enemy)})
@@ -135,18 +147,18 @@ static func apply_element(enemy: Node, element_id: String, reaction_data: Dictio
 					enemy.clear_burning()
 					result["neutralized"] = true
 			elif enemy.has_status("slowed") and not enemy.has_status("frozen"):
-				_freeze(enemy, reaction_data, parent, hit_position)
-				result["wet_consumed"] = true
+				result["wet_consumed"] = _freeze(enemy, reaction_data, parent, hit_position)
 			else:
-				enemy.apply_wet(
-					maxf(float(reaction_data.get("wet_duration", DEFAULT_WET_DURATION)), 0.1),
-					clampf(float(reaction_data.get("wet_slow_multiplier", DEFAULT_WET_SLOW_MULTIPLIER)), 0.05, 1.0),
+				_apply_wet(enemy,
+					float(reaction_data.get("wet_duration", DEFAULT_WET_DURATION)),
+					float(reaction_data.get("wet_slow_multiplier", DEFAULT_WET_SLOW_MULTIPLIER)),
 					control_power,
+					reaction_data.get("damage_event"),
 				)
 		ELEMENT_FIRE:
 			if enemy.has_status("wet"):
 				var steam_damage := _get_steam_damage(reaction_data)
-				enemy.clear_wet()
+				result["wet_consumed"] = enemy.consume_wet()
 				_emit_steam(parent, hit_position)
 				var original_damage := maxi(int(roundi(float(reaction_data.get("original_damage", reaction_data.get("damage", 0.0))))), 1)
 				var damage_components: Array[int] = [original_damage, maxi(steam_damage - original_damage, 0)]
@@ -158,7 +170,6 @@ static func apply_element(enemy: Node, element_id: String, reaction_data: Dictio
 					damage_components,
 				)
 				result["steam_damage"] = steam_damage
-				result["wet_consumed"] = true
 				if enemy.has_status("dark"):
 					enemy.apply_burning(
 						DARK_FLAME_DURATION,
@@ -182,14 +193,17 @@ static func apply_element(enemy: Node, element_id: String, reaction_data: Dictio
 				)
 		ELEMENT_ICE:
 			if enemy.has_status("wet"):
-				_freeze(enemy, reaction_data, parent, hit_position)
-				result["wet_consumed"] = true
-			elif not enemy.has_status("frozen"):
+				result["wet_consumed"] = _freeze(enemy, reaction_data, parent, hit_position)
+			elif not enemy.has_status("frozen") and not _source_has_trait(reaction_data.get("damage_event") as DamageEvent, TRAIT_FROST_APPRENTICE):
+				var breakdown := DIAGNOSTICS.impact_breakdown_active()
+				var slow_phase := DIAGNOSTICS.begin_impact_phase() if breakdown else 0
 				enemy.apply_slow(
 					maxf(float(reaction_data.get("slow_duration", DEFAULT_ICE_SLOW_DURATION)), 0.1),
 					clampf(float(reaction_data.get("slow_multiplier", DEFAULT_ICE_SLOW_MULTIPLIER)), 0.05, 1.0),
 					control_power,
 				)
+				if breakdown:
+					DIAGNOSTICS.finish_impact_breakdown("ice_slow", slow_phase)
 		ELEMENT_ELECTRIC:
 			var flags := _apply_electric_statuses(enemy, parent, hit_position,
 				float(reaction_data.get("stun_duration", DEFAULT_STUN_DURATION)), control_power,
@@ -199,7 +213,7 @@ static func apply_element(enemy: Node, element_id: String, reaction_data: Dictio
 				result["reaction_id"] = "thunder_fire_blast"
 			if flags & ElectricContact.EXTRA_TRIGGER:
 				result["extra_trigger"] = true
-				result["wet_consumed"] = true
+				result["wet_consumed"] = not enemy.has_persistent_wet()
 		ELEMENT_LIGHT:
 			if enemy.has_status("dark"):
 				enemy.clear_blind()
@@ -259,13 +273,55 @@ static func _emit_ice_crystal(parent: Node, hit_position: Vector2) -> void:
 	emit_feedback(parent, "freeze", hit_position)
 
 
-static func _freeze(enemy: Node, data: Dictionary, parent: Node, hit_position: Vector2) -> void:
-	enemy.clear_wet()
+static func _audit_wet_refresh(enemy: EnemyController, duration: float, slow: float, event: DamageEvent) -> void:
+	var old_duration := enemy._wet_remaining
+	var old_persistent := enemy._persistent_wet_remaining
+	var old_slow := enemy._wet_slow_multiplier
+	_apply_wet(enemy, duration, slow, event.control_power, event)
+	var duration_changed := old_duration != enemy._wet_remaining or old_persistent != enemy._persistent_wet_remaining
+	var slow_changed := old_slow != enemy._wet_slow_multiplier
+	if duration_changed and slow_changed:
+		DIAGNOSTICS.count(&"water.refresh.both_changed")
+	elif duration_changed:
+		DIAGNOSTICS.count(&"water.refresh.duration_only")
+	elif slow_changed:
+		DIAGNOSTICS.count(&"water.refresh.slow_only")
+	else:
+		DIAGNOSTICS.count(&"water.refresh.unchanged")
+
+
+static func _apply_wet(enemy: EnemyController, duration: float, slow: float, control_power: float, event: DamageEvent) -> void:
+	if _source_has_trait(event, TRAIT_PERSISTENT_WET):
+		enemy.apply_persistent_wet(maxf(duration, 0.1), control_power)
+	elif _source_has_trait(event, TRAIT_FROST_APPRENTICE):
+		# Wet still reacts, spreads and draws its surface; only its slow is gone.
+		# Passing a neutral multiplier keeps the write elision and control rules.
+		enemy.apply_wet(maxf(duration, 0.1), 1.0, control_power)
+	else:
+		enemy.apply_wet(maxf(duration, 0.1), clampf(slow, 0.05, 1.0), control_power)
+
+
+static func _source_has_trait(event: DamageEvent, trait_id: String) -> bool:
+	return event != null and is_instance_valid(event.source_player) and event.source_player.has_character_trait(trait_id)
+
+
+static func _freeze(enemy: Node, data: Dictionary, parent: Node, hit_position: Vector2) -> bool:
+	var breakdown := DIAGNOSTICS.impact_breakdown_active()
+	var freeze_phase := DIAGNOSTICS.begin_impact_phase() if breakdown else 0
+	var consumed: bool = enemy.consume_wet()
 	var thaw_data := data.duplicate()
 	thaw_data["wet_duration"] = DEFAULT_WET_DURATION
+	if not consumed:
+		thaw_data["preserve_wet_on_thaw"] = true
 	enemy.apply_freeze(maxf(float(data.get("freeze_duration", DEFAULT_FREEZE_DURATION)), 0.1), thaw_data, _get_control_power(data))
+	if breakdown:
+		DIAGNOSTICS.finish_impact_breakdown("freeze_status", freeze_phase)
 	if enemy.has_status("frozen"):
+		var cue_phase := DIAGNOSTICS.begin_impact_phase() if breakdown else 0
 		_emit_ice_crystal(parent, hit_position)
+		if breakdown:
+			DIAGNOSTICS.finish_impact_breakdown("freeze_cue", cue_phase)
+	return consumed
 
 
 static func _get_control_power(data: Dictionary) -> float:

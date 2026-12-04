@@ -1,5 +1,9 @@
 extends Node
 const DIAGNOSTICS = preload("res://scripts/battle/combat_diagnostics.gd")
+const COMBAT_DEADLINE_USEC := 100_000
+const COMBAT_URGENT_USEC := 66_667
+const COMBAT_BUDGET_USEC := 2_000
+const COMBAT_BATCH_LIMIT := 32
 
 ## Lightweight scheduler for short-lived combat-effect callbacks.
 ##
@@ -19,10 +23,108 @@ var _next_task_id: int = 1
 var _task_slots: Dictionary = {}
 var _owner_tasks: Dictionary = {}
 var _processing := false
+var stagger_split := false
+var stagger_water := false
+var split_proc_limit := 3
+var projectile_split_water_limit := true
+var _combat_queue: Array[Dictionary] = []
+var _combat_head := 0
+var _combat_continuation: Dictionary = {}
+var _combat_running := false
+var _combat_paused_at := -1
+var _combat_paused_total := 0
+var _combat_peak := 0
+var _combat_completed := 0
+var _combat_cancelled := 0
+var _combat_late := 0
+var _combat_max_age_usec := 0
+var _combat_max_slice_usec := 0
 
 
 func _enter_tree() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	var args := OS.get_cmdline_user_args()
+	stagger_split = "--stagger-combat" in args or "--stagger-split" in args
+	stagger_water = "--stagger-combat" in args or "--stagger-water" in args
+	if "--split-proc-once" in args: split_proc_limit = 1
+	projectile_split_water_limit = not args.has("--legacy-split-water-procs")
+
+
+func enqueue_combat(callback: Callable, owner: Node, continuation: bool = false) -> void:
+	var entry := {"callback": callback, "owner_id": owner.get_instance_id(), "queued": _combat_now(_battle_paused())}
+	if continuation and _combat_running and _combat_continuation.is_empty():
+		entry.queued = _combat_queue[_combat_head].queued
+		_combat_continuation = entry
+	else:
+		_combat_queue.append(entry)
+		_combat_peak = maxi(_combat_peak, _combat_queue.size() - _combat_head)
+
+
+func combat_queue_stats() -> Dictionary:
+	return {
+		"split": stagger_split, "water": stagger_water, "split_proc_limit": split_proc_limit,
+		"projectile_split_water_limit": projectile_split_water_limit,
+		"pending": _combat_queue.size() - _combat_head, "peak": _combat_peak,
+		"completed": _combat_completed, "cancelled": _combat_cancelled, "over_100ms": _combat_late,
+		"max_age_ms": _combat_max_age_usec / 1000.0, "max_slice_ms": _combat_max_slice_usec / 1000.0,
+	}
+
+
+func _battle_paused() -> bool:
+	return get_tree().paused or bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false))
+
+
+func _combat_now(paused: bool) -> int:
+	var now := Time.get_ticks_usec()
+	if paused:
+		if _combat_paused_at < 0: _combat_paused_at = now
+		return _combat_paused_at - _combat_paused_total
+	if _combat_paused_at >= 0:
+		_combat_paused_total += now - _combat_paused_at
+		_combat_paused_at = -1
+	return now - _combat_paused_total
+
+
+func _process_combat_queue() -> void:
+	if _combat_head >= _combat_queue.size(): return
+	var paused := _battle_paused()
+	var now := _combat_now(paused)
+	if paused: return
+	var started := Time.get_ticks_usec()
+	var urgent := now - int(_combat_queue[_combat_head].queued) >= COMBAT_URGENT_USEC
+	var budget := COMBAT_BUDGET_USEC * (2 if urgent else 1)
+	var batch_limit := COMBAT_BATCH_LIMIT * (2 if urgent else 1)
+	var end := _combat_queue.size()
+	_combat_running = true
+	for batch_index in batch_limit:
+		if _combat_head >= end or (batch_index > 0 and Time.get_ticks_usec() - started >= budget): break
+		var entry := _combat_queue[_combat_head]
+		var owner := instance_from_id(entry.owner_id) as Node
+		var callback: Callable = entry.callback
+		var valid := is_instance_valid(owner) and owner.is_inside_tree() and not owner.is_queued_for_deletion() and callback.is_valid()
+		var done := not valid or bool(callback.call(owner))
+		_combat_max_age_usec = maxi(_combat_max_age_usec, Time.get_ticks_usec() - _combat_paused_total - int(entry.queued))
+		if not done: continue
+		if not _combat_continuation.is_empty():
+			_combat_queue[_combat_head] = _combat_continuation
+			_combat_continuation = {}
+			continue
+		if valid:
+			_combat_completed += 1
+			if Time.get_ticks_usec() - _combat_paused_total - int(entry.queued) > COMBAT_DEADLINE_USEC:
+				_combat_late += 1
+		else:
+			_combat_cancelled += 1
+		_combat_queue[_combat_head] = {}
+		_combat_head += 1
+	_combat_running = false
+	if _combat_head == _combat_queue.size():
+		_combat_queue.clear()
+		_combat_head = 0
+	elif _combat_head >= 128 and _combat_head * 2 >= _combat_queue.size():
+		_combat_queue = _combat_queue.slice(_combat_head)
+		_combat_head = 0
+	_combat_max_slice_usec = maxi(_combat_max_slice_usec, Time.get_ticks_usec() - started)
 
 
 func schedule(delay: float, callback: Callable, owner: Object = null, run_when_paused: bool = false) -> int:
@@ -75,6 +177,12 @@ func cancel_owner(owner: Object) -> void:
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"scheduler", profiled)
+
+
+func _process_body(delta: float) -> void:
 	# Tasks scheduled from an expiring callback are deferred to the next
 	# scheduler tick, matching a newly-created SceneTreeTimer's frame boundary.
 	if _processing: return
@@ -108,6 +216,7 @@ func _process(delta: float) -> void:
 			_order[write] = task_id
 			write += 1
 	_order.resize(write)
+	_process_combat_queue()
 	_processing = false
 	DIAGNOSTICS.finish(&"scheduler", diagnostic_start)
 

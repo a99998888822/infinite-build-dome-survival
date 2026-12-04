@@ -6,10 +6,7 @@
 
 [ext_resource type="Script" path="res://scripts/ui/run_settlement_panel.gd" id="4_settlement"]
 
-[ext_resource type="Texture2D" path="res://assets/ui/main_menu/icon_battle.png" id="5_icon_battle"]
-[ext_resource type="Texture2D" path="res://assets/ui/main_menu/icon_talent.png" id="6_icon_talent"]
-[ext_resource type="Texture2D" path="res://assets/ui/main_menu/icon_settings.png" id="7_icon_settings"]
-[ext_resource type="Texture2D" path="res://assets/ui/main_menu/icon_quit.png" id="8_icon_quit"]
+
 
 [node name="MainMenuUIController" type="CanvasLayer" unique_id=183020204]
 layer = 20
@@ -136,7 +133,7 @@ theme = ExtResource("2_menu_theme")
 theme_override_constants/separation = 8
 
 [node name="StartBattleShell" type="Control" parent="StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow" unique_id=304726107]
-custom_minimum_size = Vector2(360, 93)
+custom_minimum_size = Vector2(320, 78)
 layout_mode = 2
 
 [node name="StartBattleButton" type="Button" parent="StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow/StartBattleShell" unique_id=1844054139]
@@ -157,19 +154,19 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 60.0
-offset_top = -12.0
-offset_right = 84.0
-offset_bottom = 12.0
+offset_left = 36.0
+offset_top = -18.0
+offset_right = 72.0
+offset_bottom = 18.0
 grow_horizontal = 1
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("5_icon_battle")
+
 expand_mode = 1
 stretch_mode = 0
 
 [node name="CampEntryShell" type="Control" parent="StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow" unique_id=1695527156]
-custom_minimum_size = Vector2(360, 93)
+custom_minimum_size = Vector2(320, 78)
 layout_mode = 2
 
 [node name="CampEntryButton" type="Button" parent="StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow/CampEntryShell" unique_id=1204232876]
@@ -190,19 +187,19 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 60.0
-offset_top = -12.0
-offset_right = 84.0
-offset_bottom = 12.0
+offset_left = 36.0
+offset_top = -18.0
+offset_right = 72.0
+offset_bottom = 18.0
 grow_horizontal = 1
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("6_icon_talent")
+
 expand_mode = 1
 stretch_mode = 0
 
 [node name="SettingsShell" type="Control" parent="StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow"]
-custom_minimum_size = Vector2(360, 93)
+custom_minimum_size = Vector2(320, 78)
 layout_mode = 2
 
 [node name="SettingsButton" type="Button" parent="StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow/SettingsShell"]
@@ -223,19 +220,19 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 60.0
-offset_top = -12.0
-offset_right = 84.0
-offset_bottom = 12.0
+offset_left = 36.0
+offset_top = -18.0
+offset_right = 72.0
+offset_bottom = 18.0
 grow_horizontal = 1
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("7_icon_settings")
+
 expand_mode = 1
 stretch_mode = 0
 
 [node name="QuitShell" type="Control" parent="StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow" unique_id=1796380840]
-custom_minimum_size = Vector2(360, 93)
+custom_minimum_size = Vector2(320, 78)
 layout_mode = 2
 
 [node name="QuitButton" type="Button" parent="StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow/QuitShell" unique_id=1911587221]
@@ -256,14 +253,14 @@ layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
-offset_left = 60.0
-offset_top = -12.0
-offset_right = 84.0
-offset_bottom = 12.0
+offset_left = 36.0
+offset_top = -18.0
+offset_right = 72.0
+offset_bottom = 18.0
 grow_horizontal = 1
 grow_vertical = 2
 mouse_filter = 2
-texture = ExtResource("8_icon_quit")
+
 expand_mode = 1
 stretch_mode = 0
 

@@ -298,6 +298,11 @@ px_960x540 : RENDER_TARGET viewport=(960,540)    window=(960,540)
 1. `project.godot` → `[physics] common/max_physics_steps_per_frame=2`：禁止"每帧补算最多 8 次物理"的追赶循环。
 2. `autoloads/mobile_profile.gd` → `apply_simulation_budget()`：手机端物理 tick 30 Hz、最多 1 步；桌面保持项目原 tick，只封顶 2 步。
 
+> **2026-11-27 修正**：上面这两档（桌面 2 步 / 手机 1 步）在 30 FPS 以下会把整局时钟一起稀释，
+> 就是玩家说的"低帧时人物走得慢"。现已改为两档都最多 3 步（桌面 60 Hz 撑到 20 FPS、手机 30 Hz 撑到 10 FPS），
+> 实测与代价见 [simulation_catch_up_20261127.md](simulation_catch_up_20261127.md)。
+> 下限仍然是帧时间：20 FPS 以下依旧慢放，所以 P1–P5 的帧时间目标没有变化。
+
 实测（真实项目、后台 GPU 桌面、七武器压力场景、12 秒实时采集、每组 2 次取均值）：
 
 | 配置 | FPS | wall | p95 | p99 | max |

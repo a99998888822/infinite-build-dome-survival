@@ -104,6 +104,9 @@ func _init() -> void:
 
 func _ready() -> void:
 	_clear_move_input()
+	# Streamed scenery registers one walking footprint per prop; the player is solid
+	# against it for normal movement, while dashes only require a clear landing.
+	set_collision_mask_value(BattleTerrainObstacle.SCENERY_LAYER, true)
 	_setup_visuals()
 	if pickup_area != null:
 		# Ground orbs sleep outside this area; it is the only thing that has to
@@ -468,6 +471,13 @@ func get_character_icon_path() -> String:
 	return str(character_data.get("icon", ""))
 
 
+func has_character_trait(trait_id: String) -> bool:
+	for entry in character_data.get("traits", []):
+		if entry is Dictionary and str(entry.get("effect_id", "")) == trait_id:
+			return true
+	return false
+
+
 func take_damage(raw_damage: int, source_id: String = "") -> int:
 	if evacuation_sheltered or (alive and evacuation_safety_check.is_valid() and bool(evacuation_safety_check.call())):
 		return 0
@@ -648,10 +658,14 @@ func _process_movement(delta: float) -> void:
 		_mobility_elapsed = minf(_mobility_elapsed + delta, _mobility_duration)
 		var next := _mobility_start.lerp(_mobility_target, mobility_progress(_mobility_elapsed / _mobility_duration))
 		var previous := global_position
-		global_position = resolve_mobility_destination(next)
+		# Transit is unclipped; the landing was already clipped when the dash began.
+		global_position = next
 		velocity = (global_position - previous) / maxf(delta, 0.001)
 		_update_walk_animation(velocity.normalized(), delta)
-		if _mobility_elapsed >= _mobility_duration or global_position.distance_squared_to(next) > 0.01:
+		if _mobility_elapsed >= _mobility_duration:
+			# Never finish inside scenery if the field streamed in under the dash.
+			if not _scenery_landing_clear(_mobility_body_query(), global_position):
+				global_position = resolve_mobility_destination(global_position)
 			_mobility_owner = null
 			velocity = Vector2.ZERO
 		return
@@ -682,22 +696,46 @@ func is_mobility_moving() -> bool:
 	return _mobility_owner != null and is_instance_valid(_mobility_owner.get_ref())
 
 
-func resolve_mobility_destination(point: Vector2) -> Vector2:
-	# Sweep the real, offset body shape against terrain. Enemies do not block a skill.
+func _mobility_body_query() -> PhysicsShapeQueryParameters2D:
+	# Body-sized probe for mobility landings; scenery and hard terrain both count.
 	var body := get_node_or_null("CollisionShape2D") as CollisionShape2D
-	if body == null or body.shape == null or not is_inside_tree():
-		return global_position
 	var query := PhysicsShapeQueryParameters2D.new()
+	query.margin = 0.08
+	if body == null or body.shape == null:
+		return query
 	query.shape = body.shape
 	query.transform = body.global_transform
-	query.collision_mask = 4
-	query.margin = 0.08
-	var space := get_world_2d().direct_space_state
-	if not space.intersect_shape(query, 1).is_empty():
+	query.collision_mask = BattleTerrainObstacle.SCENERY_MASK | BattleTerrainObstacle.TERRAIN_MASK
+	return query
+
+
+func _landing_transform(point: Vector2) -> Transform2D:
+	var body := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var offset := body.position if body != null else Vector2.ZERO
+	return Transform2D(global_rotation, point + offset)
+
+
+func _scenery_landing_clear(query: PhysicsShapeQueryParameters2D, point: Vector2) -> bool:
+	if query.shape == null or not is_inside_tree():
+		return false
+	query.transform = _landing_transform(point)
+	return get_world_2d().direct_space_state.intersect_shape(query, 1).is_empty()
+
+
+func resolve_mobility_destination(point: Vector2) -> Vector2:
+	# Only the landing has to be clear: a dash is allowed to cross the scenery it
+	# flies over, so this clips backwards from the target instead of sweeping.
+	var query := _mobility_body_query()
+	if query.shape == null or not is_inside_tree():
 		return global_position
-	query.motion = point - global_position
-	var fractions := space.cast_motion(query)
-	return global_position + query.motion * fractions[0]
+	if _scenery_landing_clear(query, point):
+		return point
+	for step in 16:
+		var fraction := 1.0 - float(step + 1) / 17.0
+		var candidate := global_position.lerp(point, fraction)
+		if _scenery_landing_clear(query, candidate):
+			return candidate
+	return global_position
 
 
 func begin_mobility_motion(source: Node, target: Vector2, seconds: float) -> bool:
@@ -714,6 +752,9 @@ func begin_mobility_motion(source: Node, target: Vector2, seconds: float) -> boo
 
 func cancel_mobility_motion(source: Node) -> void:
 	if _mobility_owner != null and _mobility_owner.get_ref() == source:
+		# An interrupted dash may sit inside scenery; return to where it started.
+		if not _scenery_landing_clear(_mobility_body_query(), global_position):
+			global_position = _mobility_start
 		_mobility_owner = null
 		velocity = Vector2.ZERO
 

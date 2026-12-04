@@ -89,6 +89,7 @@ Innate trait. Starting rewards are granted once and cannot be removed."
 BOSS掉落表,BOSS掉落表,Boss Loot Table
 Esc 武器栏：逐个选择自动或手动,Esc 武器栏：逐个选择自动或手动,Esc inventory: choose auto or manual
 FPS %d   怪物 %d   粒子 %d,FPS %d   怪物 %d   粒子 %d,FPS %d   Enemies %d   Particles %d
+Tab：切换技能页,Tab：切换技能页,Tab: switch skill page
 WASD / 方向键移动,WASD / 方向键移动,WASD / arrows to move
 [color=#C7D3E4]类型：%s　稀有度：%s[/color],[color=#C7D3E4]类型：%s　稀有度：%s[/color],[color=#C7D3E4]Type: %s   Rarity: %s[/color]
 [color=#F5D76E]伤害段数[/color] %d,[color=#F5D76E]伤害段数[/color] %d,[color=#F5D76E]Damage ticks[/color] %d
@@ -195,6 +196,7 @@ They return on your next visit."
 伤害范围+30,伤害范围+30,Damage Area +30
 伤害范围升级,伤害范围升级,Damage area
 伤害范围训练,伤害范围训练,Damage Area Training
+伤害距离升级,伤害距离升级,Damage reach
 位移,位移,Mobility
 余震沙漏,余震沙漏,Aftershock Hourglass
 你当前使用 WASD 模式；指引不会修改已有设置。,你当前使用 WASD 模式；指引不会修改已有设置。,You currently use WASD. This guide keeps your existing settings.
@@ -307,6 +309,8 @@ Shockwave hits [color=#7FD88F]+1[/color]"
 军械工坊,军械工坊,Armory Workshop
 冰冻,冰冻,Freeze
 冰蓝色,冰蓝色,Ice Blue
+冰霜,冰霜,Frost
+冰霜学徒,冰霜学徒,Frost Apprentice
 冷却结束时自动弹开周围敌人，喷出火圈并点燃。投射物数量增加火圈数；分裂在外沿生成小火簇。,冷却结束时自动弹开周围敌人，喷出火圈并点燃。投射物数量增加火圈数；分裂在外沿生成小火簇。,Automatically pushes nearby enemies away and releases burning fire rings when ready. Projectiles add rings; Split creates small flares around the outer edge.
 冻结时间,冻结时间,Freeze Duration
 准备完成后，点击开始下一波。,准备完成后，点击开始下一波。,"When ready, start the next wave."
@@ -322,6 +326,7 @@ Base resale value %d; Sanity loss %d."
 出售附魔,出售附魔,Sell Enchantment
 出售附魔(%d),出售附魔(%d),Sell Enchantment (%d)
 出征档案,出征档案,Expedition File
+出战武器和已装附魔共享负载；备用武器不占负载,出战武器和已装附魔共享负载；备用武器不占负载,Active weapons and their enchantments share load capacity. Reserve weapons cost no load.
 击杀占 %d%% 权重，参考 %d 只；超出参考后仍按对数缓慢增长。,击杀占 %d%% 权重，参考 %d 只；超出参考后仍按对数缓慢增长。,"Kills carry %d%% of the budget; reference %d defeated, still growing logarithmically beyond it."
 击杀敌人时10%概率额外掉落1经验球，拾取获得基础经验2和基础金币2,击杀敌人时10%概率额外掉落1经验球，拾取获得基础经验2和基础金币2,Kills have a 10% chance to drop an extra experience orb worth 2 base XP and 2 base gold.
 击杀记录,击杀记录,Kill Record
@@ -384,6 +389,8 @@ Base resale value %d; Sanity loss %d."
 升级选项,升级选项,Upgrades
 单击显示指示器，再次单击施放,单击显示指示器，再次单击施放,"Click to aim, then click again to cast"
 单击立即施放当前武器,单击立即施放当前武器,Click once to cast the current weapon
+单次伤害满 %d 起算：%d 伤害给 %d 点，此后伤害每 ×%d 一档、每档 +%d 点。,单次伤害满 %d 起算：%d 伤害给 %d 点，此后伤害每 ×%d 一档、每档 +%d 点。,"Biggest hit counts from %d: %d damage pays %d points, then each x%d step adds %d points."
+单次最大伤害,单次最大伤害,Biggest Hit
 卫星,卫星,Satellite
 卷曲展开后瞬间拍地。,卷曲展开后瞬间拍地。,"Uncoils, then slams the ground."
 卸下附魔,卸下附魔,Unequip
@@ -413,11 +420,13 @@ Base resale value %d; Sanity loss %d."
 This is a static example. Click Next to continue."
 右键移动 · S 停止,右键移动 · S 停止,Right-click to move · S to stop
 各弹体伤害倍率：%s,各弹体伤害倍率：%s,Damage per body: %s
+合计天赋点,合计天赋点,Total Talent Points
 后移 →,后移 →,Later →
 向前喷射近距散弹，同时向后滑退,向前喷射近距散弹，同时向后滑退,Fires a short-range blast ahead and slides backward.
 向前砸出延伸的地裂。,向前砸出延伸的地裂。,"Smashes the ground, sending a fissure forward."
 向瞄准方向扇形散射金币，受到远程伤害和本金双加成,向瞄准方向扇形散射金币，受到远程伤害和本金双加成,Scatters coins in a cone toward your aim. Scales with Ranged Damage and Principal.
 否,否,No
+吸取 %d · 税费 %d（%d%%）· 实收 %d,吸取 %d · 税费 %d（%d%%）· 实收 %d,Swept %d · Cut %d (%d%%) · Received %d
 吸金罗盘,吸金罗盘,Gold Compass
 吸附附近敌人0.85秒，造成一次45%元素伤害并施加2秒致盲,吸附附近敌人0.85秒，造成一次45%元素伤害并施加2秒致盲,"Pulls nearby enemies for 0.85 seconds, deals 45% Elemental Damage once, and blinds them for 2 seconds."
 周期分红钟,周期分红钟,Dividend Clock
@@ -445,7 +454,7 @@ Photosensitivity: the next hit deals 30% more damage, then consumes the effect."
 商品,商品,Item
 商店,商店,Shop
 商店刷新次数+1,商店刷新次数+1,Shop rerolls +1
-商店扩容选项,商店扩容选项,Shop expansion
+商店扩容,商店扩容,Shop expansion
 商店折扣,商店折扣,Shop Discount
 商店折扣 +8%；最多持有3件,商店折扣 +8%；最多持有3件,Shop Discount +8%; Maximum 3 copies
 商店议价,商店议价,Shop bargaining
@@ -465,6 +474,11 @@ Photosensitivity: the next hit deals 30% more damage, then consumes the effect."
 固定设施与成长入口,固定设施与成长入口,Facilities and progression
 圣质银杯,圣质银杯,Holy Silver Chalice
 地堡 · %d 米,地堡 · %d 米,BUNKER · %d m
+地堡吸取 %d 金币，收税 %d（%d%%），到手 %d。,地堡吸取 %d 金币，收税 %d（%d%%），到手 %d。,"The bunker swept %d gold, took %d (%d%%) and paid out %d."
+地堡吸取金币,地堡吸取金币,Gold swept up
+地堡扣税后到手 %d 金币,地堡扣税后到手 %d 金币,Received %d gold after the bunker cut
+地堡清点 · 第 %d 波,地堡清点 · 第 %d 波,BUNKER SHAKEDOWN · WAVE %d
+地堡税费（%d%%）,地堡税费（%d%%）,Bunker cut (%d%%)
 地平线星仪,地平线星仪,Horizon Orrery
 场地扩张,场地扩张,Field Expansion
 坤舆秘仪书,坤舆秘仪书,Tome of Earthly Rites
@@ -521,6 +535,7 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 定距脚架,定距脚架,Range Tripod
 实体移动速度。,实体移动速度。,Movement speed.
 实时帧率、存活怪物、共享粒子与闪电采样点。每0.5秒更新。,实时帧率、存活怪物、共享粒子与闪电采样点。每0.5秒更新。,"Live FPS, enemies, shared particles and lightning samples. Updates every 0.5 seconds."
+实际到手,实际到手,Actually received
 实际到账,实际到账,Received
 密教圣盾,密教圣盾,Cultic Holy Shield
 对 %s 伤害+%s,对 %s 伤害+%s,Damage against %s +%s
@@ -599,7 +614,9 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 开始战斗,开始战斗,Start battle
 开局属性,开局属性,Starting Stats
 开局本金 %d，利率 %s%%,开局本金 %d，利率 %s%%,Starting principal %d; interest rate %s%%
-开局等级+2,开局等级+2,Starting levels +2
+开局立刻再升1级,开局立刻再升1级,Gain another level at run start
+开局立刻升1级,开局立刻升1级,Gain one level at run start
+开局等级+%d,开局等级+%d,Starting level +%d
 开局获得如下四件遗物,开局获得如下四件遗物,Starts with these four relics
 开局获得如下遗物,开局获得如下遗物,Starts with these relics
 开局连升两级,开局连升两级,Start with two extra levels
@@ -625,7 +642,6 @@ No partial payment is taken. Unpaid debt compounds at the contract rate."
 当前没有需要偿还的贷款。,当前没有需要偿还的贷款。,There is no outstanding loan.
 当前生命：%d → %d,当前生命：%d → %d,Current HP: %d → %d
 当前设备使用系统屏幕尺寸。音量修改会自动保存。,当前设备使用系统屏幕尺寸。音量修改会自动保存。,This device uses the system screen size. Volume changes save automatically.
-当前黑雾侵蚀：每秒 %d 点生命,当前黑雾侵蚀：每秒 %d 点生命,Black fog erosion: %d HP per second
 影响怪物的数量和强度,影响怪物的数量和强度,Affects the number and strength of enemies.
 影响武器的攻击距离与索敌距离。,影响武器的攻击距离与索敌距离。,Affects weapon reach and targeting range.
 影响稀有遗物与升级选项；附魔掉率随幸运递减增长，最多相对提高60%。每波每掉1个附魔，普通怪后续掉率乘45%；前5波最多3个，之后4个。连续两次完成且击杀至少8个敌人的战斗未掉附魔，第二次结算补1个。,影响稀有遗物与升级选项；附魔掉率随幸运递减增长，最多相对提高60%。每波每掉1个附魔，普通怪后续掉率乘45%；前5波最多3个，之后4个。连续两次完成且击杀至少8个敌人的战斗未掉附魔，第二次结算补1个。,"Affects rare relics and upgrade offers. Enchantment drop bonuses diminish with Luck, up to a relative +60%. Each enchantment drop multiplies further normal-enemy chances that wave by 45%; the cap is 3 in waves 1–5, then 4. After two completed battles with at least 8 kills each and no enchantment drops, the second settlement grants one."
@@ -673,6 +689,7 @@ Choose the controls you prefer. This guide does not change your settings."
 把他解决了，我们之间的账就好商量了。,把他解决了，我们之间的账就好商量了。,Deal with him and we can talk about what you owe me.
 投射专精,投射专精,Projectiles
 投射物,投射物,Projectiles
+投射物升级,投射物升级,Projectiles
 投射物命中目标后仍可继续飞行，额外命中2个敌人,投射物命中目标后仍可继续飞行，额外命中2个敌人,"Projectiles continue after impact, hitting 2 additional enemies."
 投射物改为环绕自身飞行。冷却时间决定绕行一圈的时间，攻击距离决定半径，数量决定同时环绕的弹体数。,投射物改为环绕自身飞行。冷却时间决定绕行一圈的时间，攻击距离决定半径，数量决定同时环绕的弹体数。,"Projectiles orbit you. Cooldown determines the time per revolution, attack range sets the radius, and count sets the number of orbiting bodies."
 投射物数量,投射物数量,Projectile Count
@@ -681,7 +698,6 @@ Choose the controls you prefer. This guide does not change your settings."
 投射物数量+1,投射物数量+1,Projectiles +1
 投射物数量+1，保留一枚主弹，其余投射物环绕主弹飞行。新增弹体使用原始单弹伤害和体积。与环射互斥。,投射物数量+1，保留一枚主弹，其余投射物环绕主弹飞行。新增弹体使用原始单弹伤害和体积。与环射互斥。,Projectile count +1. Keep one main projectile; the others orbit it. The added projectile uses base single-shot damage and size. Incompatible with Radial.
 投射物数量+2，所有投射物向四周均匀发射。与卫星互斥。,投射物数量+2，所有投射物向四周均匀发射。与卫星互斥。,Projectile count +2. All projectiles fire evenly in every direction. Incompatible with Satellite.
-投射物数量升级,投射物数量升级,Projectile count
 投射物数量训练,投射物数量训练,Projectile Training
 折叠星图,折叠星图,Folded Star Chart
 抛射榴弹炮，延迟后在落点爆炸,抛射榴弹炮，延迟后在落点爆炸,Lobs a grenade that explodes at its landing point after a delay.
@@ -710,7 +726,6 @@ Choose the controls you prefer. This guide does not change your settings."
 拾取范围训练,拾取范围训练,Pickup Range Training
 拾取金币的百分比加成，不直接加成利息、固定交易奖励或最终天赋点。,拾取金币的百分比加成，不直接加成利息、固定交易奖励或最终天赋点。,"Percentage bonus to gold pickups. Does not directly increase interest, fixed trade rewards, or final Talent Points."
 拾取金币的百分比加成，不直接加成利息、固定交易奖励或最终营地币。,拾取金币的百分比加成，不直接加成利息、固定交易奖励或最终天赋点。,"Percentage bonus to gold pickups. Does not directly increase interest, fixed trade rewards, or final Talent Points."
-持有的武器不能超过负载,持有的武器不能超过负载,Your weapons must fit within the load capacity
 "按 Esc 打开武器栏，点击框体下沿的图标，即可切换该技能的释放方式。
 默认攻击技能自动释放，位移技能手动释放；每个技能的设置独立生效。","按 Esc 打开武器栏，点击框体下沿的图标，即可切换该技能的释放方式。
 默认攻击技能自动释放，位移技能手动释放；每个技能的设置独立生效。","Press Esc and click an icon on a weapon slot's bottom edge to change its cast mode.
@@ -759,7 +774,6 @@ Attacks default to auto; mobility skills default to manual. Each skill's setting
 攻击距离 +25；伤害范围 +25；通用伤害 +12%；侵蚀度 +22,攻击距离 +25；伤害范围 +25；通用伤害 +12%；侵蚀度 +22,Attack Range +25; Damage Area +25; All Damage +12%; Corruption +22
 攻击距离 +35，远程伤害 +3，攻击速度 −8。,攻击距离 +35，远程伤害 +3，攻击速度 −8。,Attack Range +35; Ranged Damage +3; Attack Speed −8.
 攻击距离 +40，伤害加成 +30；每满10点正攻击距离加成，额外伤害范围 +5。,攻击距离 +40，伤害加成 +30；每满10点正攻击距离加成，额外伤害范围 +5。,Attack Range +40; Damage Bonus +30. Every full 10 points of positive Attack Range bonus grants another +5 Damage Area.
-攻击距离升级,攻击距离升级,Attack range
 攻击距离训练,攻击距离训练,Attack Range Training
 攻击速度,攻击速度,Attack Speed
 攻击速度 +10；通用伤害 -3%,攻击速度 +10；通用伤害 -3%,Attack Speed +10; Damage Bonus -3%
@@ -800,10 +814,11 @@ Attacks default to auto; mobility skills default to manual. Each skill's setting
 暴击伤害,暴击伤害,Crit Damage
 暴击伤害加成 +20 个百分点；近战伤害 +2,暴击伤害加成 +20 个百分点；近战伤害 +2,Critical Damage +20 percentage points; Melee Damage +2
 暴击伤害加成 +30 个百分点；通用伤害 +10%；最大生命值 -3,暴击伤害加成 +30 个百分点；通用伤害 +10%；最大生命值 -3,Critical Damage +30 percentage points; Damage +10%; Max HP -3
+暴击伤害升级,暴击伤害升级,Critical damage
 暴击伤害增加50%,暴击伤害增加50%,Crit Damage +50%
 暴击几率 +12 个百分点；暴击伤害 +35 个百分点,暴击几率 +12 个百分点；暴击伤害 +35 个百分点,Crit Chance +12 percentage points; Crit Damage +35 percentage points
 暴击几率 +7 个百分点；远程伤害 +2,暴击几率 +7 个百分点；远程伤害 +2,Crit Chance +7 percentage points; Ranged Damage +2
-暴击升级,暴击升级,Critical chance
+暴击几率升级,暴击几率升级,Critical chance
 暴击时的伤害百分比，150表示造成150%伤害。,暴击时的伤害百分比，150表示造成150%伤害。,Damage percentage on a critical hit. 150 means 150% damage.
 暴击率,暴击率,Crit Chance
 暴击率 +10 个百分点；攻击速度 +5%,暴击率 +10 个百分点；攻击速度 +5%,Critical Chance +10 percentage points; Attack Speed +5%
@@ -831,7 +846,6 @@ Attacks default to auto; mobility skills default to manual. Each skill's setting
 木质弓箭,木质弓箭,Wooden Bow
 未持有,未持有,Not owned
 未知,未知,Unknown
-未知黑雾来临，请尽快前往地堡，接触黑雾将承受巨量伤害,未知黑雾来临，请尽快前往地堡，接触黑雾将承受巨量伤害,The unknown black fog closes in. Reach the bunker: touching it deals massive damage.
 未结算,未结算,Not settled
 未解锁,未解锁,Not unlocked
 本局商店价格-15%，每次购买商品理智-2。,本局商店价格-15%，每次购买商品理智-2。,Shop prices -15% this run; each item purchase costs 2 sanity.
@@ -884,7 +898,6 @@ Bank actions refresh next wave."
 正式版可用,正式版可用,Full release only
 正攻速冷却倍率 = 1 / (1 + log2(1 + attack_speed / 100) / 3)。100 点保留 75% 冷却，300 点保留 60%。负攻速沿用 1 / (1 + attack_speed / 300)。不加快武器动作与喷射频率。,正攻速冷却倍率 = 1 / (1 + log2(1 + attack_speed / 100) / 3)。100 点保留 75% 冷却，300 点保留 60%。负攻速沿用 1 / (1 + attack_speed / 300)。不加快武器动作与喷射频率。,"Positive attack speed: cooldown multiplier = 1 / (1 + log2(1 + attack_speed / 100) / 3). At 100, cooldown is 75%; at 300, 60%. Negative attack speed uses 1 / (1 + attack_speed / 300). Does not speed up attack animations or spray ticks."
 此武器不支持该附魔。,此武器不支持该附魔。,This weapon cannot use that enchantment.
-此武器不支持该附魔；铸铁榴弹炮暂不支持穿透。,此武器不支持该附魔。,This weapon cannot use that enchantment.
 此武器暂不支持%s附魔,此武器暂不支持%s附魔,This weapon does not support %s enchantments yet
 武器,武器,Weapon
 武器下方图标切换自动／手动 · ESC 返回,武器下方图标切换自动／手动 · ESC 返回,Toggle Auto/Manual below each weapon · ESC to return
@@ -927,7 +940,6 @@ Pellets [color=#7FD88F]+1[/color]"
 每次结算利息时，每张支票独立有10%的概率让这次结算翻倍（命中几次多翻几倍），最多持有8张,每次结算利息时，每张支票独立有10%的概率让这次结算翻倍（命中几次多翻几倍），最多持有8张,"When interest settles, every ticket independently has a 10% chance to double that payout; each hit stacks another multiplier. Up to 8 copies."
 每波免费刷新：%d → %d,每波免费刷新：%d → %d,Free shop rerolls per wave: %d → %d
 每波初始护盾 + 20；每秒护盾 + 0.5；每次护盾归零时侵蚀度 + 1,每波初始护盾 + 20；每秒护盾 + 0.5；每次护盾归零时侵蚀度 + 1,"Starting Shield +20 each wave; Shield Regen/s +0.5. Each time your shield is depleted, Corruption +1."
-每波初始护盾 + 20；每秒护盾 + 1；每次护盾归零时侵蚀度 + 1,每波初始护盾 + 20；每秒护盾 + 0.5；每次护盾归零时侵蚀度 + 1,"Starting Shield +20 each wave; Shield Regen/s +0.5. Each time your shield is depleted, Corruption +1."
 每波初始护盾 +4,每波初始护盾 +4,Starting Shield each wave +4
 每波初始护盾 +6；元素伤害 +2,每波初始护盾 +6；元素伤害 +2,Starting Shield each wave +6; Elemental Damage +2
 每波利息 %d%%,每波利息 %d%%,Interest: %d%% per wave
@@ -954,10 +966,10 @@ Pellets [color=#7FD88F]+1[/color]"
 每秒恢复的生命值；负值会抵扣正向回血，战斗结算时以 0 为下限（不会掉血），面板仍显示真实数值。,每秒恢复的生命值；负值会抵扣正向回血，战斗结算时以 0 为下限（不会掉血），面板仍显示真实数值。,"Health restored each second. Negative values offset positive regeneration; the combat result is floored at 0, so this cannot drain HP. The panel shows the actual stat."
 每秒护盾,每秒护盾,Shield Regen/s
 每秒护盾 +0.2；元素伤害 +3,每秒护盾 +0.2；元素伤害 +3,Shield Regen +0.2/s; Elemental Damage +3
-每秒护盾 +0.3；元素伤害 +3,每秒护盾 +0.2；元素伤害 +3,Shield Regen +0.2/s; Elemental Damage +3
 每级 %s%s,每级 %s%s,Per level: %s%s
 每级生命+1,每级生命+1,Max HP +1 per level
 每经过 3 波，额外触发一次利息结算,每经过 3 波，额外触发一次利息结算,"Every 3 waves, trigger one extra interest settlement."
+每通过一波 %d 点；难度越高越多。,每通过一波 %d 点；难度越高越多。,Each cleared wave pays %d points; higher difficulties pay more.
 毒雾投囊,毒雾投囊,Poison Mist Pouch
 水,水,Water
 水流,水流,Waterflow
@@ -987,6 +999,7 @@ Pellets [color=#7FD88F]+1[/color]"
 游戏设置,游戏设置,Settings
 滚轮查看更多,滚轮查看更多,Scroll for more
 滚轮缩放 · 鼠标点击拖动,滚轮缩放 · 鼠标点击拖动,Scroll to zoom · Click and drag to pan
+潮湿和结霜不再减速敌人，但每件武器都将追加一次结霜效果。,潮湿和结霜不再减速敌人，但每件武器都将追加一次结霜效果。,"Wet and Frost no longer slow enemies, but every weapon appends one extra Frost effect."
 火焰,火焰,Fire
 火焰橙,火焰橙,Flame Orange
 火焰池持续时间,火焰池持续时间,Fire Pool Duration
@@ -1004,9 +1017,7 @@ Pellets [color=#7FD88F]+1[/color]"
 燃烧伤害,燃烧伤害,Burn Damage
 燃烧引爆,燃烧引爆,Ignite Detonation
 燃烧时间,燃烧时间,Burn Duration
-爆伤升级,爆伤升级,Critical damage
 爆炸范围,爆炸范围,Blast Area
-版本 v.0106.261018,版本 v.0106.261117,Version v.0106.261117
 版本 v.0106.261117,版本 v.0106.261117,Version v.0106.261117
 物品,物品,Item
 物品已不存在，请重新选择。,物品已不存在，请重新选择。,This item no longer exists. Select again.
@@ -1130,6 +1141,7 @@ Self-service enchanting"
 自动攻击,自动攻击,Auto-Attack
 自动释放,自动释放,Automatic casting
 自定义色彩,自定义色彩,Custom Color
+自带附魔：%s,自带附魔：%s,Starts with: %s
 至少保留一把武器,至少保留一把武器,Keep at least one weapon
 至少保留一把武器，最后一把不可出售。,至少保留一把武器，最后一把不可出售。,Keep at least one weapon. Your last weapon cannot be sold.
 致命,致命,Lethality
@@ -1145,6 +1157,7 @@ Self-service enchanting"
 获得时：本金 +150；利率 +2 个百分点；最大生命值 -3；护甲 -5；最多持有1件,获得时：本金 +150；利率 +2 个百分点；最大生命值 -3；护甲 -5；最多持有1件,On acquisition: Principal +150. Interest Rate +2 percentage points; Max HP −3; Armor −5. Stack limit: 1 per run.
 获得时：本金 +150；利率 +2%；回血 -0.25；血包恢复量 -1；最多持有1件,获得时：本金 +150；利率 +2%；回血 -0.25；血包恢复量 -1；最多持有1件,On acquisition: Principal +150. Interest Rate +2%; HP Regen/s −0.25; Health Pickup Recovery −1. Stack limit: 1 per run.
 获得时：本金 +（20×当前波次）；最多持有 5 件,获得时：本金 +（20×当前波次）；最多持有 5 件,On acquisition: Principal +(20 × current wave). Stack limit: 5.
+获得金币,获得金币,Gold Earned
 营地建筑,营地建筑,Camp Buildings
 营地搭建,营地搭建,Camp Building
 营地短刀,营地短刀,Camp Dagger
@@ -1183,10 +1196,16 @@ Self-service enchanting"
 解锁全部稀有武器库,解锁全部稀有武器库,Unlock all rare weapons
 解锁全部稀有遗物,解锁全部稀有遗物,Unlock all rare relics
 解锁属性购买升级,解锁属性购买升级,Unlock purchasable stat upgrades
+解锁武器：刚焰炉,解锁武器：刚焰炉,Unlock weapon: Steel-Flame Furnace
+解锁武器：坤舆秘仪书,解锁武器：坤舆秘仪书,Unlock weapon: Tome of Earthly Rites
+解锁武器：流星摆锤,解锁武器：流星摆锤,Unlock weapon: Meteor Flail
+解锁武器：电浆炮,解锁武器：电浆炮,Unlock weapon: Plasma Cannon
+解锁武器：赤铜炉灯,解锁武器：赤铜炉灯,Unlock weapon: Copper Furnace Lamp
 解锁营地（%d 天赋点）,解锁营地（%d 天赋点）,Unlock camp (%d Talent Points)
 讨债挑战：欠款 %d → %d。,讨债挑战：欠款 %d → %d。,Debt challenge: debt %d → %d.
 议事大厅,议事大厅,Council Hall
 设置,设置,Settings
+该武器尚未在天赋树中解锁,该武器尚未在天赋树中解锁,Unlock this weapon in the talent tree first
 语言：,语言：,Language：
 请先选择或关闭贷款条款。,请先选择或关闭贷款条款。,Choose or close the loan terms first.
 请先选择背包中的附魔。,请先选择背包中的附魔。,Select an enchantment from inventory first.
@@ -1199,6 +1218,7 @@ Self-service enchanting"
 请选择角色,请选择角色,Select a character
 调整窗口或全屏请先关闭编辑器的“嵌入游戏”，再独立运行。,调整窗口或全屏请先关闭编辑器的“嵌入游戏”，再独立运行。,"To resize or use fullscreen, disable the editor's embedded game and run separately."
 负载,负载,Load
+负载 %d · 附魔槽 %d/%d,负载 %d · 附魔槽 %d/%d,Load %d · Slots %d/%d
 负载 + 10；移动速度 - 12；拾取范围 - 10,负载 + 10；移动速度 - 12；拾取范围 - 10,Load Capacity +10; Movement Speed −12; Pickup Range −10
 负载%d/%d,负载%d/%d,Load %d/%d
 负载0/0,负载0/0,Load 0/0
@@ -1208,7 +1228,6 @@ Self-service enchanting"
 负载扩容训练,负载扩容训练,Load Capacity Training
 负重铁皮护腕,负重铁皮护腕,Weighted Iron Bracers
 货币获取加成,货币获取加成,Gold Gain
-货币获取升级,货币获取升级,Currency gain
 货币获取训练,货币获取训练,Currency Gain Training
 货架已刷新。,货架已刷新。,Shop rerolled.
 购买,购买,Buy
@@ -1454,6 +1473,7 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 通用伤害 +5%；伤害范围 +12；元素伤害 +3；攻击速度 -6,通用伤害 +5%；伤害范围 +12；元素伤害 +3；攻击速度 -6,Damage Bonus +5%; Damage Area +12; Elemental Damage +3; Attack Speed -6
 通用伤害+4%,通用伤害+4%,All damage +4%
 通用伤害百分比加成，影响近战、远程和元素武器伤害。,通用伤害百分比加成，影响近战、远程和元素武器伤害。,"General percentage damage bonus affecting melee, ranged and elemental weapons."
+通过波次,通过波次,Waves Passed
 遗物,遗物,Relic
 遗物图鉴解锁、遗物套装预览,遗物图鉴解锁、遗物套装预览,Unlock relics and preview synergies
 遗物已达叠加上限,遗物已达叠加上限,Relic stack limit reached
@@ -1474,10 +1494,12 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 金币不足,金币不足,Not enough gold
 金币不足，无法一次性还清当前欠款。,金币不足，无法一次性还清当前欠款。,Not enough gold to repay the full outstanding balance.
 金币不足，无法刷新。,金币不足，无法刷新。,Not enough gold to reroll.
+金币位数达到 %d 位，基础 %d 点，此后每多一位 ×%s。,金币位数达到 %d 位，基础 %d 点，此后每多一位 ×%s。,"Gold reached %d digits: %d base points, then ×%s per extra digit."
 金币入账失败,金币入账失败,Gold payment failed
 金币心脏,金币心脏,Coin Heart
 金币获取,金币获取,Gold gain
 金币获取 + 10；获取时本金 + 20；负载 - 5,金币获取 + 10；获取时本金 + 20；负载 - 5,Gold Gain +10; Principal +20 on acquisition; Load Capacity −5
+金币获取升级,金币获取升级,Gold gain
 金币：%s,金币：%s,Gold: %s
 金币：0,金币：0,Gold: 0
 钢甲骑士,钢甲骑士,Ironclad Knight

@@ -89,7 +89,7 @@ func _run() -> void:
 	menu._on_settings_pressed()
 	await get_tree().create_timer(0.3).timeout
 	audit_visible(menu, "settings")
-	check(menu._settings_panel.quick_cast != null, "English settings preserve quick-cast control")
+	check(L10n.text("ui.settings.controls.number_keys") == "Keys 1–9", "English settings advertise keys 1–9")
 	await capture("settings_en")
 	menu._settings_panel.select_page(1)
 	await frames()

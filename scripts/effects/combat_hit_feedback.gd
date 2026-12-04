@@ -129,6 +129,12 @@ static func milestone_for_count(count: int) -> int:
 
 
 func _physics_process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_physics_process_body(delta)
+	FrameProfiler.finish(&"fx_hit_feedback", profiled)
+
+
+func _physics_process_body(delta: float) -> void:
 	if active and not get_tree().paused and not bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		_combat_clock += delta
 
@@ -189,6 +195,12 @@ func _accumulate(attack_id: int, hits: Dictionary, at: float) -> int:
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"fx_hit_feedback", profiled)
+
+
+func _process_body(delta: float) -> void:
 	if not active: return
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		clear()

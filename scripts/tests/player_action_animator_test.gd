@@ -1,5 +1,9 @@
 extends Node
 
+const BATTLE_SPRITE_SCALE := Vector2(1.5, 1.5)
+const BATTLE_SPRITE_OFFSET := Vector2(0, -4)
+const ACTION_SPRITE_OFFSET := Vector2(0, -25)
+
 class SustainFixture extends Node:
 	var cancelled := false
 	var active := true
@@ -24,23 +28,43 @@ func _run() -> void:
 	player.set_physics_process(false)
 	check(player.initialize_from_character("character_void_hunter"), "novice initialized")
 	var animator := player.action_animator
+	check(animator.locomotion_only, "Novice selects locomotion-only playback")
+	animator.locomotion_only = false
 	check(animator.enabled, "eight action strips enabled")
-	check(player.sprite.scale == Vector2.ONE, "96px actions render at their authored pixel size")
-	var expected_counts := {"idle":1,"move":8,"attack":7,"move_attack":9,"sustain":8,"move_sustain":8,"jump_forward":6,"jump_backward":6}
+	check(player.sprite.scale.is_equal_approx(BATTLE_SPRITE_SCALE) and player.sprite.hframes == 4, "idle uses four 72px cells at 1.5x")
+	var idle_cell := player.sprite.texture.get_image().get_region(Rect2i(0, 0, 72, 72))
+	var sole_y := player.sprite.position.y + (idle_cell.get_used_rect().end.y - 36) * player.sprite.scale.y
+	check(is_equal_approx(sole_y, 41.0), "scaling keeps the idle sole at the previous ground anchor")
+	var expected_counts := {"idle":4,"move":4,"attack":7,"move_attack":9,"sustain":8,"move_sustain":8,"jump_forward":6,"jump_backward":6}
 	for clip in expected_counts:
 		var count: int = animator._count(clip)
-		check(count == expected_counts[clip] and (animator._clips[clip].texture as Texture2D).get_size() == Vector2(count * 96, 96), "approved frame count and 96px cells: " + clip)
+		var cell := 72 if clip in ["idle", "move"] else 96
+		check(count == expected_counts[clip] and (animator._clips[clip].texture as Texture2D).get_size() == Vector2(count * cell, cell), "approved frame count and cell size: " + clip)
+	animator.tick(0.39, false)
+	check(animator.current_frame == 0, "idle holds the first frame for 400ms")
+	animator.tick(0.01, false)
+	check(animator.current_frame == 1, "idle advances after 400ms")
+	animator.tick(1.2, false)
+	check(animator.current_frame == 0, "idle loops after 1600ms")
+	animator.tick(0.19, true)
+	check(animator.current_clip == "move" and animator.current_frame == 0 and player.sprite.scale.is_equal_approx(BATTLE_SPRITE_SCALE), "move uses 1.5x and holds the first frame for 200ms")
+	animator.tick(0.01, true)
+	check(animator.current_frame == 1, "move advances after 200ms")
+	animator.tick(0.6, true)
+	check(animator.current_frame == 0, "move loops after 800ms")
+	animator.tick(0.0, false)
+	check(animator.current_clip == "idle" and animator.current_frame == 0, "stopping restarts idle at the first frame")
 	check(animator._count("jump_forward") == 6 and animator._clips.jump_forward.texture == preload("res://assets/sprites/player/actions/novice_96/jump.png"), "forward jump uses six approved scene-preview frames")
 	check(animator._clips.jump_forward.texture == animator._clips.jump_backward.texture, "forward and backward jump share one atlas")
 	var origin := player.position
 	player.play_weapon_action("weapon_void_blade")
 	animator.tick(0.15, false)
-	check(animator.current_clip == "attack" and animator.current_frame > 0, "attack advances")
+	check(animator.current_clip == "attack" and animator.current_frame > 0 and player.sprite.scale == BATTLE_SPRITE_SCALE, "legacy action art also displays at 1.5x")
 	player.play_mobility_action("weapon_dash_blade", Vector2.RIGHT * 100)
 	check(animator.current_clip == "jump_forward" and animator.current_frame == 0, "new jump interrupts attack")
 	player.play_weapon_action("weapon_plasma_cannon")
 	check(animator.current_clip == "attack" and animator.current_frame == 0, "new attack interrupts jump")
-	check(player.sprite.position == Vector2(0, -3), "attack interruption preserves the shared foot alignment")
+	check(player.sprite.position.is_equal_approx(ACTION_SPRITE_OFFSET), "attack interruption preserves the shared foot alignment")
 	animator.tick(0.2, false)
 	player.play_weapon_action("weapon_void_blade")
 	check(animator.current_frame == 0, "same action restarts on latest cast")
@@ -107,7 +131,11 @@ func _run() -> void:
 	player._physics_process(0.1)
 	check(animator.current_clip == "idle" and animator._sustains.is_empty(), "death clears actions")
 	player.initialize_from_character("character_capitalist")
-	check(not animator.enabled and player.sprite.hframes == 1 and player.sprite.scale == Vector2.ONE, "other character retains original visuals")
+	check(not animator.enabled and player.sprite.hframes == 1 and player.sprite.scale == BATTLE_SPRITE_SCALE, "fallback character also displays at 1.5x")
+	player._update_walk_animation(Vector2.RIGHT, 0.19)
+	check(player.sprite.hframes == 7 and player.sprite.frame == 0, "fallback move holds the first frame for 200ms")
+	player._update_walk_animation(Vector2.RIGHT, 0.01)
+	check(player.sprite.frame == 1, "fallback move advances after 200ms")
 	check(player.sprite.material == null, "character switching removes the beginner sampling material")
 	player._set_facing(true)
 	player.begin_mobility_motion(source, player.global_position + Vector2.LEFT * 40, 0.2)
@@ -116,10 +144,54 @@ func _run() -> void:
 	player.cancel_mobility_motion(source)
 	player.initialize_from_character("character_void_hunter")
 	check(animator.enabled and animator.current_clip == "idle" and animator._sustains.is_empty(), "new run resets novice state")
-	check(player.sprite.scale == Vector2.ONE, "returning to beginner restores native pixel scale")
+	check(player.sprite.scale.is_equal_approx(BATTLE_SPRITE_SCALE), "returning to Novice restores the 1.5x idle scale")
+	await _test_locomotion(player, source)
 	source.free()
 	print("PLAYER_ACTION_TEST_COMPLETE checks=", checks, " failures=", failures)
 	get_tree().quit(0 if failures == 0 else 1)
+
+
+func _test_locomotion(player: PlayerController, source: Node) -> void:
+	var animator := player.action_animator
+	check(animator.locomotion_only, "returning to Novice restores locomotion-only playback")
+	animator.tick(0.39, false)
+	player.play_weapon_action("weapon_void_blade")
+	player.play_weapon_action("weapon_kunyu_ritual_tome", source, 2.0)
+	check(animator.current_clip == "idle" and animator.current_frame == 0, "stationary attacks do not change the idle clip")
+	animator.tick(0.01, false)
+	check(animator.current_frame == 1, "attacks do not reset the 400ms idle cadence")
+	animator.tick(0.0, true)
+	animator.tick(0.19, true)
+	player.play_weapon_action("weapon_void_blade")
+	animator.tick(0.01, true)
+	check(animator.current_clip == "move" and animator.current_frame == 1, "attacks do not reset the 200ms move cadence")
+	player.play_mobility_action("weapon_dash_blade", Vector2.RIGHT)
+	animator.finish_mobility_action()
+	check(animator.current_clip == "move" and animator.current_frame == 1, "finishing a mobility attack does not reset movement frames")
+	player.play_weapon_action("weapon_kunyu_ritual_tome", source, 2.0)
+	animator.tick(0.0, false)
+	check(animator.current_clip == "idle" and animator.current_frame == 0, "stopping immediately returns to idle during a sustained attack")
+
+	var wall := StaticBody2D.new()
+	wall.collision_layer = player.collision_mask
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(16, 160)
+	var collision := CollisionShape2D.new()
+	collision.shape = shape
+	wall.position = player.position + Vector2(48, 0)
+	wall.add_child(collision)
+	add_child(wall)
+	player.set_mobile_move_direction(Vector2.RIGHT)
+	await get_tree().physics_frame
+	var start_position := player.global_position
+	player._process_movement(1.0 / 60.0)
+	check(player.global_position.x > start_position.x and animator.current_clip == "move", "actual walking displacement selects move")
+	for frame in 40:
+		await get_tree().physics_frame
+		player._process_movement(1.0 / 60.0)
+	check(not player.movement_intent().is_zero_approx() and player.get_position_delta().is_zero_approx() and animator.current_clip == "idle", "a wall blocks running even when movement input is held")
+	player.set_mobile_move_direction(Vector2.ZERO)
+	wall.free()
 
 
 func _test_facing(player: PlayerController) -> void:
@@ -213,13 +285,13 @@ func _test_new_actions(player: PlayerController) -> void:
 			animator.play(clip, Vector2.RIGHT)
 			animator.tick(index * 0.12 + 0.06, false)
 			check(animator.current_clip == clip and animator.current_frame == index, clip + " shows approved frame " + str(index))
-			check(player.sprite.position == Vector2(0, -3), clip + " keeps the preview foot alignment without accumulating offset")
+			check(player.sprite.position.is_equal_approx(ACTION_SPRITE_OFFSET), clip + " keeps the preview foot alignment without accumulating offset")
 		animator.play(clip, Vector2.RIGHT)
 		animator.tick(0.719, false)
 		check(animator.current_clip == clip and animator.current_frame == 5, clip + " displays final landing frame")
 		animator.tick(0.002, false)
-		check(animator.current_clip == "idle" and player.sprite.position == Vector2(0, -3), clip + " returns to aligned idle after 0.72 seconds")
+		check(animator.current_clip == "idle" and player.sprite.position.is_equal_approx(BATTLE_SPRITE_OFFSET), clip + " returns to aligned idle after 0.72 seconds")
 		animator.play(clip, Vector2.LEFT)
 		animator.tick(0.721, true)
-		check(animator.current_clip == "move" and player.sprite.position == Vector2(0, -3), clip + " returns to aligned movement")
+		check(animator.current_clip == "move" and player.sprite.position.is_equal_approx(BATTLE_SPRITE_OFFSET), clip + " returns to aligned movement")
 	animator.reset()

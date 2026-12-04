@@ -17,6 +17,7 @@ func make_player() -> PlayerController:
 
 func _run() -> void:
 	CampProgression.begin_transient_session()
+	_test_control_duration_bounds()
 	_test_direct_controls()
 	_test_shield_and_finance()
 	await _test_control_sources()
@@ -28,6 +29,13 @@ func _run() -> void:
 	CampProgression.end_transient_session()
 	print("PLAYER_STAT_IMPLEMENTATION_COMPLETE checks=%d failures=%d" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+
+func _test_control_duration_bounds() -> void:
+	for control_power: float in [-100.0, -0.5, 0.0, 0.49, 0.5, 50.5, 99.49, 99.5, 100.0, 150.0]:
+		for duration: float in [-1.0, 0.0, 0.1, 5.0]:
+			var expected := maxf(duration, 0.0) * (1.0 + StatDefinitions.clamp_stat_value("control_power", control_power) / 100.0)
+			check(StatDefinitions.calculate_control_duration(duration, control_power) == expected, "control duration preserves stat bounds and rounding")
 
 
 func _test_direct_controls() -> void:

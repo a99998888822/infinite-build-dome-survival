@@ -8,7 +8,7 @@
 
 r02 的细节与倾斜角保留，改动集中在生成端的三处：
 
-1. **参考图换成"渲染 + 色调"双栏**：[`reference_tone.png`](../../artifacts/generated/battle_nature_scatter/r03/reference_tone.png) 左半是原稿渲染（`source_board_b02`），右半是从场景现有道具采样出的色阶条（石 / 石受光 / 枯木 / 砖）加三件放大后的现有道具（`prop_rock` `prop_log` `rubble_0`）。prompt 里明确写"右半是唯一的颜色真相，左半只管画法"。
+1. **参考图换成"渲染 + 色调"双栏**：`reference_tone.png` 左半是原稿渲染（`source_board_b02`），右半是从场景现有道具采样出的色阶条（石 / 石受光 / 枯木 / 砖）加三件放大后的现有道具（`prop_rock` `prop_log` `rubble_0`）。prompt 里明确写"右半是唯一的颜色真相，左半只管画法"。
 2. **prompt 增加 TONE 段并把它列为第一验收关**：给出每种材质的中间调与受光上限（石中间调 `#393943`–`#475150`、受光不超过 `#537a73`、极少数到 `#779a96`；枯木中间调 `#211926`–`#412e3c`、受光不超过 `#4d3133`、核心到 `#0c090d`；砖中间调 `#4e4438`–`#695a46`、受光不超过 `#786b55`），并禁止白、禁止高光边缘、禁止亮灰石与橙红砖，要求整体亮度约在白色 20% 附近。
 3. **落盘后用数值验收**：[`tools/tone_check.py`](../../artifacts/generated/battle_nature_scatter/r03/tools/tone_check.py) 逐件量平均 RGB 与亮度分位，和 `prop_rock` / `prop_log` / `rubble_0` / 四角成品对比，超出上限即 FAIL。
 

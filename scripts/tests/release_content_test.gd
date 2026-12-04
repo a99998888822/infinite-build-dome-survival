@@ -1,6 +1,9 @@
 extends Node
 ## Open talent branches and retained weapon restrictions, including existing saves.
-const LOCKED_WEAPONS := ["weapon_iron_grenade_cannon", "weapon_copper_lamp", "weapon_camp_dagger", "weapon_rentier_purse", "weapon_mutant_tentacle", "weapon_star_tome"]
+const TALENT_LOCKED := ["weapon_meteor_flail", "weapon_furnace", "weapon_copper_lamp", "weapon_mutant_tentacle", "weapon_kunyu_ritual_tome", "weapon_plasma_cannon"]
+## No shipped weapon carries a version lock any more; the guard is exercised
+## with an in-memory flag inside _test_stale_purchases.
+const RELEASE_PROBE := "weapon_hand_cannon"
 const OPEN_BUILDINGS := ["camp_blade_arena", "camp_farstar_range", "camp_dome_shelter", "camp_council_hall"]
 var checks := 0
 var failures := 0
@@ -55,7 +58,7 @@ func _run() -> void:
 		check(not CampProgression.is_building_release_locked(id), "talent branch is available: " + id)
 		check(CampProgression.can_purchase_building_unlock(id) and CampProgression.purchase_building_unlock(id), "talent branch can unlock: " + id)
 		# Existing progress remains usable after removing the release restriction.
-		CampProgression.state.building_levels[id] = 2
+		CampProgression.state.building_levels[id] = CampProgression.get_building_max_level(id)
 		for option in CampProgression.get_building_record(id).upgrade_options:
 			CampProgression.state.upgrade_levels[str(option.id)] = 1
 		for option in CampProgression.get_building_record(id).upgrade_options:
@@ -107,34 +110,62 @@ func _run() -> void:
 func _test_weapons() -> void:
 	check(DataRegistry.get_record_count("weapons") == 16, "all sixteen weapon definitions retained")
 	var generator := ShopOfferGenerator.new()
-	var context := {"load_capacity": 1000, "luck": 1000, "unlocked_weapon_ids": LOCKED_WEAPONS}
-	var locked_pool := generator.build_shop_candidate_pool(context)
-	check(not locked_pool.any(func(c): return c.offer_type == "new_weapon"), "unlock lists cannot override release locks")
-	context.unlocked_weapon_ids = []
-	context.equipped_weapons = []
-	for id in LOCKED_WEAPONS:
+	var context := {"load_capacity": 1000, "luck": 1000}
+	var base_pool := generator.build_shop_candidate_pool(context)
+	var base_weapons: Array[String] = []
+	for candidate in base_pool:
+		if str(candidate.get("offer_type", "")) == ShopOfferGenerator.OFFER_NEW_WEAPON:
+			base_weapons.append(str(candidate.get("target_id", "")))
+	check(base_weapons.size() == 10 and not base_weapons.any(func(id): return TALENT_LOCKED.has(id)), "talent-locked weapons never reach a default shelf")
+	for id in TALENT_LOCKED:
 		var record := DataRegistry.get_record("weapons", id)
-		check(bool(record.get("release_locked", false)) and ResourceLoader.exists(str(record.icon)) and not record.level_upgrades.is_empty(), "locked weapon keeps art and upgrades: " + id)
-		context.equipped_weapons.append({"weapon_id": id, "level": 1})
-	var pool := generator.build_shop_candidate_pool(context)
-	check(pool.filter(func(c): return c.offer_type == "new_weapon").size() == 10, "exactly ten weapons remain available")
-	check(not pool.any(func(c): return str(c.target_id) in LOCKED_WEAPONS), "locked weapons and their upgrade offers absent")
+		check(str(record.get("talent_unlock", "")).is_empty() == false and ResourceLoader.exists(str(record.icon)) and not record.level_upgrades.is_empty(), "talent-locked weapon keeps art and upgrades: " + id)
+	# The tentacle now ships as a talent unlock, so nothing is version-locked.
+	var release_locked := []
+	for record in DataRegistry.get_table("weapons"):
+		if bool(record.get("release_locked", false)):
+			release_locked.append(str(record.get("id", "")))
+	check(release_locked.is_empty(), "release locks retired from shipped weapons")
+	check(not base_weapons.any(func(id): return release_locked.has(id)), "release locks stay out of the shelf")
+	for id in TALENT_LOCKED:
+		CampProgression.state.upgrade_levels[CampProgression.get_weapon_unlock_option_id(id)] = 1
+	context.equipped_weapons = []
+	var unlocked_pool := generator.build_shop_candidate_pool(context)
+	var unlocked_weapons: Array[String] = []
+	for candidate in unlocked_pool:
+		if str(candidate.get("offer_type", "")) == ShopOfferGenerator.OFFER_NEW_WEAPON:
+			unlocked_weapons.append(str(candidate.get("target_id", "")))
+	check(unlocked_weapons.size() == 16 and unlocked_weapons.any(func(id): return TALENT_LOCKED.has(id)), "purchased talent nodes release all six weapons")
 	var valid := true
 	for index in 100:
 		for mode in ["shop", "free"]:
 			var rarity := generator.get_shop_rarity_weights(1000)
 			var types := {"new_weapon": 100, "relic": 60, "weapon_upgrade": 100}
-			var offers := generator.roll_paid_offers(rarity, types, pool, 8, index, [], "epic", true) if mode == "shop" else generator.roll_shop_offers(rarity, types, pool, 8, true)
-			valid = valid and offers.size() == 8 and not offers.any(func(c): return str(c.target_id) in LOCKED_WEAPONS)
-	check(valid, "paid, free and guaranteed refreshes never show locked weapons")
+			var offers := generator.roll_paid_offers(rarity, types, unlocked_pool, 8, index, [], "epic", true) if mode == "shop" else generator.roll_shop_offers(rarity, types, unlocked_pool, 8, true)
+			valid = valid and offers.size() == 8 and not offers.any(func(c): return release_locked.has(str(c.target_id)))
+	check(valid, "paid, free and guaranteed refreshes never show released-locked weapons")
+	for id in TALENT_LOCKED:
+		CampProgression.state.upgrade_levels.erase(CampProgression.get_weapon_unlock_option_id(id))
 
 func _test_stale_purchases(flow: MainFlowCoordinator) -> void:
+	# No shipped weapon is version-locked; flag the stored record so the
+	# stale-purchase guard keeps its coverage.
+	DataRegistry.records_by_id["weapons"][RELEASE_PROBE]["release_locked"] = true
 	for mode in ["shop", "free"]:
 		flow.current_state = MainFlowCoordinator.STATE_SHOP_POPUP if mode == "shop" else MainFlowCoordinator.STATE_SHARED_REWARD_SHOP_POPUP
-		for id in LOCKED_WEAPONS:
-			for kind in ["new_weapon", "weapon_upgrade"]:
-				var offer := {"offer_id": "stale", "offer_type": kind, "target_id": id, "rarity": "common", "from_level": 1, "to_level": 2}
-				ShopPricing.apply(offer, flow._build_shop_context())
-				flow._active_shop_offers.stale = offer
-				var result := flow.submit_shop_purchase(offer, mode)
-				check(not result.success and result.reason == "release_locked" and not flow._transaction_busy, mode + " rejects stale " + kind + ": " + id)
+		for kind in ["new_weapon", "weapon_upgrade"]:
+			var offer := {"offer_id": "stale", "offer_type": kind, "target_id": RELEASE_PROBE, "rarity": "common", "from_level": 1, "to_level": 2}
+			ShopPricing.apply(offer, flow._build_shop_context())
+			flow._active_shop_offers.stale = offer
+			var result := flow.submit_shop_purchase(offer, mode)
+			check(not result.success and result.reason == "release_locked" and not flow._transaction_busy, mode + " rejects stale " + kind + ": " + RELEASE_PROBE)
+		# A gated weapon that was unlocked after the shelf was drawn is legal; one
+		# that is still gated must be rejected before any currency changes.
+		for id in TALENT_LOCKED:
+			CampProgression.state.upgrade_levels.erase(CampProgression.get_weapon_unlock_option_id(id))
+			var gated_offer := {"offer_id": "stale_gate", "offer_type": "new_weapon", "target_id": id, "rarity": "common", "shop_cost": 1}
+			ShopPricing.apply(gated_offer, flow._build_shop_context())
+			flow._active_shop_offers.stale_gate = gated_offer
+			var reason := flow.get_offer_unavailable_reason(gated_offer)
+			check(reason == "weapon_not_unlocked" and not flow._transaction_busy, mode + " rejects a still-gated weapon: " + id)
+	DataRegistry.records_by_id["weapons"][RELEASE_PROBE].erase("release_locked")

@@ -77,6 +77,7 @@ func attach(weapon: WeaponInstance, item_id: String) -> Dictionary:
 
 func _run() -> void:
 	CampProgression.begin_transient_session()
+	TalentTestSupport.grant_weapon_talent_unlocks()
 	var game := load("res://scenes/core/game_root.tscn").instantiate() as GameRoot
 	get_tree().root.add_child(game)
 	get_tree().current_scene = game

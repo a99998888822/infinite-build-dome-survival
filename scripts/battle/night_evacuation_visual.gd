@@ -1,9 +1,9 @@
 extends Node2D
-## World-space shelter plus UI-space darkness and directional guidance.
+## World-space shelter plus UI-space directional guidance. The screen is never
+## darkened: night is communicated by the bunker, the ring and the HUD only.
 const BANK = preload("res://assets/sprites/buildings/goblin_bank/bank.png")
 const SHADOW = preload("res://assets/sprites/buildings/goblin_bank/ground_shadow.png")
 const FONT = preload("res://assets/font/ark-pixel-12px-monospaced-zh_cn.otf")
-const NIGHT_SHADER = preload("res://shaders/battle/evacuation_night.gdshader")
 const BANK_SHADER = preload("res://shaders/battle/evacuation_bank.gdshader")
 const SHADOW_SHADER = preload("res://shaders/battle/evacuation_shadow.gdshader")
 const LAMP_SHADER = preload("res://shaders/battle/evacuation_lamp.gdshader")
@@ -17,9 +17,6 @@ var bank_material: ShaderMaterial
 var lamp_materials: Array[ShaderMaterial] = []
 var ring: Node2D
 var ring_particles: Array[Dictionary] = []
-var night_layer: CanvasLayer
-var night_rect: ColorRect
-var night_material: ShaderMaterial
 var guide_layer: CanvasLayer
 var guide: Node2D
 var distance_label: Label
@@ -35,21 +32,6 @@ var lit := false
 func initialize(owner_phase: NightEvacuation) -> void:
 	phase = owner_phase
 	process_priority = 60
-	night_layer = CanvasLayer.new()
-	night_layer.layer = 19
-	night_layer.custom_viewport = get_tree().root
-	add_child(night_layer)
-	night_rect = ColorRect.new()
-	night_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	night_material = ShaderMaterial.new()
-	night_material.shader = NIGHT_SHADER
-	if MobileProfile.is_mobile():
-		# Preserve the cool night palette while keeping distant threats readable.
-		night_material.set_shader_parameter("ambient_tint",Vector3(.28,.32,.42))
-		night_material.set_shader_parameter("daylight_hero",true)
-	night_rect.material = night_material
-	night_layer.add_child(night_rect)
-	night_rect.hide()
 	guide_layer = CanvasLayer.new()
 	guide_layer.layer = 20
 	guide_layer.custom_viewport = get_tree().root
@@ -82,18 +64,9 @@ func initialize(owner_phase: NightEvacuation) -> void:
 		var strength: Variant = glow_material.get_shader_parameter("strength")
 		if strength != null: saved_glow_strength = float(strength)
 
-func prepare_render_warmup(world_parent: Node2D, ui_parent: CanvasLayer) -> void:
-	# Draw in the real world/UI viewports under the entry curtain. Do not call
+func prepare_render_warmup(world_parent: Node2D, _ui_parent: CanvasLayer) -> void:
+	# Draw in the real world viewport under the entry curtain. Do not call
 	# begin(): it places a shelter, creates collision bodies and consumes RNG.
-	var layer := CanvasLayer.new()
-	layer.name = "EntryNightWarmup"
-	layer.layer = night_layer.layer
-	layer.custom_viewport = night_layer.custom_viewport
-	ui_parent.add_child(layer)
-	var screen := night_rect.duplicate(0) as ColorRect
-	layer.add_child(screen)
-	screen.size = get_tree().root.get_visible_rect().size
-	screen.show()
 	for entry in [[SHADOW, SHADOW_SHADER], [BANK, BANK_SHADER]]:
 		var sample := Sprite2D.new()
 		sample.texture = entry[0]
@@ -175,7 +148,6 @@ func begin() -> void:
 	ring.global_position = phase.ring_center
 	_seed_ring_particles()
 	ring.draw.connect(_draw_ring)
-	night_rect.show()
 	guide_layer.show()
 	refresh()
 
@@ -195,7 +167,6 @@ func reset() -> void:
 		ring.queue_free()
 	ring = null
 	ring_particles.clear()
-	if is_instance_valid(night_rect): night_rect.hide()
 	hide_guidance()
 	if glow_material != null: glow_material.set_shader_parameter("strength",saved_glow_strength)
 
@@ -217,16 +188,8 @@ func refresh() -> void:
 	var size := get_tree().root.get_visible_rect().size
 	guide_scale = size.y/1080.0
 	var night := phase.night_progress()
-	night_rect.visible = night>0.0 and (lit or phase.manager.running)
-	night_rect.size = size
-	night_material.set_shader_parameter("darkness",night*float(phase.config.night_darkness))
-	night_material.set_shader_parameter("view_size",size)
-	night_material.set_shader_parameter("pixel_scale",guide_scale)
-	night_material.set_shader_parameter("hero",to_screen(phase.foot_position()+Vector2(0,-38)))
-	night_material.set_shader_parameter("bunker_light_enabled",lit and is_instance_valid(bank))
 	if glow_material != null:
-		# The night overlay already brightens the hero pool, so the sprite glow keeps
-		# its authored strength instead of doubling on top of it.
+		# The hero keeps its authored glow; nothing darkens the screen any more.
 		glow_material.set_shader_parameter("strength",saved_glow_strength)
 	if not lit or not is_instance_valid(bank): return
 	announcement.size = Vector2(size.x,50*guide_scale)
@@ -234,10 +197,6 @@ func refresh() -> void:
 	announcement.add_theme_font_size_override("font_size",maxi(12,roundi(24*guide_scale)))
 	announcement.visible = phase.elapsed<4.5 or (phase.elapsed>=phase.next_hunter_at-3.0 and phase.elapsed<phase.next_hunter_at)
 	announcement.text = L10n.text("ui.evacuation.open" if phase.elapsed<4.5 else "ui.evacuation.hunters")
-	night_material.set_shader_parameter("bank",to_screen(phase.bank_anchor+Vector2(-10,-90)))
-	night_material.set_shader_parameter("lamp_left",to_screen(phase.bank_anchor+Vector2(-79,-82)))
-	night_material.set_shader_parameter("lamp_right",to_screen(phase.bank_anchor+Vector2(72,-66)))
-	night_material.set_shader_parameter("entrance",to_screen(phase.bank_anchor+Vector2(0,74)))
 	bank_material.set_shader_parameter("night",night)
 	for light in lamp_materials: light.set_shader_parameter("night",night)
 	bank_material.set_shader_parameter("object_root",phase.bank_anchor)

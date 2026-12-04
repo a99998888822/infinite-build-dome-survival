@@ -10,7 +10,10 @@ var sample_offset := Vector2(1320,1120)
 
 # Tiny grass tufts cut from the approved art sheet (artifacts/reference/grass_assets).
 # They are scattered sparsely on the procedural grass patches: one sprite, or a pair
-# when the hash allows, never near the seam.
+# when the hash allows, never near the seam. Their two colours are painted relative to
+# the ground tone (grass_low * tone_dim): the stalk is ground * 0.75 and the leaf blade
+# ground * 1.20, so each tuft reads as a deep stalk with a light tip. Recolour with
+# scripts/tools/recolor_grass_tufts.py, never by hand.
 const TUFT_TEXTURES: Array[Texture2D] = [
 	preload("res://assets/sprites/background/meadow/grass_tufts/grass_tuft_a.png"),
 	preload("res://assets/sprites/background/meadow/grass_tufts/grass_tuft_b.png"),
@@ -108,8 +111,12 @@ func sample_surface(point: Vector2) -> Color:
 func _placement(kind: String, index: int, point: Vector2, factor: float, flip := false) -> Dictionary:
 	var group: Array = config.grass if kind=="grass" else (config.rubble if kind=="rubble" else config.props)
 	var row: Dictionary = group[index]
-	return {"kind":kind,"index":index,"point":point.round(),"scale":factor,"flip":flip,
+	var entry := {"kind":kind,"index":index,"point":point.round(),"scale":factor,"flip":flip,
 		"anchor":Vector2(row.anchor[0],row.anchor[1]),"source_id":row.id}
+	if row.has("collision_radius"):
+		var radius: Array = row.collision_radius
+		entry.collision_radius = Vector2(radius[0], radius[1])
+	return entry
 
 func _plan_cell(key: Vector2i) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()

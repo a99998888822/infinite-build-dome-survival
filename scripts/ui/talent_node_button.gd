@@ -12,6 +12,10 @@ var building := false
 const BUILDING_ICON_EXTENT := 64.0
 const UPGRADE_ICON_EXTENT := 64.0
 const NODE_EXTENT := 104.0
+# Weapon art ships as 36px combat icons; the tree draws it at 2x so a weapon
+# node reads with the same weight as the 64px talent art.
+const SMALL_ICON_SCALE := 2.0
+const SMALL_ICON_SOURCE_MAX := 36.0
 
 func configure(record: Dictionary, is_building: bool, background: Texture2D) -> void:
 	building = is_building
@@ -41,8 +45,19 @@ func _draw() -> void:
 	draw_texture_rect(icon_texture if lit else gray_icon, get_icon_rect(), false)
 
 func get_icon_rect() -> Rect2:
+	# Talent art is 64px; weapon art reuses the 36px combat icons, so draw that
+	# texture at an integer 2x instead of stretching it across the whole face.
 	var extent := BUILDING_ICON_EXTENT if building else UPGRADE_ICON_EXTENT
-	return Rect2(((size - Vector2.ONE * extent) * 0.5).round(), Vector2.ONE * extent)
+	var texture_extent := Vector2.ONE * extent
+	if icon_texture != null and icon_texture.get_size().x > 0.0 and icon_texture.get_size().y > 0.0:
+		texture_extent = icon_texture.get_size()
+	var draw_extent := texture_extent
+	if maxf(texture_extent.x, texture_extent.y) <= SMALL_ICON_SOURCE_MAX:
+		draw_extent = texture_extent * SMALL_ICON_SCALE
+	else:
+		var fit_scale := floorf(minf(extent / texture_extent.x, extent / texture_extent.y))
+		draw_extent = texture_extent * clampf(fit_scale, 1.0, 4.0)
+	return Rect2(((size - draw_extent) * 0.5).round(), draw_extent)
 
 static func _grayscale(texture: Texture2D) -> Texture2D:
 	var source := texture.get_image()

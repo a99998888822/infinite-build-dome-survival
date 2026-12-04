@@ -53,6 +53,12 @@ func pulse(allow_white: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_body(delta)
+	FrameProfiler.finish(&"fx_hit_feedback", profiled)
+
+
+func _process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)): return
 	# The current frame's delta predates contact; always draw the full white pose once.
 	if Engine.get_process_frames() == _pulse_frame: return
