@@ -143,19 +143,48 @@ func run() -> void:
 	# Restore the opening grace window: the checks above parked the night at its
 	# reward floor, and the new collect-time decay would zero the absorbed orb.
 	evacuation.elapsed = 1.0
-	manager.spawn_exp_orb(2,evacuation.foot_position()+Vector2(450,-200))
+	manager.spawn_exp_orb(1,evacuation.foot_position()+Vector2(450,-200))
+	manager.spawn_exp_orb(1,evacuation.foot_position()+Vector2(-500,260))
 	await move_foot(evacuation.ring_center+Vector2(0,evacuation.ring_axes().y-1))
 	var hp := player.current_hp
 	check(player.take_damage(99999,"same_frame_entry")==0 and player.current_hp==hp,"entry protects from damage in same frame")
+	var finance_ui := game.find_child("FinanceUIController", true, false) as FinanceUIController
+	var bank := finance_ui.finance_popup
+	var receipt := finance_ui.bunker_receipt
+	var collected_when_shown := [false]
+	var record_receipt := func(state: String, _payload: Dictionary):
+		if state == MainFlowCoordinator.STATE_BUNKER_SETTLEMENT:
+			collected_when_shown[0] = manager._pending_wave_end_absorb_count == 0 and manager.collected_exp_this_wave >= 2
+	flow.modal_requested.connect(record_receipt)
+	check(not bank.visible and not receipt.is_active(), "finance and receipt stay hidden while the player enters")
 	for i in 240:
 		await get_tree().physics_frame
 		if manager._finishing_wave_id.is_empty() and flow.current_state!=MainFlowCoordinator.STATE_WAVE_COMBAT: break
 	await frames(6)
+	flow.modal_requested.disconnect(record_receipt)
 	check(finishes[0]==1 and not manager.running,"entry completes exactly once")
-	check(flow.current_state==MainFlowCoordinator.STATE_FINANCE_POPUP,"successful entry opens actual finance")
-	var bank := game.find_child("FinancePopup", true, false) as FinancePopup
-	check(bank != null and bank.bunker_tax_arrival != null and bank.bunker_tax_arrival.is_active(), "bank opens with the bunker tax receipt first")
-	check(bank != null and bank.bunker_tax_arrival.report.get("steps", []).size() == 3, "tax receipt lists swept, cut and received rows")
+	check(collected_when_shown[0], "the receipt opens only after all orbs have paid out")
+	check(flow.current_state == MainFlowCoordinator.STATE_BUNKER_SETTLEMENT and receipt.is_visible_in_tree() and not bank.visible, "extraction shows the receipt over the bunker before finance")
+	check(receipt.report.get("steps", []).size() == 2, "tax receipt lists only collected gold and the service fee")
+	check(receipt._heading.text == L10n.text("ui.bunker.tax.title") % 1, "receipt title shows the completed wave")
+	check(receipt.report.steps[0].amount == "+2" and receipt.report.steps[1].amount == "-1", "receipt displays the collected gold and deducted fee")
+	var viewport_rect := receipt.get_viewport_rect()
+	var receipt_rect := receipt._card.get_global_rect()
+	check(viewport_rect.encloses(receipt_rect) and receipt_rect.get_center().distance_to(viewport_rect.get_center()) <= 2.0, "tax receipt is centered over the battlefield")
+	receipt._process(receipt.duration * 2.0)
+	check(receipt.is_active() and not bank.visible, "completed receipt waits for the player's click")
+	check(not receipt._caption.visible and not receipt._comparison.visible, "the tax receipt hides its caption and summary")
+	check(receipt._skip_hint.text == "ui.bunker.tax.continue" and L10n.text(receipt._skip_hint.text) != receipt._skip_hint.text, "the receipt shows a translated continue hint")
+	if review: await capture("bunker_settlement")
+	var click := InputEventMouseButton.new()
+	click.button_index = MOUSE_BUTTON_LEFT
+	click.pressed = true
+	click.position = receipt_rect.get_center()
+	get_viewport().push_input(click, true)
+	await frames()
+	check(flow.current_state == MainFlowCoordinator.STATE_FINANCE_POPUP and bank.is_visible_in_tree() and not receipt.is_active(), "clicking the receipt opens finance and dismisses the receipt")
+	bank.configure(bank.payload)
+	check(not bank.payload.has("bunker_tax") and not receipt.is_visible_in_tree(), "finance refresh does not replay the tax receipt")
 	var hud := battle.hud as BattleHud
 	hud._apply_combat_layout()
 	hud._sync_economy(false)
@@ -168,7 +197,7 @@ func run() -> void:
 	var tax_report := manager.get_bunker_tax_report()
 	check(not tax_report.is_empty() and int(tax_report.absorbed)==manager.bunker_absorbed_gold and int(tax_report.net)==manager.bunker_net_gold,"bank receipt reports the same absorbed and received totals")
 	var tax_card := BunkerTaxReport.build(tax_report)
-	check(not tax_card.is_empty() and tax_card.steps.size()==3 and int(tax_card.total)==manager.bunker_net_gold,"tax receipt card carries absorbed, cut and received rows")
+	check(not tax_card.is_empty() and tax_card.steps.size() == 2 and int(tax_card.total) == manager.bunker_net_gold, "two receipt rows still count up to the correct net total")
 	check(manager.wave_challenges.pressure.evacuated and not manager.wave_challenges.pressure.cleanup_timed_out,"extraction records success rather than cleanup timeout")
 	manager.finish_current_wave()
 	evacuation.complete_extraction()
@@ -195,7 +224,10 @@ func run() -> void:
 			await get_tree().physics_frame
 			if not manager.running: break
 		await frames(20)
-		check(not manager.running and flow.current_state==MainFlowCoordinator.STATE_FINANCE_POPUP,"normal movement crosses ring and enters finance from "+str(direction))
+		check(not manager.running and flow.current_state == MainFlowCoordinator.STATE_BUNKER_SETTLEMENT, "normal movement crosses ring and opens the receipt from " + str(direction))
+		check(finance_ui.bunker_receipt.report.get("total", -1) == 0, "extraction still shows a receipt when no gold was collected")
+		flow.advance_wave_end_phase()
+		check(flow.current_state == MainFlowCoordinator.STATE_FINANCE_POPUP, "confirming the empty receipt enters finance")
 	await boot()
 	manager.wave_time_left = 0
 	manager._process(.01)
@@ -253,7 +285,10 @@ func capture_review() -> void:
 	await move_foot(evacuation.ring_center)
 	evacuation.try_enter_shelter()
 	await frames(20)
-	await capture("06_finance")
+	await capture("06_bunker_settlement")
+	flow.close_bunker_settlement()
+	await frames(4)
+	await capture("07_finance")
 
 func capture_ring_motion() -> void:
 	if DisplayServer.get_name()=="headless": return

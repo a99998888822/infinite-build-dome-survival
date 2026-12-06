@@ -379,10 +379,14 @@ func _allows_solid(_entry: Dictionary) -> bool:
 func _begin_cell_job(key: Vector2i) -> Dictionary:
 	var nodes: Array[Node] = []
 	cells[key] = nodes
+	var plan_started := FrameProfiler.begin()
 	var state := _begin_plan(key)
+	FrameProfiler.finish(&"terrain_cell_plan", plan_started)
 	# Publish collision and its complete visual before a player can enter.
+	var props_started := FrameProfiler.begin()
 	for entry: Dictionary in state.solids:
 		if _allows_solid(entry): _make_solid(entry, nodes)
+	FrameProfiler.finish(&"terrain_cell_props", props_started)
 	peak_cells = maxi(peak_cells,cells.size())
 	return {"key":key,"state":state,"phase":0,"groups":[],"group":0,"offset":0}
 
@@ -518,6 +522,7 @@ func _update_area() -> void:
 	var started := Time.get_ticks_usec()
 	var previous_rect := cell_rect
 	super._update_area()
+	var grass_started := FrameProfiler.begin()
 	for key in grass_cells.keys():
 		if not cells.has(key): grass_cells.erase(key); continue
 		var group: Dictionary = grass_cells[key]
@@ -549,11 +554,14 @@ func _update_area() -> void:
 				var anchor := batch.get_parent() as Node2D
 				anchor.position.y = item[1]
 				batch.position = band.origin-anchor.position
+	FrameProfiler.finish(&"terrain_grass_sort", grass_started)
 	if grass_material!=null:
 		grass_material.set_shader_parameter("view_size",horizon.view_size)
 		grass_material.set_shader_parameter("fade_start",horizon.far_height()*.62)
 		grass_material.set_shader_parameter("fade_end",horizon.ground_fade_end())
+	var shadow_started := FrameProfiler.begin()
 	_update_player_shadow()
+	FrameProfiler.finish(&"terrain_occlusion", shadow_started)
 	if profile_enabled:
 		update_profile.append({"microseconds":Time.get_ticks_usec()-started,"streamed":previous_rect!=cell_rect or last_stream_steps>0,"stream_usec":last_stream_usec,"pending":_pending_cells.size()})
 

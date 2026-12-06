@@ -200,9 +200,11 @@ func advance(delta: float) -> void:
 	_advance_lockdown()
 	if not active or not player.is_alive() or not manager.running: return
 	if not lockdown:
+		var spawn_started := FrameProfiler.begin()
 		_process_flank_spawn()
 		_spawn_reinforcements(delta)
 		_spawn_hunter()
+		FrameProfiler.finish(&"night_spawns", spawn_started)
 	visual.refresh()
 
 ## Ordinary night reinforcements come from the wave's own composition, so the ranged

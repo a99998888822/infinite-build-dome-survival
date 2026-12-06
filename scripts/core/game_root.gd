@@ -110,6 +110,8 @@ func _handle_android_back_request() -> void:
 				finance.handle_back_request()
 		MainFlowCoordinator.STATE_WAVE_CHALLENGE:
 			flow.return_from_wave_challenge()
+		MainFlowCoordinator.STATE_BUNKER_SETTLEMENT:
+			flow.close_bunker_settlement()
 		MainFlowCoordinator.STATE_INTEREST_SETTLEMENT:
 			flow.close_interest_settlement()
 		MainFlowCoordinator.STATE_BATTLE_RESULT:

@@ -114,6 +114,8 @@ func _play(id: String, rng_seed: int) -> void:
 			flow.close_shop_popup()
 		elif state == MainFlowCoordinator.STATE_INTEREST_SETTLEMENT:
 			flow.close_interest_settlement()
+		elif state == MainFlowCoordinator.STATE_BUNKER_SETTLEMENT:
+			flow.close_bunker_settlement()
 		elif state == MainFlowCoordinator.STATE_WAVE_COMBAT:
 			var delta := get_process_delta_time()
 			elapsed += delta

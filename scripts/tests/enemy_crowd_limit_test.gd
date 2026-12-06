@@ -68,7 +68,11 @@ func _run() -> void:
 	await frames(2)
 	await _test_self_collision()
 	await _test_miniboss_dash()
+	await _test_wolf_leap()
+	await _test_player_enemy_overlap()
+	await _test_player_contact_bounce()
 	await _test_crowd_budget()
+	_test_day_batch()
 	_finish(game)
 
 
@@ -158,10 +162,13 @@ func _test_miniboss_dash() -> void:
 	check(knight != null and blocker != null, "a crowd body stands between a miniboss and the player")
 	if knight == null or blocker == null:
 		return
+	# Scenery uses a separate collision layer from the bodies under test.
+	knight.set_collision_mask_value(BattleTerrainObstacle.SCENERY_LAYER, false)
 	var dash_distance := float(knight._profile.get("dash_distance", 240))
-	# First dash delay plus windup and the charge itself, at 60 Hz.
-	for _step in 320:
+	# Allow the first charge to finish at either physics rate.
+	for _step in ceili(5.3 * Engine.physics_ticks_per_second):
 		await get_tree().physics_frame
+		if knight.skill_state == "recover": break
 	check(not knight._dash_blocked and knight._travelled >= dash_distance - 8.0,
 		"a telegraphed dash is not body-blocked by the ordinary crowd (%.1f / %.1f px)" % [knight._travelled, dash_distance])
 	if is_instance_valid(knight):
@@ -169,6 +176,141 @@ func _test_miniboss_dash() -> void:
 	if is_instance_valid(blocker):
 		blocker.queue_free()
 	await frames(3)
+
+
+func _test_wolf_leap() -> void:
+	var destination := player.global_position
+	var start := destination - Vector2(260, 0)
+	var obstacle_position := start + Vector2(130, -40)
+	var wolf := manager.spawn_enemy("enemy_underworld_wolf", start) as UnderworldWolf
+	var grub := manager.spawn_enemy("enemy_mutated_grub", obstacle_position)
+	wolf.set_physics_process(false)
+	grub.set_physics_process(false)
+	wolf.set_collision_mask_value(BattleTerrainObstacle.SCENERY_LAYER, false)
+	wolf.global_position = start
+	grub.global_position = obstacle_position
+	await get_tree().physics_frame
+	var ground_mask := wolf.collision_mask
+	await _step_wolf_leap(wolf)
+	check(wolf.state == "land" and wolf.global_position.distance_to(destination) < 1.0 and wolf.collision_mask == ground_mask,
+		"wolf clears an enemy body, lands at the warning, and restores ground collision")
+	grub.free()
+
+	var wall := StaticBody2D.new()
+	wall.collision_layer = BattleTerrainObstacle.TERRAIN_MASK
+	wall.position = obstacle_position
+	var body := CollisionShape2D.new()
+	var shape := RectangleShape2D.new()
+	shape.size = Vector2(24, 112)
+	body.shape = shape
+	wall.add_child(body)
+	wolf.get_parent().add_child(wall)
+	wolf.global_position = start
+	await get_tree().physics_frame
+	await _step_wolf_leap(wolf)
+	check(wolf.state == "land" and wolf.global_position.x < wall.global_position.x and wolf.global_position.x > start.x,
+		"terrain still stops the wolf short of its warned landing point")
+	wall.free()
+	wolf.free()
+
+
+func _step_wolf_leap(wolf: UnderworldWolf) -> void:
+	wolf.transition("chase", &"idle")
+	wolf.leap_cooldown = 0.0
+	check(wolf.begin_skill("leap"), "wolf starts its leap at medium range")
+	var delta := 1.0 / Engine.physics_ticks_per_second
+	for _step in ceili(Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		wolf._physics_process(delta)
+		if wolf.state == "land": break
+
+
+func _test_player_enemy_overlap() -> void:
+	var origin := player.global_position
+	# This approach puts the knight's offset capsule across the player's feet.
+	var knight := manager.spawn_enemy("enemy_elite_rusher", origin + Vector2(0, 190)) as EliteRusher
+	check(knight != null, "knight spawned below the player for the overlap check")
+	if knight == null:
+		return
+	knight.set_collision_mask_value(BattleTerrainObstacle.SCENERY_LAYER, false)
+	var idle_grub := manager.spawn_enemy("enemy_mutated_grub", origin + Vector2(6, 28))
+	idle_grub.set_target_player(null)
+	# Let any initial recovery against the player settle before starting the dash.
+	for _step in 12:
+		await get_tree().physics_frame
+	knight.skill_state = "chase"
+	knight._cooldown = 0.0
+	player.set_physics_process(true)
+	var maximum_displacement := 0.0
+	var maximum_grub_step := 0.0
+	var previous_grub_position := idle_grub.global_position
+	for _step in ceili(1.5 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+		maximum_displacement = maxf(maximum_displacement, player.global_position.distance_to(origin))
+		if knight.skill_state in ["dash", "recover"]:
+			maximum_grub_step = maxf(maximum_grub_step, idle_grub.global_position.distance_to(previous_grub_position))
+		previous_grub_position = idle_grub.global_position
+	check(knight._travelled >= 200.0, "knight completes the charge across the player")
+	check(maximum_displacement < 0.1, "an overlapping charge does not push the stationary player (%.2f px)" % maximum_displacement)
+	check(maximum_grub_step < 1.0, "the passing knight does not displace a stationary enemy (%.2f px)" % maximum_grub_step)
+	check(not idle_grub.get_collision_exceptions().has(knight) and not knight.get_collision_exceptions().has(idle_grub),
+		"enemy body collisions resume once the knight clears the other body")
+	idle_grub.free()
+	knight.free()
+
+	player.global_position = origin
+	var grub := manager.spawn_enemy("enemy_mutated_grub", origin + Vector2(80, 14))
+	check(grub != null, "normal enemy spawned for the walking collision check")
+	if grub != null:
+		grub.set_physics_process(false)
+		player.set_mobile_move_direction(Vector2.RIGHT)
+		for _step in Engine.physics_ticks_per_second:
+			await get_tree().physics_frame
+		var walked := player.global_position.x - origin.x
+		check(walked > 10.0 and walked < 60.0, "walking still stops at a non-overlapping enemy (%.2f px)" % walked)
+		check(player.get_collision_exceptions().is_empty(), "walk leaves no temporary collision exceptions")
+		player.set_mobile_move_direction(Vector2.ZERO)
+		player.global_position = origin + Vector2(80, 0)
+		var knockback := PlayerEnemyKnockback.new()
+		knockback.player = player
+		player.add_child(knockback)
+		await get_tree().physics_frame
+		knockback.impulse(null, Vector2.UP, 100.0, 0.2)
+		for _step in ceili(0.3 * Engine.physics_ticks_per_second):
+			await get_tree().physics_frame
+		check(absf(knockback.total_distance - 10.0) < 0.1, "an enemy overlap adds no distance to an explicit knockback impulse")
+		knockback.free()
+		grub.free()
+	player.set_mobile_move_direction(Vector2.ZERO)
+	player.set_physics_process(false)
+	player.global_position = origin
+	await frames(2)
+
+
+func _test_player_contact_bounce() -> void:
+	var origin := player.global_position
+	var grub := manager.spawn_enemy("enemy_mutated_grub", origin + Vector2(0, 5))
+	check(grub != null, "contact enemy spawned with overlapping feet")
+	if grub == null:
+		return
+	grub.set_physics_process(false)
+	player.set_physics_process(true)
+	await get_tree().physics_frame
+	var starting_hp := player.current_hp
+	player._invincibility_timer = 0.0
+	grub._process_contact_damage()
+	check(player.current_hp < starting_hp and grub.has_contact_damaged, "body contact deals player damage")
+	check(grub._knockback_velocity.y < 0.0, "contact kicks the enemy away from the player's feet")
+	var enemy_y := grub.global_position.y
+	grub.set_physics_process(true)
+	for _step in ceili(0.12 * Engine.physics_ticks_per_second):
+		await get_tree().physics_frame
+	check(grub.global_position.y < enemy_y - 10.0, "the enemy visibly moves back after hitting the player")
+	check(player.global_position.is_equal_approx(origin), "the damaging body contact leaves the player stationary")
+	player._invincibility_timer = 100000.0
+	player.set_physics_process(false)
+	grub.free()
+	await frames(2)
 
 
 func _test_crowd_budget() -> void:
@@ -222,3 +364,50 @@ func _test_crowd_budget() -> void:
 		victim.free()
 		await frames(2)
 	check(manager.ordinary_spawn_room() == 1, "clearing one ordinary body frees exactly one slot")
+
+
+func _test_day_batch() -> void:
+	for enemy in EnemyRegistry.get_registered_enemies().duplicate():
+		enemy.free()
+	manager.clear_pending_spawns()
+	manager._difficulty.spawn_count = 1.0
+	manager._difficulty.count_growth = 0.0
+	manager._wave_erosion_pressure = {"spawn_count_multiplier": 1.0}
+	manager._enemy_spawn_remainder_units = 0
+	manager.current_wave = {"duration_seconds": 60, "spawn_groups": [
+		{"enemy_id": "enemy_mutated_grub", "count_per_spawn": 27, "spawn_interval_ms": 1200},
+	]}
+	manager.wave_time_left = 59.0
+	manager.spawn_timers_ms = [0.0]
+	var origin := player.global_position
+	manager._process_spawn_timers(0.0, Time.get_ticks_usec())
+	check(manager.get_living_enemy_count() == 1, "expired wall-clock budget yields after one scheduled spawn")
+	var first := EnemyRegistry.get_registered_enemies()[0] as EnemyController
+	var bearing := (first.global_position - origin).angle()
+	var max_per_update := 0
+	for _update in 8:
+		var before := manager.get_living_enemy_count()
+		manager._process_spawn_timers(0.0)
+		max_per_update = maxi(max_per_update, manager.get_living_enemy_count() - before)
+	check(manager.get_living_enemy_count() == 27, "all scheduled enemies spawn without waiting for the next timer")
+	check(max_per_update == WaveManager.DAY_SPAWNS_PER_FRAME, "a large batch respects the per-update spawn ceiling")
+	var annulus_preserved := true
+	var overlapping_bodies := false
+	var in_sector := 0
+	var spawned := EnemyRegistry.get_registered_enemies()
+	for index in spawned.size():
+		var enemy := spawned[index] as EnemyController
+		var offset: Vector2 = enemy.global_position - origin
+		annulus_preserved = annulus_preserved and offset.length() >= WaveManager.SPAWN_MIN_DISTANCE - 0.001
+		annulus_preserved = annulus_preserved and offset.length() <= WaveManager.SPAWN_MAX_DISTANCE + 0.001
+		if absf(angle_difference(bearing, offset.angle())) <= WaveManager.SPAWN_CLUSTER_HALF_ANGLE + 0.001:
+			in_sector += 1
+		for other in range(index):
+			if _bodies_overlap(enemy, spawned[other] as EnemyController): overlapping_bodies = true
+	check(annulus_preserved and in_sector > 1 and in_sector < spawned.size(), "a crowded batch keeps the spawn radius and uses its sector while it has room")
+	check(not overlapping_bodies, "scheduled enemies never spawn inside each other, including within the same update")
+	manager.spawn_timers_ms[0] = 0.0
+	manager._process_spawn_timers(0.0)
+	manager._process_spawn_timers(0.0)
+	check(manager.get_living_enemy_count() == 36 and manager.pending_spawn_count() == 18,
+		"scheduled bodies reserve ordinary slots and overflow becomes owed")

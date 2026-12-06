@@ -4,6 +4,7 @@ class_name RecordingStudio
 
 const SAVE_PATH := "user://recording_studio/presets.json"
 const SESSION_SCRIPT = preload("res://scripts/debug/recording_session.gd")
+const PERFORMANCE_CAPTURE = preload("res://scripts/debug/recording_performance_capture.gd")
 const GOLD := Color("ddbd78")
 const INK := Color("111916")
 var session: RecordingSession
@@ -28,6 +29,8 @@ var overlay: Control
 var busy := false
 var _last_config: Dictionary = {}
 var _restore_transient := false
+var _record_performance: CheckButton
+var _performance_capture: RefCounted
 
 
 func _ready() -> void:
@@ -44,8 +47,14 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	_finish_performance_capture("studio_closed")
 	GameGlobal.set_runtime_flag("battle_runtime_paused", false)
 	if _restore_transient: CampProgression.end_transient_session()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		_finish_performance_capture("window_closed")
 
 
 func _style(background: Color, border: Color = Color("3d4b40")) -> StyleBoxFlat:
@@ -189,6 +198,11 @@ func _build_ui() -> void:
 	var review := _card("04 / 保存与操作", right)
 	summary = _label("", review, 15)
 	_label("F6 重拍同一配置　F7 暂停/继续\nF8 返回录制台　F9 显示/隐藏 HUD\nWASD / 方向键移动，战斗规则与正常游戏相同。", review, 14, Color("b8c9ba"))
+	_record_performance = CheckButton.new()
+	_record_performance.text = "逐帧记录性能"
+	_record_performance.button_pressed = true
+	review.add_child(_record_performance)
+	_label("F8 返回后保存帧时间、战斗耗时和怪物数。", review, 13, Color("9bb39f"))
 	_label("重拍恢复起始配置，随机掉落与怪物位置可能不同。此页面负责开场配置，视频由你的录屏工具录制。", review, 13, Color("9bb39f"))
 	preset_name = LineEdit.new()
 	preset_name.placeholder_text = "方案名称，例如：第8波_火焰长枪"
@@ -476,6 +490,7 @@ func start_recording() -> void:
 
 
 func _start(data: Dictionary) -> void:
+	_finish_performance_capture("retake")
 	busy = true
 	start_button.disabled = true
 	status.text = "正在配置场景…"
@@ -494,7 +509,14 @@ func _start(data: Dictionary) -> void:
 		countdown_label.text = "准备开场\n%d" % remaining
 		await get_tree().create_timer(1.0).timeout
 	overlay.hide()
+	if _record_performance.button_pressed:
+		_performance_capture = PERFORMANCE_CAPTURE.new()
+		if _performance_capture.start(get_tree(), session.battle, session.flow, data):
+			print("[RecordingStudio] performance capture: ", ProjectSettings.globalize_path(_performance_capture.path))
+		else:
+			push_warning("[RecordingStudio] performance capture could not start: " + error_string(_performance_capture.error))
 	if not session.begin():
+		_finish_performance_capture("start_failed")
 		await session.dispose()
 		screen.show()
 		status.text = "无法开始指定波次。"
@@ -506,10 +528,23 @@ func return_to_studio() -> void:
 	if busy: return
 	busy = true
 	overlay.hide()
+	var capture_message := _finish_performance_capture("returned_to_studio")
 	await session.dispose()
 	screen.show()
-	status.text = "可调整配置后再次开场。"
+	status.text = capture_message if not capture_message.is_empty() else "可调整配置后再次开场。"
 	busy = false
+
+
+func _finish_performance_capture(reason: String) -> String:
+	if _performance_capture == null: return ""
+	var capture := _performance_capture
+	_performance_capture = null
+	capture.finish(reason)
+	if capture.error != OK:
+		return "性能记录写入失败（%s）" % error_string(capture.error)
+	if is_instance_valid(status):
+		status.tooltip_text = ProjectSettings.globalize_path(capture.path)
+	return "性能记录已保存 · " + capture.path.get_file()
 
 
 func _input(event: InputEvent) -> void:

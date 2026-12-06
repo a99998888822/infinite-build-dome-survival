@@ -70,3 +70,16 @@ python scripts/tools/open_recording_studio.py --godot "D:/path/to/Godot.exe"
 重拍恢复配置，不保证相同的随机掉落、怪物位置或战斗过程。正常角色动作、武器攻击、命中、伤害和画面效果均复用正式场景。
 
 自定义方案保存在 Godot 用户目录下的 `recording_studio/presets.json`。这是录制方案文件，与 `saves/profile_01.json` 正式进度分开；录制中的营地币结算不会写入正式存档。
+
+## 逐帧性能记录
+
+录制台的「逐帧记录性能」默认开启。载入需要复现的构筑，正常游玩到卡顿出现，再按 F8。底部会显示保存的文件名，悬停可以看到完整路径。F6 重拍时会结束上一份记录并为新一局单独写文件。进入战斗结算或正常关闭窗口时也会保存。
+
+Windows 默认路径为 `%APPDATA%\Godot\app_userdata\InfiniteBuild_DomeSurvival\recording_studio\performance`，一局一份 `.jsonl`。文件按批写入，异常退出时最后一批尚未写完的帧可能丢失。
+
+- 首行保存起始构筑、硬件、窗口尺寸、垂直同步和物理频率。末行保存结束原因、战斗帧数和慢帧计数。
+- 每帧记录真实帧间隔、物理步数、最近一次引擎耗时读数、昼夜和暂停状态、怪物数量、生成数、粒子数及地形加载工作量。分析战斗时可按 `state`、`paused` 和 `focused` 筛选。超过 250 ms 的帧也会保留。
+- `enemies_alive` 是当前战场的存活数，`enemies_in_view` 按可显示的精灵边界与视口相交计算。`enemies_in_lit_view` 再按地平线规则排除黑幕里的怪物。两个画内数都仍可能包含被道具遮住的精灵。
+- `phase_us` 和 `phase_calls` 是两个 `SceneTree.process_frame` 信号之间累计的分段耗时及调用次数。父阶段包含子阶段，耗时不能相加。引擎监视器刷新节奏可能与这些分段不同，记录本身的主线程成本见下一行的 `recorder_us_previous`。
+
+如需对照记录本身的开销，取消勾选「逐帧记录性能」再重拍同一配置。

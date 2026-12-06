@@ -116,6 +116,7 @@ func _run() -> void:
 		if not studio.busy: break
 	check(not studio.screen.visible, "start button enters scene")
 	var session := studio.session
+	var combat_trace := String(studio._performance_capture.path)
 	check(session.battle.player.get_stat("max_hp") == 1234 and session.battle.player.current_hp == 1234, "health override applies before restoring full health")
 	check(session.battle.player.get_stat("hp_regen") == 2.5 and session.battle.player.get_stat("move_speed") == 300, "fractional regen and movement overrides reach real player")
 	session.battle.player.add_runtime_modifier({"id": "test_recording_speed", "source_type": "test", "source_id": "speed", "target_scope": "player", "stat": "move_speed", "operation": "add_flat", "value": 50, "duration": -1, "stack_rule": "unique"})
@@ -145,14 +146,30 @@ func _run() -> void:
 	check(not session.paused and manager.wave_time_left < time_before, "F7 resumes combat")
 	var enemy := manager.spawn_enemy("enemy_mutated_grub", session.battle.player.global_position + Vector2(100,0))
 	check(enemy != null, "production enemies can spawn")
-	await frames(30)
+	var offscreen := manager.spawn_enemy("enemy_mutated_grub", session.battle.player.global_position + Vector2(0, -2400))
+	check(offscreen != null, "test places an offscreen enemy")
+	if offscreen != null: offscreen.set_physics_process(false)
+	for _frame in 180:
+		await frames(1)
+		if FileAccess.get_file_as_string(combat_trace).get_slice_count("\n") > 2: break
+	check(FileAccess.get_file_as_string(combat_trace).get_slice_count("\n") > 2, "a batch is readable during combat")
 	await capture("combat")
 	await key(KEY_F8)
 	check(studio.screen.visible and session.game == null, "F8 disposes scene and returns to config")
+	var combat_rows := _check_trace(combat_trace, "returned_to_studio")
+	check(combat_rows.any(func(row): return row.get("state") == "wave_combat" and row.get("paused", false)),
+		"trace marks paused combat")
+	var contains_offscreen_work := combat_rows.any(func(row):
+		return row.get("enemies_alive", 0) > row.get("enemies_in_view", 0) \
+			and row.get("phase_us", {}).has("enemy_move") and row.get("physics_steps", 0) > 0)
+	check(contains_offscreen_work, "trace separates offscreen enemies and records collision work during physics")
+	check(combat_rows.any(func(row): return row.get("events", {}).get("enemies_spawned", 0) >= 2),
+		"trace counts enemy spawns on the frame")
 	check(EnemyRegistry.get_registered_enemies().is_empty(), "return removes enemies")
 	config.entry = "bank"
 	config.gold = 0
 	await studio._start(config)
+	var bank_trace := String(studio._performance_capture.path)
 	check(session.flow.current_state == MainFlowCoordinator.STATE_FINANCE_POPUP and not session.battle.wave_manager.running, "bank entry does not start enemies")
 	check(session.battle.wave_manager.current_gold == 0 and session.battle.wave_manager.finance_system.principal == 1000, "bank entry preserves balances")
 	await frames(8)
@@ -165,6 +182,8 @@ func _run() -> void:
 		await frames(1)
 		if not studio.busy: break
 	check(session.battle.wave_manager.current_gold == 0 and session.battle.wave_manager.finance_system.principal == 1000, "F6 restores original config rather than mutated bank state")
+	_check_trace(bank_trace, "retake")
+	check(String(studio._performance_capture.path) != bank_trace, "F6 creates a distinct trace")
 	check(session.battle.player.get_stat("max_hp") == 1234, "F6 restores stat overrides")
 	await studio.return_to_studio()
 	config.character = "character_capitalist"
@@ -176,6 +195,7 @@ func _run() -> void:
 	config.entry = "combat"
 	config.weapons = [{"id": "weapon_rentier_purse", "level": 3, "attachments": []}]
 	await studio._start(config)
+	var result_trace := String(studio._performance_capture.path)
 	check(session.battle.player.character_id == "character_capitalist", "selected character initialized")
 	check(session.battle.player.get_relic_ids().size() >= 5, "capitalist innate relics retained")
 	check(session.battle.wave_manager.current_wave_index == 11, "final wave starts directly")
@@ -183,8 +203,13 @@ func _run() -> void:
 	check(session.battle.player.get_stat("humanity") == 80 and session.battle.player.get_stat("divinity") == 30, "sanity and erosion adjustments reach real player stats")
 	session.flow.present_battle_result(false, {"reason": "test", "gold": 321})
 	await frames(8)
+	_check_trace(result_trace, "battle_result")
 	var save_after := FileAccess.get_file_as_bytes(CampProgression.SAVE_PATH) if FileAccess.file_exists(CampProgression.SAVE_PATH) else PackedByteArray()
 	check(save_before == save_after, "result cannot change formal save bytes")
+	await studio.return_to_studio()
+	studio._record_performance.button_pressed = false
+	await studio._start(config)
+	check(studio._performance_capture == null, "recording can be turned off for a control run")
 	await studio.return_to_studio()
 	studio.queue_free()
 	await frames(4)
@@ -193,3 +218,16 @@ func _run() -> void:
 	await get_tree().create_timer(0.25).timeout
 	print("RECORDING_STUDIO_COMPLETE checks=%d failures=%d" % [checks, failures])
 	get_tree().quit(1 if failures else 0)
+
+
+func _check_trace(path: String, reason: String) -> Array[Dictionary]:
+	var rows: Array[Dictionary] = []
+	for line in FileAccess.get_file_as_string(path).split("\n", false):
+		var row: Variant = JSON.parse_string(line)
+		if row is Dictionary: rows.append(row)
+		else: check(false, "trace line is valid JSON")
+	check(rows.size() >= 3 and rows[0].get("type") == "session" and rows[-1].get("reason") == reason,
+		"trace has header, frames and footer for " + reason)
+	if rows.size() >= 3:
+		check(rows[-1].get("frames") == rows.size() - 2, "footer frame count matches written records")
+	return rows

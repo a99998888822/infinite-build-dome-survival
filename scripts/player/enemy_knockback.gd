@@ -45,7 +45,7 @@ func _physics_process(delta: float) -> void:
 	var after := speed.move_toward(Vector2.ZERO,deceleration*dt)
 	var before := player.global_position
 	# Integrate the decelerating impulse and respect physical obstacles.
-	player.move_and_collide((speed+after)*0.5*dt)
+	player.move_with_enemy_knockback((speed+after)*0.5*dt)
 	total_distance += before.distance_to(player.global_position)
 	speed = after
 	remaining = maxf(0,remaining-dt)

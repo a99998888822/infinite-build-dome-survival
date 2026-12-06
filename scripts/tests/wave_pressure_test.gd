@@ -112,6 +112,10 @@ func _test_cluster_spawning() -> void:
 		manager._challenge_elite_planned = 2
 		manager._challenge_elite_spawned = 0
 		manager._process_spawn_timers(0.0)
+		check(EnemyRegistry.get_registered_enemies().size() <= WaveManager.DAY_SPAWNS_PER_FRAME,
+			"ordinary and challenge spawns share a frame ceiling")
+		# Let the scheduled batch finish without expiring another group timer.
+		manager._process_spawn_timers(0.0)
 		var enemies := EnemyRegistry.get_registered_enemies().duplicate()
 		check(enemies.size() == 7 and manager._elite_spawned_count == 1 and manager._challenge_elite_spawned == 2, "batch includes both ordinary groups, elite replacement and two challenge elites")
 		var angle: float = (enemies[0].global_position - player.global_position).angle()

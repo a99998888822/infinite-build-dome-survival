@@ -110,6 +110,10 @@ func _run() -> void:
 			flow.close_interest_settlement()
 			await frames(4)
 			continue
+		if state == flow.STATE_BUNKER_SETTLEMENT:
+			flow.close_bunker_settlement()
+			await frames(4)
+			continue
 		if state == flow.STATE_SHOP_POPUP:
 			flow.close_shop_popup()
 			await frames(4)

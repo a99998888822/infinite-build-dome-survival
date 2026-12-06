@@ -536,6 +536,23 @@
     "icon": "res://assets/ui/icons/augmentations/scroll_ice.png"
   },
   {
+    "id": "scroll_ice_spike",
+    "load_cost": 4,
+    "display_name": "冰刺",
+    "description": "命中敌人后向附近另一只敌人发射冰刺，造成80%法术伤害并附带结霜",
+    "enchantment_type": "element",
+    "category": "enchantment_scroll",
+    "rarity": "rare",
+    "effect_ids": ["ice_spike"],
+    "effect_parameters": {
+      "damage_multiplier": 0.8,
+      "jump_radius": 170.0,
+      "projectile_speed": 650.0
+    },
+    "modifiers": [],
+    "icon": "res://assets/effects/ice_spike/icon.png"
+  },
+  {
     "id": "scroll_wind",
     "load_cost": 5,
     "display_name": "风刃",

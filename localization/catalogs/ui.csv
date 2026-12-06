@@ -127,12 +127,13 @@ ui.bank.transaction_done_hint,存取已完成。仍可购买、出售和配置�
 ui.bank.withdraw.action,取出,Withdraw
 ui.bank.withdraw.confirm,确认取出,Confirm Withdrawal
 ui.bank.withdraw.tab,取出本金,Withdraw
-ui.bunker.tax.title,地堡清点 · 第 %d 波,BUNKER SHAKEDOWN · WAVE %d
-ui.bunker.tax.absorbed,地堡吸取金币,Gold swept up
-ui.bunker.tax.rate,地堡税费（%d%%）,Bunker cut (%d%%)
+ui.bunker.tax.title,清点 · 第%d波,TALLY · WAVE %d
+ui.bunker.tax.absorbed,吸取金币,Gold collected
+ui.bunker.tax.rate,哥布林收取手续费（%d%%）,Goblin service fee (%d%%)
 ui.bunker.tax.received,实际到手,Actually received
 ui.bunker.tax.summary,吸取 %d · 税费 %d（%d%%）· 实收 %d,Swept %d · Cut %d (%d%%) · Received %d
 ui.bunker.tax.feedback,地堡扣税后到手 %d 金币,Received %d gold after the bunker cut
+ui.bunker.tax.continue,点击进入地堡,Click to enter the bunker
 ui.camp.building.level,等级：%d / %d,Level: %d / %d
 ui.camp.building.level_benefits,建筑等级收益,Building Level Bonuses
 ui.camp.building.level_required,需建筑 Lv.%d,Requires building Lv.%d

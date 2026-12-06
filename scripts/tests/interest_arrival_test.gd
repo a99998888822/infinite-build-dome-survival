@@ -149,7 +149,10 @@ func _run() -> void:
 	var click := InputEventMouseButton.new()
 	click.button_index = MOUSE_BUTTON_LEFT
 	click.pressed = true
-	arrival._gui_input(click)
+	click.position = Vector2(1, 1)
+	get_viewport().push_input(click, true)
+	await frames()
+	check(not arrival.is_active() and popup.visible, "clicking outside the receipt closes only the receipt")
 	arrival.skip()
 	check(not arrival.is_active() and manager.current_gold == snapshot_gold, "click-to-skip and repeated skip never change money")
 	popup.configure(flow.get_preparation_payload())
@@ -168,22 +171,20 @@ func _run() -> void:
 	decline.position = popup.trade_presentation._no.get_global_rect().get_center()
 	decline.button_index = MOUSE_BUTTON_LEFT
 	decline.pressed = true
-	var receipt_covers_choice := arrival._card.get_global_rect().has_point(decline.position)
 	Input.parse_input_event(decline)
 	decline = decline.duplicate()
 	decline.pressed = false
 	Input.parse_input_event(decline)
 	await frames()
-	if receipt_covers_choice:
-		check(not arrival.is_active() and popup.trade_presentation.is_active(), "clicking the centered receipt skips it without activating the trade behind it")
-		decline = decline.duplicate()
-		decline.pressed = true
-		Input.parse_input_event(decline)
-		decline = decline.duplicate()
-		decline.pressed = false
-		Input.parse_input_event(decline)
-		await frames()
-	check(manager.goblin_trades.offer.is_empty() and not popup.trade_presentation.is_active() and not arrival.is_active(), "actual click rejects trade during receipt and completes its presentation")
+	check(not arrival.is_active() and popup.trade_presentation.is_active(), "first click dismisses the receipt without activating a trade choice")
+	decline = decline.duplicate()
+	decline.pressed = true
+	Input.parse_input_event(decline)
+	decline = decline.duplicate()
+	decline.pressed = false
+	Input.parse_input_event(decline)
+	await frames()
+	check(manager.goblin_trades.offer.is_empty() and not popup.trade_presentation.is_active(), "next click reaches the trade after dismissing the receipt")
 	flow.close_finance_popup()
 	if flow.current_state == MainFlowCoordinator.STATE_WAVE_CHALLENGE:
 		flow.decide_wave_challenge(str(flow._bound_wave_manager.wave_challenges.offer.token), false)
@@ -273,7 +274,7 @@ func _check_trade_pointer() -> void:
 	await frames()
 	var covered := popup.interest_arrival._card.get_global_rect().has_point(motion.position)
 	var expected: Control = popup.interest_arrival._card if covered else popup.trade_presentation._yes
-	check(get_viewport().gui_get_hovered_control() == expected, "only the centered receipt intercepts clicks inside its frame")
+	check(get_viewport().gui_get_hovered_control() == expected, "pointer hover outside the receipt still reaches the trade")
 	motion = InputEventMouseMotion.new()
 	motion.position = Vector2(1, 1)
 	Input.parse_input_event(motion)

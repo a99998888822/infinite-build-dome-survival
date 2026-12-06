@@ -116,6 +116,8 @@ func _placement(kind: String, index: int, point: Vector2, factor: float, flip :=
 	if row.has("collision_radius"):
 		var radius: Array = row.collision_radius
 		entry.collision_radius = Vector2(radius[0], radius[1])
+	if row.has("shadow_overlap"):
+		entry.shadow_overlap = float(row.shadow_overlap)
 	return entry
 
 func _plan_cell(key: Vector2i) -> Array[Dictionary]:

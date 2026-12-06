@@ -444,7 +444,7 @@
         "icon": "res://assets/ui/icons/weapons/weapon_kunyu_ritual_tome.png",
         "tree_position": [
           540,
-          180
+          48
         ],
         "requires_upgrade": ""
       },

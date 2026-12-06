@@ -19,6 +19,7 @@ const NODE_SPACING := 1.1
 var _main_flow_coordinator: MainFlowCoordinator
 var _content: Control
 var _tree: TalentTreeCanvas
+var _tree_coordinate_offset := Vector2.ZERO
 var _nodes: Dictionary = {}
 var _records: Dictionary = {}
 var _node_labels: Dictionary = {}
@@ -54,6 +55,7 @@ var _layout_initialized := false
 
 
 func _ready() -> void:
+	set_process(false)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	clip_contents = true
@@ -79,7 +81,9 @@ func _build_interface() -> void:
 	add_child(_content)
 	_tree = TalentTreeCanvas.new()
 	_content.add_child(_tree)
-	for building in CampProgression.get_building_records():
+	var buildings := CampProgression.get_building_records()
+	_layout_tree_canvas(buildings)
+	for building in buildings:
 		_add_node(building, true)
 		for option in building.get("upgrade_options", []): _add_node(option, false)
 	_upgrade_button = TextureButton.new()
@@ -183,7 +187,7 @@ func _add_node(record: Dictionary, building: bool) -> void:
 	var extent := TalentNodeButton.NODE_EXTENT
 	node.size = Vector2.ONE * extent
 	var point: Array = record.get("tree_position", [0, 0])
-	node.position = (Vector2(float(point[0]), float(point[1])) * NODE_SPACING - node.size / 2.0).round()
+	node.position = (Vector2(float(point[0]), float(point[1])) * NODE_SPACING + _tree_coordinate_offset - node.size / 2.0).round()
 	node.pressed.connect(select_node.bind(id))
 	node.gui_input.connect(_on_node_input.bind(node))
 	node.mouse_entered.connect(_show_release_tooltip.bind(id))
@@ -201,6 +205,48 @@ func _add_node(record: Dictionary, building: bool) -> void:
 	level.add_theme_constant_override("outline_size", 3)
 	node.add_child(level)
 	_node_levels[id] = level
+
+
+func _layout_tree_canvas(buildings: Array) -> void:
+	var minimum := Vector2(INF, INF)
+	var maximum := Vector2(-INF, -INF)
+	for building in buildings:
+		var records: Array = [building]
+		records.append_array(building.get("upgrade_options", []))
+		for record in records:
+			var point: Array = record.get("tree_position", [0, 0])
+			var center := Vector2(float(point[0]), float(point[1])) * NODE_SPACING
+			minimum = Vector2(minf(minimum.x, center.x), minf(minimum.y, center.y))
+			maximum = Vector2(maxf(maximum.x, center.x), maxf(maximum.y, center.y))
+	var margin := TalentNodeButton.NODE_EXTENT + 16.0
+	_tree_coordinate_offset = Vector2.ONE * margin - minimum
+	_tree.size = maximum - minimum + Vector2.ONE * margin * 2.0
+
+
+func _append_edge(parent_id: String, child_id: String) -> void:
+	var parent: TalentNodeButton = _nodes[parent_id]
+	var child: TalentNodeButton = _nodes[child_id]
+	var start := parent.position + parent.size * 0.5
+	var end := child.position + child.size * 0.5
+	var direction := start.direction_to(end)
+	var from := _edge_endpoint(parent_id, start, end, direction)
+	var to := _edge_endpoint(child_id, end, start, -direction)
+	if (to - from).dot(direction) > 0.0:
+		_tree.edges.append({"from": from, "to": to, "lit": child.lit})
+
+
+func _edge_endpoint(id: String, center: Vector2, other: Vector2, direction: Vector2) -> Vector2:
+	var endpoint := center + direction * (TalentNodeButton.NODE_EXTENT * 0.5 + 4.0)
+	var node: TalentNodeButton = _nodes[id]
+	var caption: Label = _node_labels[id]
+	var label_bounds := Rect2(node.position + caption.position, caption.size).grow(4.0)
+	var corners := [label_bounds.position, Vector2(label_bounds.end.x, label_bounds.position.y),
+		label_bounds.end, Vector2(label_bounds.position.x, label_bounds.end.y)]
+	for side in 4:
+		var crossing: Variant = Geometry2D.segment_intersects_segment(center, other, corners[side], corners[(side + 1) % 4])
+		if crossing != null and (crossing - endpoint).dot(direction) > 0.0:
+			endpoint = crossing
+	return endpoint
 
 
 func _panel() -> Panel:
@@ -316,14 +362,27 @@ func _layout_detail_purchase(cost_row_y := 150.0) -> void:
 func _apply_view() -> void:
 	_hide_upgrade_tooltip()
 	_tree.scale = Vector2.ONE * _zoom
+	_apply_pan()
+
+
+func _apply_pan() -> void:
+	set_process(false)
 	# Leave the newly revealed upper branch below the fixed currency heading.
-	_tree.position = (_content.size * Vector2(0.47, 0.61) + Vector2(-0.733333, 0.133333) + _pan).round()
+	_tree.position = (_tree_view_origin() - _tree_coordinate_offset * _zoom).round()
+
+
+func _process(_delta: float) -> void:
+	_apply_pan()
+
+
+func _tree_view_origin() -> Vector2:
+	return _content.size * Vector2(0.47, 0.61) + Vector2(-0.733333, 0.133333) + _pan
 
 
 func zoom_at(pointer: Vector2, factor: float) -> void:
 	var old_zoom := _zoom
 	_zoom = clampf(_zoom * factor, 0.5, 3.0)
-	var origin := _tree.position
+	var origin := _tree_view_origin()
 	_pan += (pointer - origin) * (1.0 - _zoom / old_zoom)
 	_apply_view()
 
@@ -333,13 +392,14 @@ func _input(event: InputEvent) -> void:
 		_stop_drag()
 		return
 	if event is InputEventScreenTouch and event.index == _drag_touch_index and not event.pressed:
+		if is_processing(): _apply_pan()
 		_stop_drag()
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventScreenDrag and event.index == _drag_touch_index:
 		_pan += (event.position - _drag_touch_position) * MOBILE_PAN_SENSITIVITY
 		_drag_touch_position = event.position
-		_apply_view()
+		set_process(true)
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton:
@@ -355,7 +415,7 @@ func _input(event: InputEvent) -> void:
 			return
 	if _dragging and _drag_touch_index < 0 and event is InputEventMouseMotion:
 		_pan += event.relative * (MOBILE_PAN_SENSITIVITY if MobileProfile.is_mobile() else 1.0)
-		_apply_view()
+		_apply_pan()
 		get_viewport().set_input_as_handled()
 
 
@@ -406,8 +466,22 @@ func _on_node_input(event: InputEvent, source: Control) -> void:
 
 func select_node(id: String) -> void:
 	_hide_upgrade_tooltip()
-	_selected_id = id if _nodes.has(id) and _nodes[id].visible and not _nodes[id].disabled else ""
-	_refresh_all()
+	var next := id if _nodes.has(id) and _nodes[id].visible and not _nodes[id].disabled else ""
+	if next == _selected_id: return
+	var previous := _selected_id
+	_selected_id = next
+	if not previous.is_empty(): _refresh_node_selection(previous)
+	if not next.is_empty(): _refresh_node_selection(next)
+	_refresh_detail()
+
+
+func _refresh_node_selection(id: String) -> void:
+	var node: TalentNodeButton = _nodes[id]
+	node.selected = id == _selected_id
+	node.queue_redraw()
+	var color := PALETTE.WARM_ACTIVE if node.selected else TEXT if node.lit else MUTED
+	_node_labels[id].add_theme_color_override("font_color", color)
+	_node_levels[id].add_theme_color_override("font_color", color)
 
 
 func _refresh_all() -> void:
@@ -421,25 +495,23 @@ func _refresh_all() -> void:
 		var level := CampProgression.get_building_level(id) if node.building else CampProgression.get_upgrade_option_level(id)
 		var maximum := CampProgression.get_building_max_level(id) if node.building else int(_records[id].max_level)
 		node.lit = level > 0 and not node.disabled
-		node.selected = id == _selected_id
-		node.queue_redraw()
 		var caption: Label = _node_labels[id]
 		caption.text = L10n.source(str(_records[id].name))
 		caption.size = caption.get_minimum_size()
 		caption.position = Vector2(roundf((node.size.x - caption.size.x) / 2.0), node.size.y + 6)
-		caption.add_theme_color_override("font_color", PALETTE.WARM_ACTIVE if node.selected else TEXT if node.lit else MUTED)
 		var badge: Label = _node_levels[id]
 		badge.visible = not node.disabled
 		badge.text = "%d/%d" % [level, maximum]
 		badge.size = badge.get_minimum_size()
 		badge.position = Vector2(roundf((node.size.x - badge.size.x) / 2.0), node.size.y - badge.size.y - 2)
-		badge.add_theme_color_override("font_color", PALETTE.WARM_ACTIVE if node.selected else TEXT if node.lit else MUTED)
+	if not _selected_id.is_empty() and (not _nodes[_selected_id].visible or _nodes[_selected_id].disabled): _selected_id = ""
+	for id in _nodes:
+		_refresh_node_selection(id)
+		var node: TalentNodeButton = _nodes[id]
 		if not node.building and node.visible:
 			var parent := str(_records[id].get("requires_upgrade", ""))
 			if parent.is_empty(): parent = CampProgression.get_upgrade_option_parent_building_id(id)
-			var parent_node: TalentNodeButton = _nodes[parent]
-			_tree.edges.append({"from": parent_node.position + parent_node.size / 2.0, "to": node.position + node.size / 2.0, "lit": node.lit})
-	if not _selected_id.is_empty() and (not _nodes[_selected_id].visible or _nodes[_selected_id].disabled): _selected_id = ""
+			_append_edge(parent, id)
 	_tree.queue_redraw()
 	_refresh_detail()
 	_refresh_summary()

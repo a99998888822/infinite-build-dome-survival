@@ -257,6 +257,14 @@ func _test_ui() -> void:
 	page = game.find_child("CampBlueprintUIController", true, false) as CampBlueprintUIController
 	check(page.visible and not page._detail_panel.visible, "real talent page opens with no selection")
 	check(page._tree.edges.size() == 4, "standing facilities expose their first branch tier")
+	var icons_are_36px_at_2x := page._nodes.size() == 40
+	for node_value in page._nodes.values():
+		var node := node_value as TalentNodeButton
+		icons_are_36px_at_2x = icons_are_36px_at_2x \
+			and node.icon_texture.get_size() == Vector2(36, 36) \
+			and node.get_icon_rect().size == Vector2(72, 72) \
+			and node.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
+	check(icons_are_36px_at_2x, "all 40 talent icons are 36px sources displayed at nearest 2x")
 	check(page._node_levels["camp_armory_workshop"].text == "1/3", "building level badge shows the trimmed maximum")
 	check(page._nodes["camp_upgrade_weapon_damage"].visible and page._nodes["camp_upgrade_unlock_meteor_flail"].visible, "first tier branch nodes appear at facility level one")
 	check(not page._nodes["camp_upgrade_weapon_crit_chance"].visible, "the following node waits for its prerequisite")

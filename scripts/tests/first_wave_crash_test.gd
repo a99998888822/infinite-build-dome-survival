@@ -196,6 +196,7 @@ func _advance_popup() -> void:
 		MainFlowCoordinator.STATE_WAVE_CHALLENGE: flow.decide_wave_challenge(str(manager.wave_challenges.offer.token), false)
 		MainFlowCoordinator.STATE_SHOP_POPUP: flow.close_shop_popup()
 		MainFlowCoordinator.STATE_INTEREST_SETTLEMENT: flow.close_interest_settlement()
+		MainFlowCoordinator.STATE_BUNKER_SETTLEMENT: flow.close_bunker_settlement()
 
 
 func _priority(offer: Dictionary) -> int:

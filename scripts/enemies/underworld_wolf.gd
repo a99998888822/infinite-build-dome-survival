@@ -163,8 +163,13 @@ func _process_special_behavior(delta: float) -> bool:
 		"leap":
 			var progress := clampf(state_time / float(profile.leap_seconds), 0, 1)
 			var desired := leap_origin.lerp(locked_point, progress)
-			# Collides with arena walls; contact with the player is ignored in air.
+			# Airborne travel clears enemies while still respecting walls and terrain.
+			var collides_with_enemies := get_collision_mask_value(ENEMY_BODY_LAYER)
+			if collides_with_enemies: set_collision_mask_value(ENEMY_BODY_LAYER, false)
+			var profiled := FrameProfiler.begin()
 			move_and_collide(desired - global_position)
+			FrameProfiler.finish(&"enemy_move", profiled)
+			if collides_with_enemies: set_collision_mask_value(ENEMY_BODY_LAYER, true)
 			air_height = sin(progress * PI) * 66.0
 			if progress >= 1.0 - 0.00001:
 				remove_collision_exception_with(target_player)

@@ -94,6 +94,7 @@ const DRAWER_AUTO_OPEN_STATES: Array[String] = [
 	MainFlowCoordinator.STATE_INTEREST_SETTLEMENT,
 ]
 const STATUS_HIDDEN_MODAL_STATES: Array[String] = [
+	MainFlowCoordinator.STATE_BUNKER_SETTLEMENT,
 	MainFlowCoordinator.STATE_WAVE_CHALLENGE,
 	MainFlowCoordinator.STATE_SHARED_REWARD_SHOP_POPUP,
 	MainFlowCoordinator.STATE_SHOP_POPUP,
@@ -103,6 +104,7 @@ const STATUS_HIDDEN_MODAL_STATES: Array[String] = [
 	MainFlowCoordinator.STATE_INTEREST_SETTLEMENT,
 ]
 const TOP_BAR_TIMER_HIDDEN_STATES: Array[String] = [
+	MainFlowCoordinator.STATE_BUNKER_SETTLEMENT,
 	MainFlowCoordinator.STATE_WAVE_CHALLENGE,
 	MainFlowCoordinator.STATE_SHARED_REWARD_SHOP_POPUP,
 	MainFlowCoordinator.STATE_SHOP_POPUP,
@@ -457,7 +459,9 @@ func bind_context(flow: MainFlowCoordinator, player: PlayerController, wave_mana
 
 
 func _process(_delta: float) -> void:
+	var profiled := FrameProfiler.begin()
 	_refresh_all()
+	FrameProfiler.finish(&"hud", profiled)
 
 
 func _on_locale_changed() -> void:

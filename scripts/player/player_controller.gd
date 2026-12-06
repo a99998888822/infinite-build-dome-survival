@@ -88,8 +88,10 @@ var _stationary_position := Vector2.ZERO
 var _starting_relics_granted: int = 0
 var _idle_texture: Texture2D = PLAYER_IDLE_TEXTURE
 var _walk_texture: Texture2D = PLAYER_WALK_TEXTURE
+var _enemy_overlap_query := PhysicsShapeQueryParameters2D.new()
 var action_animator := PlayerActionAnimator.new()
 
+@onready var _body_shape := get_node_or_null("CollisionShape2D") as CollisionShape2D
 @onready var visual_anchor: Node2D = get_node_or_null("VisualAnchor")
 @onready var sprite: Sprite2D = get_node_or_null("VisualAnchor/Sprite2D")
 @onready var pickup_area: Area2D = get_node_or_null("PickupArea")
@@ -107,6 +109,7 @@ func _ready() -> void:
 	# Streamed scenery registers one walking footprint per prop; the player is solid
 	# against it for normal movement, while dashes only require a clear landing.
 	set_collision_mask_value(BattleTerrainObstacle.SCENERY_LAYER, true)
+	_enemy_overlap_query.collision_mask = 1 << (EnemyController.ENEMY_BODY_LAYER - 1)
 	_setup_visuals()
 	if pickup_area != null:
 		# Ground orbs sleep outside this area; it is the only thing that has to
@@ -650,7 +653,7 @@ func _process_movement(delta: float) -> void:
 	if not alive:
 		_mobility_owner = null
 		velocity = Vector2.ZERO
-		move_and_slide()
+		_slide_past_overlapping_enemies()
 		_apply_idle_visual()
 		return
 
@@ -672,15 +675,56 @@ func _process_movement(delta: float) -> void:
 	var direction := _read_move_input()
 	if direction.is_zero_approx():
 		velocity = Vector2.ZERO
-		move_and_slide()
+		_slide_past_overlapping_enemies()
 		_update_walk_animation(Vector2.ZERO, delta)
 		return
 	velocity = direction * get_stat("move_speed")
 	if active_controls and not keyboard_movement and has_move_destination:
 		velocity = direction * minf(get_stat("move_speed"), global_position.distance_to(move_destination) / maxf(delta, 0.001))
 	last_move_direction = direction.normalized()
-	move_and_slide()
+	_slide_past_overlapping_enemies()
 	_update_walk_animation(direction, delta)
+
+
+func _slide_past_overlapping_enemies() -> void:
+	var ignored := _ignore_overlapping_enemy_bodies()
+	move_and_slide()
+	_restore_enemy_body_collisions(ignored)
+
+
+func move_with_enemy_knockback(motion: Vector2) -> void:
+	var ignored := _ignore_overlapping_enemy_bodies()
+	move_and_collide(motion)
+	_restore_enemy_body_collisions(ignored)
+
+
+func _restore_enemy_body_collisions(ignored: Array[PhysicsBody2D]) -> void:
+	for enemy in ignored:
+		remove_collision_exception_with(enemy)
+
+
+func _ignore_overlapping_enemy_bodies() -> Array[PhysicsBody2D]:
+	# A charging enemy can cross the player between ticks. Only bodies already
+	# overlapping can bypass this move, so new contacts still block movement.
+	var ignored: Array[PhysicsBody2D] = []
+	if not is_instance_valid(_body_shape) or _body_shape.disabled or _body_shape.shape == null:
+		return ignored
+	var enemy_count := EnemyRegistry.get_registered_enemies().size()
+	if enemy_count == 0 or not get_collision_mask_value(EnemyController.ENEMY_BODY_LAYER):
+		return ignored
+	_enemy_overlap_query.shape = _body_shape.shape
+	_enemy_overlap_query.transform = _body_shape.global_transform
+	var overlaps := get_world_2d().direct_space_state.intersect_shape(_enemy_overlap_query, maxi(32, enemy_count))
+	if overlaps.is_empty():
+		return ignored
+	var existing_exceptions := get_collision_exceptions()
+	for overlap in overlaps:
+		var enemy := overlap.collider as EnemyController
+		if enemy == null or existing_exceptions.has(enemy) or ignored.has(enemy):
+			continue
+		add_collision_exception_with(enemy)
+		ignored.append(enemy)
+	return ignored
 
 
 static func mobility_progress(ratio: float) -> float:
@@ -980,7 +1024,9 @@ func _update_walk_animation(direction: Vector2, delta: float) -> void:
 		return
 	if action_animator.enabled:
 		action_animator.tick(delta, not direction.is_zero_approx())
-		var visual_direction := action_animator.facing_direction if not action_animator.action.is_empty() else direction
+		var visual_direction := direction
+		if action_animator.action.begins_with("jump_") or (direction.is_zero_approx() and not action_animator.action.is_empty()):
+			visual_direction = action_animator.facing_direction
 		if not is_zero_approx(visual_direction.x):
 			_set_facing(visual_direction.x > 0.0)
 		return
@@ -1025,16 +1071,19 @@ func play_weapon_action(weapon_id: String, runtime: Node = null, sustain_seconds
 	if weapon_id == "weapon_furnace": return
 	# Side-view art keeps its current side for a strictly vertical cast.
 	var direction := attack_direction if not is_zero_approx(attack_direction.x) else (Vector2.RIGHT if facing_right else Vector2.LEFT)
+	var move_direction := movement_intent()
 	if weapon_id in ["weapon_kunyu_ritual_tome", "weapon_copper_lamp"]:
 		action_animator.start_sustain(runtime, sustain_seconds, direction)
 	elif weapon_id not in ["weapon_dash_blade", "weapon_hand_cannon", "weapon_star_tome", "weapon_saber"]:
 		# The new strip depicts forward steps. Retreating casts retain the
 		# planted punch until a dedicated backward-walking attack is available.
-		var advancing := _read_move_input().dot(direction.normalized()) > 0.001
+		var advancing := move_direction.dot(direction.normalized()) > 0.001
 		action_animator.play("move_attack" if advancing else "attack", direction)
 	else:
 		return # Mobility has already selected its pose and facing from the motion.
-	_set_facing(direction.x > 0.0)
+	var visual_direction := direction if move_direction.is_zero_approx() else move_direction
+	if not is_zero_approx(visual_direction.x):
+		_set_facing(visual_direction.x > 0.0)
 
 
 func play_mobility_action(weapon_id: String, displacement: Vector2, attack_direction: Vector2 = Vector2.ZERO) -> void:
@@ -1042,7 +1091,13 @@ func play_mobility_action(weapon_id: String, displacement: Vector2, attack_direc
 		return
 	var backward := weapon_id == "weapon_hand_cannon"
 	var direction := Vector2.RIGHT if facing_right else Vector2.LEFT
-	if weapon_id == "weapon_star_tome":
+	var move_direction := movement_intent()
+	if not move_direction.is_zero_approx():
+		if not is_zero_approx(move_direction.x):
+			direction = Vector2.RIGHT if move_direction.x > 0.0 else Vector2.LEFT
+		if not is_zero_approx(displacement.x):
+			backward = displacement.dot(direction) < -0.001
+	elif weapon_id == "weapon_star_tome":
 		backward = displacement.dot(direction) < -0.001
 	else:
 		# A dash faces its landing; recoil faces the shot, opposite its travel.

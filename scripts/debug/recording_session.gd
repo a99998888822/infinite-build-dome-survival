@@ -153,6 +153,13 @@ func prepare(data: Dictionary) -> String:
 	hud_visible = bool(config.get("hud", true))
 	set_hud_visible(hud_visible)
 	paused = false
+	# The studio skips the normal dungeon loading screen. Cache the same enemy
+	# scenes while the configuration screen still covers the paused battle.
+	for enemy_data: Dictionary in DataRegistry.get_table("enemies"):
+		if not bool(enemy_data.get("enabled", true)): continue
+		if not manager.prepare_enemy_scene(enemy_data):
+			push_warning("[RecordingSession] Could not prepare enemy scene: " + str(enemy_data.get("id", "")))
+		await get_tree().process_frame
 	return ""
 
 

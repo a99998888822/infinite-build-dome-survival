@@ -186,6 +186,8 @@ func _apply_cast_shadow(item: Dictionary) -> void:
 	if entry.has("collision_radius"):
 		var anchor := texture_size * 0.5 - sprite.offset
 		var anchored_origin := sprite.position - basis_x * anchor.x - basis_y * anchor.y
+		# Tuck the projection under raised roots by the authored number of source pixels.
+		anchored_origin.y -= float(entry.get("shadow_overlap", 0.0)) * sy
 		shadow.transform = Transform2D(basis_x, basis_y, anchored_origin)
 		return
 	var shadow_height := squash * art_height

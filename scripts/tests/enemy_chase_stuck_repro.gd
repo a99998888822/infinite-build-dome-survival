@@ -79,6 +79,8 @@ func _run() -> void:
 	battle.player.camera_2d.force_update_scroll()
 	# Stream the real field around the arena, then freeze streaming so the
 	# trials own every collider within reach.
+	ground._obstacle_rng.seed = 20261202
+	ground.reroll_obstacles()
 	for attempt in 60:
 		ground._update_area()
 		await frames(1)
@@ -94,10 +96,12 @@ func _run() -> void:
 	await frames(3)
 	CampProgression.end_transient_session()
 	var stuck := 0
+	var missed := 0
 	for row in report:
 		if bool(row.get("stuck", false)): stuck += 1
-	print("%s stuck=%d trials=%d" % [_tag(), stuck, report.size()])
-	get_tree().quit(1 if stuck > 0 else 0)
+		if not row.has("probe") and not bool(row.get("reached", false)): missed += 1
+	print("%s stuck=%d missed=%d trials=%d" % [_tag(), stuck, missed, report.size()])
+	get_tree().quit(1 if missed > 0 else 0)
 
 
 ## Overridable: the trial sets this harness runs.
@@ -166,7 +170,7 @@ func _clear_enemies() -> void:
 # --- one trial ---------------------------------------------------------------
 
 func _trial(label: String, enemy_at: Vector2, player_at: Vector2, ticks_limit := TRIAL_TICKS,
-		early_exit := true) -> void:
+		early_exit := true, contact_required := false) -> void:
 	var goal := ARENA + player_at
 	battle.player.global_position = goal
 	battle.player._invincibility_timer = 3600.0
@@ -183,7 +187,7 @@ func _trial(label: String, enemy_at: Vector2, player_at: Vector2, ticks_limit :=
 	var escape_frames := PackedByteArray([0])
 	var hits: Dictionary = {}
 	var ticks := 0
-	var stalled := false
+	var reached := false
 	for tick in ticks_limit:
 		await get_tree().physics_frame
 		ticks += 1
@@ -201,20 +205,18 @@ func _trial(label: String, enemy_at: Vector2, player_at: Vector2, ticks_limit :=
 				var rect := (collider as BattleTerrainObstacle).global_transform * (collider as BattleTerrainObstacle).footprint
 				var key := _fmt(rect.get_center() - ARENA)
 				hits[key] = int(hits.get(key, 0)) + 1
-		if here.distance_to(goal) <= REACH_DISTANCE: break
+		reached = enemy._is_touching_player() if contact_required else here.distance_to(goal) <= REACH_DISTANCE
+		if reached: break
 		if not early_exit or positions.size() <= STALL_MIN_TICKS: continue
-		if here.distance_to(positions[positions.size() - STALL_WINDOW]) < STALL_DISTANCE:
-			stalled = true
-			break
+		if here.distance_to(positions[positions.size() - STALL_WINDOW]) < STALL_DISTANCE: break
 	var last := positions[-1]
 	var min_distance := INF
 	for index in positions.size():
 		min_distance = minf(min_distance, positions[index].distance_to(goal))
-	var reached := last.distance_to(goal) <= REACH_DISTANCE
 	var tail_start := maxi(0, positions.size() - STALL_WINDOW)
 	var tail_net := last.distance_to(positions[tail_start])
 	# The pin is positional, not a decision: judge it on the last 2.5 s only.
-	stalled = (not reached) and tail_net < STALL_DISTANCE and positions.size() > STALL_WINDOW
+	var stalled := (not reached) and tail_net < STALL_DISTANCE and positions.size() > STALL_WINDOW
 	var tail_path := 0.0
 	var reversals := 0
 	var tail_escape := 0
@@ -385,7 +387,7 @@ func _run_production_clusters() -> void:
 		if packed_cluster.is_empty():
 			packed_cluster = entries.duplicate()
 		var label := "cluster_%s_n%d" % [str(sample.key), entries.size()]
-		await _trial(label, Vector2(left - 220.0, 0), Vector2(right + 200.0, 0))
+		await _trial(label, Vector2(left - 220.0, 0), Vector2(right + 200.0, 0), LONG_TICKS)
 		if bool(report.back().get("stuck", false)):
 			_steer_probe(label + "_steer", last_end, Vector2(right + 200.0, 0))
 		await _clear_props()
@@ -404,7 +406,7 @@ func _run_angle_sweep() -> void:
 		right = maxf(right, x)
 	for lane in [-140.0, -70.0, -35.0, 0.0, 35.0, 70.0, 140.0]:
 		await _trial("sweep_lane%d" % roundi(lane),
-			Vector2(left - 220.0, lane), Vector2(right + 200.0, 0.0), 600, true)
+			Vector2(left - 220.0, lane), Vector2(right + 200.0, 0.0), LONG_TICKS)
 	await _clear_props()
 
 

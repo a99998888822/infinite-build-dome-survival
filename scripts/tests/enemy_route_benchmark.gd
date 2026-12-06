@@ -95,7 +95,7 @@ func _scan_case(prefilter: bool) -> void:
 				if candidate.is_queued_for_deletion(): continue
 				if prefilter and not reach.has_point(candidate.global_position): continue
 				var area := candidate._routing_bounds_for(body_bounds)
-				if BattleTerrainObstacle.crosses(area, start, destination): blocking += 1
+				if EvacuationBunker.crosses(area, start, destination): blocking += 1
 	_append("scan_%s" % ("prefiltered" if prefilter else "all_obstacles"), ITERATIONS,
 		Time.get_ticks_usec() - begin)
 	if not prefilter:

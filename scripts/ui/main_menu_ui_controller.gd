@@ -2,6 +2,7 @@ extends CanvasLayer
 class_name MainMenuUIController
 
 const MAIN_MENU_BACKGROUND_TEXTURE_PATH: String = "res://assets/ui/main_menu/bg_main_menu.png"
+const CANDLE_FLAME_ORIGIN := Vector2(470, 114)
 const MAIN_MENU_TITLE_TEXTURE_PATH: String = "res://assets/ui/main_menu/title_main_menu.png"
 const MAIN_MENU_TITLE_SCALES := {
 	MAIN_MENU_TITLE_TEXTURE_PATH: 2.0,
@@ -39,6 +40,7 @@ var _language_option: OptionButton
 
 @onready var start_page: Control = get_node_or_null("StartPage")
 @onready var start_page_background: TextureRect = get_node_or_null("StartPage/Background")
+@onready var candle_flame: AnimatedSprite2D = get_node_or_null("StartPage/Background/CandleFlame")
 @onready var title_art: TextureRect = get_node_or_null("StartPage/ContentMargin/ContentColumn/TitleArea/TitleCenter/TitleStack/TitleArt")
 @onready var start_battle_button: Button = get_node_or_null("StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow/StartBattleShell/StartBattleButton")
 @onready var camp_entry_button: Button = get_node_or_null("StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow/CampEntryShell/CampEntryButton")
@@ -190,6 +192,17 @@ func _process(_delta: float) -> void:
 
 func _setup_menu_atmosphere() -> void:
 	_layout_title_art()
+	if candle_flame != null:
+		start_page_background.resized.connect(_layout_candle_flame)
+		_layout_candle_flame()
+
+
+func _layout_candle_flame() -> void:
+	if start_page_background.texture == null:
+		return
+	var background_scale := start_page_background.size / start_page_background.texture.get_size()
+	candle_flame.position = CANDLE_FLAME_ORIGIN * background_scale
+	candle_flame.scale = background_scale
 
 
 func _on_viewport_resized() -> void:

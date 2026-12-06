@@ -27,6 +27,7 @@ static func trigger_weapon_impact(
 ) -> bool:
 	if parent == null or weapon == null or damage_event == null:
 		return false
+	var profiled := FrameProfiler.begin()
 	var impact_started := DIAGNOSTICS.begin_impact()
 	var diagnostic_start := DIAGNOSTICS.begin()
 	DIAGNOSTICS.count(&"weapon_impacts")
@@ -107,6 +108,7 @@ static func trigger_weapon_impact(
 	DIAGNOSTICS.finish(&"chain_audio", audio_end_start)
 	DIAGNOSTICS.finish(&"weapon_impacts", diagnostic_start)
 	DIAGNOSTICS.finish_impact(impact_started, weapon.weapon_id)
+	FrameProfiler.finish(&"weapon_impact", profiled)
 	return admitted_proc
 
 
@@ -114,12 +116,14 @@ static func _run_split_effects(parent: Node, weapon: WeaponInstance, event: Dama
 		direction: Vector2, body_id: int, ground: bool, effects: Array[Dictionary], impact: RefCounted) -> bool:
 	var body := instance_from_id(body_id) as Node if body_id != 0 else null
 	if is_instance_valid(body) and (body.is_queued_for_deletion() or not body.is_inside_tree()): body = null
+	var spike_source := body
 	if body is EnemyController and not body.is_alive(): body = null
 	var started := DIAGNOSTICS.begin_impact()
 	AudioManager.begin_combat_audio(impact)
 	for index in effects.size():
 		var entry := effects[index]
-		_dispatch_effect(parent, weapon, event, point, direction, body, ground, entry.item_instance_id, entry.effect_id,
+		var contact_body := spike_source if entry.effect_id == "ice_spike" else body
+		_dispatch_effect(parent, weapon, event, point, direction, contact_body, ground, entry.item_instance_id, entry.effect_id,
 			false, EffectScheduler.stagger_water and index == effects.size() - 1, true)
 	AudioManager.end_combat_audio()
 	DIAGNOSTICS.finish_impact(started, weapon.weapon_id)
@@ -129,6 +133,7 @@ static func _run_split_effects(parent: Node, weapon: WeaponInstance, event: Dama
 static func _dispatch_effect(parent: Node, weapon: WeaponInstance, event: DamageEvent, point: Vector2,
 		direction: Vector2, body: Node, ground: bool, item_id: String, effect_id: String, allow_bounce: bool,
 		defer_water: bool, continuation: bool = false) -> void:
+	var profiled := FrameProfiler.begin()
 	var effect_started := DIAGNOSTICS.begin_impact_effect(effect_id)
 	match effect_id:
 		"bounce":
@@ -153,6 +158,9 @@ static func _dispatch_effect(parent: Node, weapon: WeaponInstance, event: Damage
 			var ice_spawn_phase := DIAGNOSTICS.begin_impact_phase()
 			ICE_FIELD_EFFECT_SCRIPT.spawn(parent, point, weapon, event, item_id)
 			DIAGNOSTICS.finish_impact_phase("ice_spawn.split" if event.split_child else "ice_spawn.direct", ice_spawn_phase)
+		"ice_spike":
+			if body is EnemyController:
+				IceSpikeEffect.spawn(parent, body, point, weapon, event, item_id)
 		"lightning":
 			var target := body as EnemyController
 			if ground: target = _ground_chain_target(weapon, point, item_id)
@@ -164,6 +172,7 @@ static func _dispatch_effect(parent: Node, weapon: WeaponInstance, event: Damage
 			elif body is EnemyController:
 				_apply_wind(parent, body, weapon, event, point, direction, item_id)
 	DIAGNOSTICS.finish_impact_effect(effect_id, effect_started)
+	FrameProfiler.finish(&"enchantment_dispatch", profiled)
 
 
 static func trigger_ground_weapon_impact(parent: Node, weapon: WeaponInstance, event: DamageEvent, point: Vector2, direction: Vector2, only_effect_id: String = "", skip_effect_id: String = "") -> void:

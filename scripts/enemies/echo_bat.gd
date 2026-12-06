@@ -183,7 +183,9 @@ func _process_chase() -> void:
 	if _wet_remaining > 0: speed *= _wet_slow_multiplier
 	velocity = velocity.move_toward(movement * speed, CHASE_ACCELERATION * _step_delta)
 	if not is_zero_approx(offset.x): sprite.flip_h = offset.x < 0
+	var profiled := FrameProfiler.begin()
 	move_and_collide(velocity * _step_delta)
+	FrameProfiler.finish(&"enemy_move", profiled)
 
 
 func _set_movement_visual(_moving: bool, _delta: float) -> void:

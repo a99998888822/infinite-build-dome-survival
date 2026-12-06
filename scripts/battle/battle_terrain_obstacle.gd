@@ -76,6 +76,9 @@ class Route:
 	## Corner waypoints sit this far outside the keep-out, so following the plan
 	## never re-enters the rectangle it is dodging.
 	const CLEARANCE := 8.0
+	## The target can stand close to a prop, so approach the edge more closely
+	## than when rounding a corner.
+	const EDGE_MARGIN := 2.0
 	## Replan when the target moved this far; a chasing player past 170 px/s
 	## crosses it about five times a second.
 	const REFRESH_DISTANCE := 32.0
@@ -102,8 +105,10 @@ class Route:
 	var _best := PackedFloat32Array()
 	var _previous := PackedInt32Array()
 	var _done := PackedByteArray()
-	var _inside := Rect2()
-	var _has_inside := false
+	var _escape := Vector2(INF, INF)
+	var _escape_direction := Vector2.ZERO
+	var _last_escape_position := Vector2.ZERO
+	var _projected_finish := false
 	var _clear := false
 	var _revision := -1
 	var _calls := 0
@@ -114,6 +119,13 @@ class Route:
 		if _phase < 0: _phase = int(body.get_instance_id()) % CADENCE
 		var tick := _calls
 		_calls = (_calls + 1) % CADENCE
+		if _escape.is_finite() and BattleTerrainObstacle.revision == _revision \
+				and (_escape - start).dot(_escape_direction) > 0.5:
+			if (tick + _phase) % CADENCE != 0:
+				return start.direction_to(_escape)
+			if (start - _last_escape_position).dot(_escape_direction) > 1.0:
+				_last_escape_position = start
+				return start.direction_to(_escape)
 		if (_clear or not points.is_empty()) \
 				and BattleTerrainObstacle.revision == _revision \
 				and target.distance_squared_to(destination) < REFRESH_DISTANCE * REFRESH_DISTANCE \
@@ -129,7 +141,8 @@ class Route:
 		_gaps.clear()
 		points.clear()
 		_clear = false
-		_has_inside = false
+		_escape = Vector2(INF, INF)
+		_projected_finish = false
 		obstacle = null
 		bounds = Rect2()
 		var body_bounds := BattleTerrainObstacle._body_bounds(body)
@@ -144,15 +157,15 @@ class Route:
 			var area := candidate._routing_bounds_for(body_bounds)
 			if area.has_point(start):
 				var gap := start.distance_squared_to(area.get_center())
-				if not _has_inside or gap < nearest:
+				if gap < nearest:
 					nearest = gap
-					_inside = area
-					_has_inside = true
+					bounds = area
 					obstacle = candidate
+				_keep(area, -1.0, candidate)
 				continue
 			# Keep every keep-out near the straight line, not only the ones the
 			# line crosses: the detour walks beside its neighbours.
-			var corridor := _segment_gap(area, start, destination)
+			var corridor := -1.0 if area.has_point(destination) else _segment_gap(area, start, destination)
 			if corridor > CORRIDOR: continue
 			_keep(area, corridor, candidate)
 		# The barrier is one more keep-out, and it sorts first: enemies route
@@ -162,25 +175,60 @@ class Route:
 			var barrier := bunker.routing_bounds(body)
 			if barrier.has_point(start):
 				var barrier_gap := start.distance_squared_to(barrier.get_center())
-				if not _has_inside or barrier_gap < nearest:
+				if barrier_gap < nearest:
 					nearest = barrier_gap
-					_inside = barrier
-					_has_inside = true
-			else:
-				_keep(barrier, -1.0, null)
-		if _has_inside:
-			bounds = _inside
-			# Inside a keep-out (usually pushed there by a slide or a collide):
-			# leave through the nearest edge, aimed clear of the rectangle so the
-			# next plan does not immediately re-enter it.
-			return start.direction_to(BattleTerrainObstacle.outside_point(_inside.grow(CLEARANCE), start))
+					bounds = barrier
+					obstacle = null
+			_keep(barrier, -2.0, null)
+		if nearest < INF:
+			# Going through the nearest edge of a single rectangle can send the
+			# body back into a neighbour. Commit to a clear exit from their union.
+			_escape = _outside_rects(start, CLEARANCE, body)
+			_escape_direction = start.direction_to(_escape)
+			_last_escape_position = start
+			return _escape_direction
 		if _rects.is_empty():
 			_clear = true
 			return start.direction_to(destination)
 		obstacle = _owners[0]
 		bounds = _rects[0]
-		points = _plan(start, destination)
+		var finish := destination
+		for rect in _rects:
+			if not rect.has_point(destination): continue
+			# Aim for the edge next to the target instead of the nearest corner.
+			finish = _outside_rects(destination, EDGE_MARGIN)
+			break
+		points = _plan(start, finish)
+		_projected_finish = finish != destination and not points.is_empty() and points[-1] == finish
 		return _follow(start, destination)
+
+	## Find the nearest cardinal exit from overlapping rectangles. A ray extends
+	## past each padded rectangle it ends inside, including neighbours of the
+	## original one. Each extension moves strictly forward along the ray.
+	func _outside_rects(point: Vector2, margin: float, body: CharacterBody2D = null) -> Vector2:
+		var nearest := point
+		var distance := INF
+		var clear_exit := point
+		var clear_distance := INF
+		for axis in 2:
+			for side in [-1.0, 1.0]:
+				var exit := point
+				for _sweep in _rects.size():
+					var previous := exit
+					for rect in _rects:
+						var padded := rect.grow(margin)
+						if not padded.has_point(exit): continue
+						exit[axis] = (padded.position[axis] if side < 0.0 else padded.end[axis]) + side * 0.5
+					if exit == previous: break
+				var gap := absf(exit[axis] - point[axis])
+				if gap < distance:
+					distance = gap
+					nearest = exit
+				if body != null and gap < clear_distance and not body.test_move(body.global_transform, exit - point):
+					clear_distance = gap
+					clear_exit = exit
+		if clear_distance < INF: return clear_exit
+		return nearest
 
 	## Fixed-size sorted insert: the nearest MAX_RECTS keep-outs, closest first.
 	func _keep(area: Rect2, gap: float, candidate: BattleTerrainObstacle) -> void:
@@ -210,6 +258,8 @@ class Route:
 		while points.size() > 1 and not _blocked(start, points[1]):
 			points.remove_at(0)
 		if points.is_empty(): return start.direction_to(destination)
+		if _projected_finish and points.size() == 1 and start.distance_squared_to(points[0]) <= EDGE_MARGIN * EDGE_MARGIN:
+			return Vector2.ZERO
 		return start.direction_to(points[0])
 
 	## Dijkstra over outline corners only. Interior corners of a grove are
@@ -257,9 +307,8 @@ class Route:
 					_previous[index] = pick
 		var walk := 1
 		if _best[1] >= INF:
-			# The destination itself is unreachable (a player hugging a prop sits
-			# inside its keep-out). Head for the reachable corner nearest to it,
-			# which is as close as the plan can get until the player steps out.
+			# The destination is unreachable within this plan. Head for the
+			# reachable corner nearest to it until the player or terrain changes.
 			var settle := -1
 			var settle_gap := INF
 			for index in count:

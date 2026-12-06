@@ -73,7 +73,15 @@ func _run() -> void:
 	await capture("01_arrival")
 	check(popup.interest_arrival.is_active(), "real interest receipt opens")
 	check(get_viewport().get_visible_rect().encloses(popup.interest_arrival._card.get_global_rect()), "interest receipt fits phone viewport")
-	popup.interest_arrival.skip()
+	var touch := InputEventScreenTouch.new()
+	touch.position = popup.start_button.get_global_rect().get_center()
+	touch.pressed = true
+	Input.parse_input_event(touch)
+	touch = touch.duplicate()
+	touch.pressed = false
+	Input.parse_input_event(touch)
+	await frames()
+	check(not popup.interest_arrival.is_active() and flow.current_state == MainFlowCoordinator.STATE_FINANCE_POPUP, "tapping the next-wave button dismisses only the interest receipt")
 	if popup.trade_presentation.is_active():
 		check(not popup.trade_presentation._speech.get_global_rect().intersects(popup._tabs.get_global_rect()), "banker speech clears workspace tabs")
 	if popup.trade_presentation.is_active(): popup.trade_presentation.seek(20)

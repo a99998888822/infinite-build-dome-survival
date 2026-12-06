@@ -8,6 +8,7 @@ var _attempts := 0
 var _last_rect := Rect2()
 var _suspended_for_inspection := false
 var challenge_popup: WaveChallengePopup
+var bunker_receipt: InterestArrivalPresentation
 
 
 func _ready() -> void:
@@ -18,6 +19,12 @@ func _ready() -> void:
 	challenge_layer.layer = 30 # Above the HUD drawer (29); suspended when settings open.
 	add_child(challenge_layer)
 	challenge_layer.add_child(challenge_popup)
+	bunker_receipt = InterestArrivalPresentation.new()
+	bunker_receipt.name = "BunkerSettlementReceipt"
+	bunker_receipt.modal = true
+	challenge_layer.add_child(bunker_receipt)
+	bunker_receipt.finished.connect(func(): _flow.close_bunker_settlement())
+	get_viewport().size_changed.connect(_layout_bunker_receipt)
 	_bind.call_deferred()
 
 
@@ -42,6 +49,10 @@ func _bind() -> void:
 
 
 func _on_modal_requested(state: String, payload: Dictionary) -> void:
+	if state == MainFlowCoordinator.STATE_BUNKER_SETTLEMENT:
+		_layout_bunker_receipt()
+		bunker_receipt.present(BunkerTaxReport.build(payload))
+		return
 	if state == MainFlowCoordinator.STATE_WAVE_CHALLENGE:
 		challenge_popup.present(payload)
 		return
@@ -57,6 +68,7 @@ func _on_preparation_changed(payload: Dictionary) -> void:
 
 
 func _on_modal_closed(state: String) -> void:
+	if state == MainFlowCoordinator.STATE_BUNKER_SETTLEMENT: bunker_receipt.stop()
 	if state == MainFlowCoordinator.STATE_WAVE_CHALLENGE: challenge_popup.dismiss()
 	if state in [MainFlowCoordinator.STATE_FINANCE_POPUP, MainFlowCoordinator.STATE_QUICK_ENCHANTMENT]:
 		_suspended_for_inspection = false
@@ -81,6 +93,7 @@ func _on_flow_state_changed(previous: String, current: String) -> void:
 
 func _on_flow_reset() -> void:
 	challenge_popup.dismiss()
+	bunker_receipt.stop()
 	_suspended_for_inspection = false
 	finance_popup.hide_popup()
 	finance_popup.reset_interest_arrival()
@@ -88,6 +101,11 @@ func _on_flow_reset() -> void:
 
 func _process(_delta: float) -> void:
 	if finance_popup.visible: _apply_safe_rect()
+
+
+func _layout_bunker_receipt() -> void:
+	var viewport := get_viewport().get_visible_rect()
+	bunker_receipt.arrange(viewport.size, Vector2(88, 56), Rect2(Vector2.ZERO, viewport.size).grow(-16))
 
 
 func _apply_safe_rect(force: bool = false) -> void:

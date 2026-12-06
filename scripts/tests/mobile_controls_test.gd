@@ -127,13 +127,24 @@ func _run() -> void:
 	get_viewport().push_input(touch, true)
 	var drag := InputEventScreenDrag.new()
 	drag.index = 7
-	drag.position = touch.position + Vector2(80, 30)
-	drag.relative = Vector2(80, 30)
+	var tree_before := talents._tree.position
+	var edges_before := talents._tree.edges.duplicate(true)
+	var first_displacement := Vector2(80, 30)
+	for index in range(1, 9):
+		drag.position = touch.position + first_displacement * (float(index) / 8.0)
+		get_viewport().push_input(drag, true)
+	check(talents._tree.position == tree_before and talents.is_processing(), "touch events in one frame are coalesced")
+	await frames(2)
+	check(talents._tree.position.is_equal_approx(tree_before + (first_displacement * 0.55).round()), "one frame applies the accumulated drag")
+	var total_displacement := Vector2(100, 40)
+	drag.position = touch.position + total_displacement
 	get_viewport().push_input(drag, true)
 	touch.position = drag.position
 	touch.pressed = false
 	get_viewport().push_input(touch, true)
-	check(talents._pan.is_equal_approx(pan_before + drag.relative * 0.55) and not talents._dragging, "touch drag pans at reduced sensitivity and release stops")
+	check(talents._pan.is_equal_approx(pan_before + total_displacement * 0.55) and not talents._dragging, "touch drag pans at reduced sensitivity and release stops")
+	check(talents._tree.position.is_equal_approx(tree_before + (total_displacement * 0.55).round()) and not talents.is_processing(), "release applies the final displacement before the next frame")
+	check(talents._tree.edges == edges_before, "a touch pan preserves the connection geometry")
 	flow.enter_start_page()
 	await frames(12)
 	flow.enter_battle_selection("character_void_hunter", ["weapon_void_blade", "weapon_dash_blade"])

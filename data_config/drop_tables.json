@@ -23,6 +23,7 @@
       {"type": "augmentation", "item_id": "scroll_giant", "weight": 1, "amount": 1},
       {"type": "augmentation", "item_id": "scroll_guard", "weight": 1, "amount": 1},
       {"type": "augmentation", "item_id": "scroll_satellite", "weight": 1, "amount": 1},
+      {"type": "augmentation", "item_id": "scroll_ice_spike", "weight": 1, "amount": 1},
       {
         "type": "augmentation",
         "item_id": "scroll_might",

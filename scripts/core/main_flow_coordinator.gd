@@ -24,6 +24,7 @@ const STATE_BATTLE_PREPARE: String = "battle_prepare"
 const STATE_WAVE_COMBAT: String = "wave_combat"
 const STATE_SHARED_REWARD_SHOP_POPUP: String = "shared_reward_shop_popup"
 const STATE_WAVE_END_ABSORB: String = "wave_end_absorb"
+const STATE_BUNKER_SETTLEMENT: String = "bunker_settlement"
 const STATE_INTEREST_SETTLEMENT: String = "interest_settlement"
 const STATE_SHOP_POPUP: String = "shop_popup"
 const STATE_ESC_OVERLAY: String = "esc_overlay"
@@ -385,8 +386,14 @@ func _finish_wave_rewards() -> void:
 	if not _has_next_wave():
 		var gold := _bound_wave_manager.get_current_gold() if _bound_wave_manager != null else 0
 		present_battle_result(true, {"reason": "all_waves_cleared", "gold": gold})
-	else:
-		_enter_wave_end_shop()
+		return
+	var bunker := _bound_wave_manager.get_bunker_tax_report() if _bound_wave_manager != null else {}
+	if bunker.is_empty():
+		_request_wave_end_finance()
+		return
+	_set_battle_runtime_paused(true)
+	_set_state(STATE_BUNKER_SETTLEMENT)
+	modal_requested.emit(STATE_BUNKER_SETTLEMENT, bunker)
 
 
 func submit_finance_operation(action: String, amount: int) -> Dictionary:
@@ -472,6 +479,13 @@ func close_interest_settlement() -> void:
 	if current_state != STATE_INTEREST_SETTLEMENT:
 		return
 	modal_closed.emit(STATE_INTEREST_SETTLEMENT)
+	_request_wave_end_finance()
+
+
+func close_bunker_settlement() -> void:
+	if current_state != STATE_BUNKER_SETTLEMENT:
+		return
+	modal_closed.emit(STATE_BUNKER_SETTLEMENT)
 	_request_wave_end_finance()
 
 
@@ -717,6 +731,9 @@ func mark_wave_end_ready() -> void:
 
 
 func advance_wave_end_phase() -> void:
+	if current_state == STATE_BUNKER_SETTLEMENT:
+		close_bunker_settlement()
+		return
 	if current_state == STATE_INTEREST_SETTLEMENT:
 		modal_closed.emit(STATE_INTEREST_SETTLEMENT)
 		_request_wave_end_finance()
@@ -742,7 +759,7 @@ func present_battle_result(victory: bool, summary: Dictionary = {}) -> void:
 		_bound_wave_manager.running = false
 		_bound_wave_manager.clear_battle_entities()
 	current_victory = victory
-	for modal in [STATE_BATTLE_UTILITY, STATE_SHARED_REWARD_SHOP_POPUP, STATE_SHOP_POPUP, STATE_FINANCE_POPUP, STATE_QUICK_ENCHANTMENT, STATE_INTEREST_SETTLEMENT, STATE_ESC_OVERLAY, STATE_WAVE_CHALLENGE]:
+	for modal in [STATE_BATTLE_UTILITY, STATE_SHARED_REWARD_SHOP_POPUP, STATE_SHOP_POPUP, STATE_FINANCE_POPUP, STATE_QUICK_ENCHANTMENT, STATE_BUNKER_SETTLEMENT, STATE_INTEREST_SETTLEMENT, STATE_ESC_OVERLAY, STATE_WAVE_CHALLENGE]:
 		modal_closed.emit(modal)
 	_pending_level_up_levels.clear()
 	_pending_relic_choices.clear()
@@ -907,12 +924,6 @@ func _start_prepared_wave() -> bool:
 		return true
 	_pending_wave_start_after_finance = false
 	return false
-
-
-func _enter_wave_end_shop() -> void:
-	if current_mode != MODE_BATTLE or battle_resolved:
-		return
-	_request_wave_end_finance()
 
 
 func _request_wave_end_finance() -> bool:
@@ -1303,7 +1314,6 @@ func get_preparation_payload() -> Dictionary:
 		if not specialization.offer.is_empty() and not bool(specialization.offer.purchased):
 			payload["battle_specialization"]["principal_after_payment"] = _bound_wave_manager.finance_system.project_specialization_principal(int(specialization.offer.price))
 		payload["goblin_loan"] = _bound_wave_manager.goblin_loans.snapshot(get_current_gold())
-		payload["bunker_tax"] = _bound_wave_manager.get_bunker_tax_report()
 		payload["strong_refresh"] = has_strong_refresh()
 		payload["interest_pact"] = _bound_wave_manager.goblin_trades.interest_pact
 		payload["interest_pact_terms"] = _bound_wave_manager.goblin_trades.get_interest_pact_terms()

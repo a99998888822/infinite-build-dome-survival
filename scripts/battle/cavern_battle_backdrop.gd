@@ -160,7 +160,9 @@ func get_environment_time() -> float:
 
 func _process(delta: float) -> void:
 	if not initialized or not is_instance_valid(player): return
+	var profiled := FrameProfiler.begin()
 	_update_area()
+	FrameProfiler.finish(&"terrain_update", profiled)
 	if player.alive and not bool(GameGlobal.get_runtime_flag("battle_runtime_paused",false)):
 		environment_time += delta
 
@@ -205,10 +207,14 @@ func _update_area() -> void:
 				if not cells.has(key) or _cell_jobs.has(key): _pending_cells.append(key)
 		# Establish cheap prop/collision skeletons before spending time on grass.
 		# A dash must never enter an unblocked rock while its grass is pending.
+		var cell_init_started := FrameProfiler.begin()
 		for key in _pending_cells:
 			if not _cell_jobs.has(key): _cell_jobs[key] = _begin_cell_job(key)
+		FrameProfiler.finish(&"terrain_cell_init", cell_init_started)
 	_prioritize_cells(visible_area)
+	var stream_started := FrameProfiler.begin()
 	_advance_stream()
+	FrameProfiler.finish(&"terrain_stream", stream_started)
 
 func _prioritize_cells(view: Rect2) -> void:
 	_stream_urgent = false

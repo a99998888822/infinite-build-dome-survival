@@ -45,6 +45,7 @@
     "texture": "res://assets/sprites/background/meadow/battle_obstacles/stump_dead.png",
     "weight": 5,
     "anchor": [16, 32],
+    "shadow_overlap": 4,
     "collision_radius": [11, 5]
   }
 ]

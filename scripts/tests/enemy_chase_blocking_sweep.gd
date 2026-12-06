@@ -16,6 +16,7 @@ func _tag() -> String:
 
 func _trial_sets() -> void:
 	await _run_wall_cases()
+	await _run_overlapping_padding_cases()
 	await _run_gate_case()
 	await _run_pocket_case()
 	await _run_big_rock_case()
@@ -30,10 +31,16 @@ func _row(count: int, spacing: float) -> Array:
 
 ## Rocks are 96x40 world, so a 60 px spacing welds them into one fence.
 func _run_wall_cases() -> void:
-	for count in [3, 5, 9]:
+	for count in [3, 5, 9, 15]:
 		await _build_props(_row(count, 60.0))
-		await _trial("wall%d_solid" % count, Vector2(0, -320), Vector2(0, 160), 1500, true)
+		await _trial("wall%d_solid" % count, Vector2(0, -320), Vector2(0, 160), 2000, true)
 		await _clear_props()
+
+
+func _run_overlapping_padding_cases() -> void:
+	await _build_props([Vector2(-75, 0), Vector2(75, 0)])
+	await _trial("between_padded_rocks", Vector2(0, -10), Vector2(0, -180), 1500, true)
+	await _clear_props()
 
 
 ## A 96 px gate at x=0. The enemy starts in front of the left segment and the
@@ -67,4 +74,5 @@ func _run_pocket_case() -> void:
 func _run_big_rock_case() -> void:
 	await _build_props([Vector2.ZERO], 4.0)
 	await _trial("big_rock_scale4", Vector2(0, -320), Vector2(0, 160), 1500, true)
+	await _trial("player_hugging_rock", Vector2(0, -220), Vector2(0, 20), 1500, true, true)
 	await _clear_props()

@@ -25,6 +25,8 @@ const SPAWN_COUNT_PRECISION: int = 10000
 ## into one frame of hitching.
 const PENDING_SPAWN_LIMIT: int = 600
 const PENDING_SPAWN_DRAIN_PER_FRAME: int = 6
+const DAY_SPAWNS_PER_FRAME := 6
+const DAY_SPAWN_BUDGET_USEC := 2500
 const DROP_REWARD_SYSTEM_SCRIPT: Script = preload("res://scripts/rewards/drop_reward_system.gd")
 const BATTLE_FINANCE_SYSTEM_SCRIPT: Script = preload("res://scripts/rewards/battle_finance_system.gd")
 const EXP_ORB_FIELD_SCRIPT: Script = preload("res://scripts/pickups/exp_orb_field.gd")
@@ -41,6 +43,12 @@ var spawn_timers_ms: Array[float] = []
 var _enemy_spawn_remainder_units: int = 0
 ## Enemy ids owed while the population limit was full, oldest first.
 var _pending_spawns: Array[String] = []
+## Scheduled daytime bodies have a reserved slot and keep their batch's bearing.
+class DaySpawnBatch:
+	var enemy_ids: Array[String] = []
+	var angle := NAN
+
+var _day_spawn_batches: Array[DaySpawnBatch] = []
 var running: bool = false
 const CLEANUP_SECONDS := 10.0
 var cleanup_active := false
@@ -132,6 +140,12 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	var profiled := FrameProfiler.begin()
+	_process_wave(delta)
+	FrameProfiler.finish(&"wave_manager", profiled)
+
+
+func _process_wave(delta: float) -> void:
 	_flush_reward_hud()
 	if is_instance_valid(final_kill_sequence) and final_kill_sequence.active:
 		return # Keep drops and wave-end modals behind the final-hit presentation.
@@ -160,19 +174,33 @@ func _process(delta: float) -> void:
 	if player != null:
 		wave_challenges.sample_health(delta, player.current_hp, int(player.get_stat("max_hp")))
 	if wave_time_left > 0.0 and not cleanup_active:
-		_process_spawn_timers(delta)
-		_drain_pending_spawns()
+		var spawn_started := FrameProfiler.begin()
+		var deadline := Time.get_ticks_usec() + DAY_SPAWN_BUDGET_USEC
+		var attempted := _process_spawn_timers(delta, deadline)
+		if _day_spawn_batches.is_empty():
+			_drain_pending_spawns(DAY_SPAWNS_PER_FRAME - attempted, deadline)
+		FrameProfiler.finish(&"day_spawns", spawn_started)
 	if finance_system != null:
 		finance_system.tick(delta)
 	if evacuating:
+		var night_started := FrameProfiler.begin()
 		evacuation.advance(delta)
+		FrameProfiler.finish(&"night_advance", night_started)
+		var drain_started := FrameProfiler.begin()
 		_drain_pending_spawns()
+		FrameProfiler.finish(&"pending_spawns", drain_started)
 		return
 	if wave_time_left <= 0.0:
 		if is_instance_valid(evacuation) and not is_final_wave():
+			# Night uses its own placement rules. Scheduled bodies become owed.
+			for batch in _day_spawn_batches:
+				for id in batch.enemy_ids:
+					defer_spawn(id, 1)
+			_day_spawn_batches.clear()
 			evacuation.begin()
 			return
 		if not cleanup_active:
+			_day_spawn_batches.clear()
 			spawn_timers_ms.clear()
 			_elite_spawn_schedule.clear()
 			_challenge_elite_schedule.clear()
@@ -295,7 +323,7 @@ func initialize(target_player: PlayerController, selected_difficulty: String = B
 	_elite_erosion_snapshot = 0.0
 	_wave_erosion_pressure = calculate_enemy_erosion_pressure(0.0)
 	_pending_relic_choices.clear()
-	_pending_spawns.clear()
+	clear_pending_spawns()
 	if not drop_reward_system.relic_choice_collected.is_connected(_on_relic_choice_collected):
 		drop_reward_system.relic_choice_collected.connect(_on_relic_choice_collected)
 	if finance_system != null:
@@ -327,7 +355,7 @@ func start_next_wave() -> bool:
 	cleanup_active = false
 	cleanup_time_left = 0.0
 	_wave_finish_queued = false
-	_pending_spawns.clear()
+	clear_pending_spawns()
 	goblin_loans.leave_preparation(run_statistics)
 	current_wave_index += 1
 	enemy_pressure.begin_wave(current_wave_index + 1)
@@ -410,23 +438,47 @@ func finish_current_wave() -> void:
 
 
 func spawn_enemy(enemy_id: String, position: Vector2 = Vector2.ZERO, debt_target := false) -> EnemyController:
+	return _spawn_enemy(enemy_id, position, debt_target, NAN)
+
+
+func spawn_enemy_in_sector(enemy_id: String, angle: float = NAN) -> EnemyController:
+	return _spawn_enemy(enemy_id, Vector2.INF, false, angle)
+
+
+func _spawn_enemy(enemy_id: String, position: Vector2, debt_target: bool, spawn_angle: float) -> EnemyController:
 	if running and is_final_wave() and wave_time_left <= 0.0:
 		return null
-	var evacuation_spawn: bool = is_instance_valid(evacuation) and evacuation.allows_spawn(position)
+	var evacuation_spawn: bool = position.is_finite() and is_instance_valid(evacuation) and evacuation.allows_spawn(position)
 	if _wave_finish_queued or not _finishing_wave_id.is_empty() or ((cleanup_active or (running and wave_time_left <= 0.0)) and not evacuation_spawn):
 		return null
 	var enemy_data := DataRegistry.get_record("enemies", enemy_id)
 	if enemy_data.is_empty():
 		return null
+	var lookup_started := FrameProfiler.begin()
 	var enemy_scene := _load_enemy_scene(enemy_data)
+	FrameProfiler.finish(&"spawn_scene_lookup", lookup_started)
 	if enemy_scene == null:
 		return null
+	var construct_started := FrameProfiler.begin()
 	var enemy := enemy_scene.instantiate() as EnemyController
 	if enemy == null:
+		FrameProfiler.finish(&"spawn_construct", construct_started)
 		return null
+	if not position.is_finite():
+		position = _find_clear_spawn_position(enemy, spawn_angle)
+		if not position.is_finite():
+			enemy.free()
+			FrameProfiler.finish(&"spawn_construct", construct_started)
+			return null
 	enemy.auto_initialize_on_ready = false
+	var world_root := enemy_root as Node2D
+	if world_root != null:
+		enemy.position = world_root.to_local(position)
 	enemy_root.add_child(enemy)
-	enemy.global_position = position
+	if world_root == null:
+		enemy.global_position = position
+	FrameProfiler.finish(&"spawn_construct", construct_started)
+	var initialize_started := FrameProfiler.begin()
 	var runtime_modifiers := _build_wave_enemy_modifiers(str(enemy_data.get("enemy_type", "normal")))
 	runtime_modifiers.append_array(_build_erosion_enemy_modifiers())
 	runtime_modifiers.append_array(enemy_pressure.build_modifiers(str(enemy_data.get("enemy_type", "normal"))))
@@ -436,10 +488,13 @@ func spawn_enemy(enemy_id: String, position: Vector2 = Vector2.ZERO, debt_target
 		runtime_modifiers.append({"id": "difficulty_" + stat, "source_type": "difficulty", "source_id": difficulty_id,
 			"target_scope": "enemy", "stat": stat, "operation": Modifier.OPERATION_MULTIPLY,
 			"value": float(_difficulty[key]), "duration": Modifier.PERMANENT_DURATION, "stack_rule": Modifier.STACK_RULE_UNIQUE})
-	if not enemy.initialize(enemy_id, player, runtime_modifiers):
+	var initialized := enemy.initialize(enemy_id, player, runtime_modifiers)
+	FrameProfiler.finish(&"spawn_initialize", initialize_started)
+	if not initialized:
 		push_error("[WaveManager] enemy initialization failed: %s" % enemy_id)
 		enemy.queue_free()
 		return null
+	FrameProfiler.count_frame_event(&"enemies_spawned")
 	enemy.died.connect(_on_enemy_died)
 	enemy.final_hit_resolver = _try_final_hit
 	wave_challenges.record_enemy_spawn(enemy.get_instance_id())
@@ -571,6 +626,7 @@ func clear_battle_entities() -> void:
 	_pending_reward_cursor = 0
 	_pending_reward_action = 0
 	_elite_spawn_schedule.clear()
+	_day_spawn_batches.clear()
 	_clear_non_exp_reward_pickups()
 	clear_enemies()
 
@@ -666,7 +722,7 @@ func _settle_bunker_tax() -> void:
 	bunker_absorbed_gold = 0
 	bunker_taxed_gold = 0
 	bunker_net_gold = 0
-	bunker_tax_rate = 0.0
+	bunker_tax_rate = clampf(player.get_stat("bunker_tax_percent") if player != null else StatDefinitions.get_default_value("bunker_tax_percent"), 0.0, 100.0)
 	if raw_gold <= 0:
 		return
 	var bonus := player.get_stat("currency_gain_percent") if player != null else 0.0
@@ -675,24 +731,22 @@ func _settle_bunker_tax() -> void:
 	var cents := roundi(float(raw_gold) * maxf(0.0, 1.0 + bonus / 100.0) * 100.0) + _bunker_gold_remainder_cents
 	var gross := cents / 100
 	_bunker_gold_remainder_cents = cents % 100
-	var rate := clampf(player.get_stat("bunker_tax_percent") if player != null else StatDefinitions.get_default_value("bunker_tax_percent"), 0.0, 100.0)
-	var taxed := floori(float(gross) * rate / 100.0)
+	var taxed := floori(float(gross) * bunker_tax_rate / 100.0)
 	var net := maxi(0, gross - taxed)
 	bunker_absorbed_gold = gross
 	bunker_taxed_gold = taxed
 	bunker_net_gold = net
-	bunker_tax_rate = rate
 	if net > 0:
 		# The bonus was applied to the gross above; credit without repeating it.
 		add_exp_and_gold(0, float(net), false, false)
 	if current_wave_index >= 0:
-		var message := L10n.message("log.combat.bunker_tax", [gross, taxed, roundi(rate), net])
+		var message := L10n.message("log.combat.bunker_tax", [gross, taxed, roundi(bunker_tax_rate), net])
 		economy_journal.append({"wave": current_wave_index + 1, "kind": "bunker_tax", "text": L10n.render_message(message), "message": message, "gold": net})
 
 
-## Payload for the bank's arrival card; empty when nothing was absorbed.
+## A completed extraction gets a receipt even if there was no gold to collect.
 func get_bunker_tax_report() -> Dictionary:
-	if bunker_absorbed_gold <= 0:
+	if is_final_wave() or not bool(wave_challenges.pressure.get("evacuated", false)):
 		return {}
 	return {
 		"wave": maxi(1, current_wave_index + 1),
@@ -964,12 +1018,13 @@ func pending_spawn_count() -> int:
 
 func clear_pending_spawns() -> void:
 	_pending_spawns.clear()
+	_day_spawn_batches.clear()
 
 
 ## Pays owed spawns once the player frees slots. Bounded per frame so the refill
 ## never lands as a single hitch, and it stops on the first failed placement so a
 ## blocked route cannot spin.
-func _drain_pending_spawns() -> void:
+func _drain_pending_spawns(limit := PENDING_SPAWN_DRAIN_PER_FRAME, deadline := 0) -> void:
 	if _pending_spawns.is_empty() or not running or _wave_finish_queued:
 		return
 	var evacuating_phase: bool = is_instance_valid(evacuation) and evacuation.is_active()
@@ -980,12 +1035,12 @@ func _drain_pending_spawns() -> void:
 	if cleanup_active and not evacuating_phase:
 		return
 	var room := maxi(0, int(_difficulty.enemy_limit) - get_living_enemy_count()) if evacuating_phase else ordinary_spawn_room()
-	var budget := mini(mini(room, _pending_spawns.size()), PENDING_SPAWN_DRAIN_PER_FRAME)
+	var budget := mini(mini(room, _pending_spawns.size()), limit)
 	if budget <= 0:
 		return
-	var batch_positions: Array[Vector2] = []
+	var batch_angle := NAN
 	for _index in budget:
-		if _pending_spawns.is_empty():
+		if _pending_spawns.is_empty() or (deadline > 0 and Time.get_ticks_usec() >= deadline):
 			return
 		var pending_id := _pending_spawns[0]
 		var spawned: EnemyController = null
@@ -994,22 +1049,29 @@ func _drain_pending_spawns() -> void:
 		if evacuating_phase:
 			spawned = evacuation.spawn_deferred(_select_spawn_variant(pending_id))
 		else:
-			spawned = spawn_enemy(_select_spawn_variant(pending_id), _get_batch_spawn_position(batch_positions))
+			spawned = spawn_enemy_in_sector(_select_spawn_variant(pending_id), batch_angle)
 		if spawned == null:
 			return
+		if not evacuating_phase and is_nan(batch_angle):
+			batch_angle = _spawn_bearing(spawned.global_position)
 		_pending_spawns.pop_front()
 
 
-func _process_spawn_timers(delta: float) -> void:
+func _process_spawn_timers(delta: float, deadline := 0) -> int:
 	if cleanup_active or _wave_finish_queued or (running and wave_time_left <= 0.0):
-		return
+		return 0
 	# Expire the first-half quota even when no regular group is due this frame.
 	if float(current_wave.get("duration_seconds", 0)) - wave_time_left >= _elite_spawn_deadline:
 		_elite_spawn_schedule.clear()
 	# All spawns due in this update share a cluster, including elite replacements.
-	var batch_positions: Array[Vector2] = []
-	_process_challenge_elites(batch_positions)
-	var available := ordinary_spawn_room()
+	var challenge_positions: Array[Vector2] = []
+	var challenge_attempts := _process_challenge_elites(challenge_positions)
+	var room := ordinary_spawn_room()
+	var available := room
+	for queued in _day_spawn_batches:
+		available -= queued.enemy_ids.size()
+	available = maxi(available, 0)
+	var batch: DaySpawnBatch
 	var spawn_groups: Array = current_wave.get("spawn_groups", [])
 	for index in range(spawn_groups.size()):
 		var group: Dictionary = spawn_groups[index]
@@ -1019,24 +1081,54 @@ func _process_spawn_timers(delta: float) -> void:
 		spawn_timers_ms[index] = calculate_spawn_interval(float(group.get("spawn_interval_ms", 1000)))
 		var wanted := _take_enemy_spawn_count(int(group.get("count_per_spawn", 1)))
 		var spawn_count := mini(available, wanted)
+		var base_id := str(group.get("enemy_id", ""))
 		if wanted > spawn_count:
 			# A full population does not cancel the spawn: it becomes owed and is
 			# released as soon as the player clears a slot.
-			defer_spawn(str(group.get("enemy_id", "")), wanted - spawn_count)
-		for count_index in range(spawn_count):
-			var id := str(group.get("enemy_id", ""))
-			var replacement := str(DataRegistry.get_record("enemies", id).get("elite_replacement_id", ""))
-			var replace_with_elite := not replacement.is_empty() and _is_elite_spawn_due()
-			if replace_with_elite:
-				id = _select_miniboss_variant(replacement)
-			else:
-				id = _select_spawn_variant(id)
-			var spawned := spawn_enemy(id, _get_batch_spawn_position(batch_positions))
-			if spawned != null:
-				available -= 1
-			if replace_with_elite and spawned != null:
-				_elite_spawned_count += 1
-				_elite_spawn_schedule.pop_front()
+			defer_spawn(base_id, wanted - spawn_count)
+		if spawn_count <= 0: continue
+		if batch == null:
+			batch = DaySpawnBatch.new()
+			if not challenge_positions.is_empty():
+				var origin := player.global_position if player != null else Vector2.ZERO
+				batch.angle = (challenge_positions[0] - origin).angle()
+			_day_spawn_batches.append(batch)
+		for _index in spawn_count:
+			batch.enemy_ids.append(base_id)
+		available -= spawn_count
+	if challenge_attempts > 0 and deadline > 0 and Time.get_ticks_usec() >= deadline:
+		return challenge_attempts
+	return challenge_attempts + _drain_day_spawn_batches(room, DAY_SPAWNS_PER_FRAME - challenge_attempts, deadline)
+
+
+func _drain_day_spawn_batches(room: int, limit: int, deadline: int) -> int:
+	if _day_spawn_batches.is_empty(): return 0
+	var attempts := 0
+	while not _day_spawn_batches.is_empty() and attempts < limit:
+		# A single spawn may overrun the soft time budget. Always make progress
+		# on the oldest batch, then leave the remaining bodies for later frames.
+		if attempts > 0 and deadline > 0 and Time.get_ticks_usec() >= deadline: break
+		var batch := _day_spawn_batches[0]
+		var base_id: String = batch.enemy_ids.pop_front()
+		if batch.enemy_ids.is_empty(): _day_spawn_batches.pop_front()
+		if room <= 0:
+			defer_spawn(base_id, 1)
+			continue
+		attempts += 1
+		var replacement := str(DataRegistry.get_record("enemies", base_id).get("elite_replacement_id", ""))
+		var elite_due := not replacement.is_empty() and _is_elite_spawn_due()
+		var id := _select_miniboss_variant(replacement) if elite_due else _select_spawn_variant(base_id)
+		var enemy := spawn_enemy_in_sector(id, batch.angle)
+		if enemy == null:
+			defer_spawn(base_id, 1)
+			continue
+		if is_nan(batch.angle):
+			batch.angle = _spawn_bearing(enemy.global_position)
+		room -= 1
+		if elite_due:
+			_elite_spawned_count += 1
+			_elite_spawn_schedule.pop_front()
+	return attempts
 
 
 func _spawn_variant_roll() -> float:
@@ -1057,16 +1149,21 @@ func _select_spawn_variant(base_id: String) -> String:
 	return str(variants.back().enemy_id)
 
 
-func _process_challenge_elites(batch_positions: Array[Vector2]) -> void:
+func _process_challenge_elites(batch_positions: Array[Vector2]) -> int:
 	var elapsed := float(current_wave.get("duration_seconds", 0)) - wave_time_left
+	var attempts := 0
 	# Exactly two additive spawns, independent of replacement quotas and crowd caps.
 	# Ordinary spawns remain capped; at most two extra entities can exceed that cap.
 	while not _challenge_elite_schedule.is_empty() and elapsed >= _challenge_elite_schedule[0]:
-		var elite := spawn_enemy(_select_miniboss_variant("enemy_elite_rusher"), _get_batch_spawn_position(batch_positions))
-		if elite == null: return
+		attempts += 1
+		var angle := NAN if batch_positions.is_empty() else _spawn_bearing(batch_positions[0])
+		var elite := spawn_enemy_in_sector(_select_miniboss_variant("enemy_elite_rusher"), angle)
+		if elite == null: break
+		batch_positions.append(elite.global_position)
 		elite.set_meta("wave_challenge_elite", true)
 		_challenge_elite_schedule.pop_front()
 		_challenge_elite_spawned += 1
+	return attempts
 
 
 func _miniboss_variant_roll() -> float:
@@ -1243,21 +1340,84 @@ func _build_wave_modifier(stat_id: String, operation: String, value: float) -> D
 
 
 func get_random_spawn_position(cluster_angle: float = NAN) -> Vector2:
+	var profiled := FrameProfiler.begin()
 	var origin := player.global_position if player != null else Vector2.ZERO
 	var fallback := origin
 	var best_clearance := -1.0
+	var enemies := get_tree().get_nodes_in_group("enemies")
 	for attempt in range(SPAWN_POSITION_ATTEMPTS):
 		var angle := randf() * TAU if is_nan(cluster_angle) else cluster_angle + randf_range(-SPAWN_CLUSTER_HALF_ANGLE, SPAWN_CLUSTER_HALF_ANGLE)
 		var distance := randf_range(SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE)
 		var candidate := origin + Vector2.RIGHT.rotated(angle) * distance
-		var clearance := _get_spawn_clearance_squared(candidate)
+		var clearance := _get_spawn_clearance_squared(candidate, enemies)
 		if clearance > best_clearance:
 			fallback = candidate
 			best_clearance = clearance
 		if clearance >= SPAWN_SEPARATION_DISTANCE * SPAWN_SEPARATION_DISTANCE:
-			return candidate
+			break
 	# Crowding may relax spacing, but never the annulus or the batch's sector.
+	FrameProfiler.finish(&"spawn_placement", profiled)
 	return fallback
+
+
+func _find_clear_spawn_position(enemy: EnemyController, cluster_angle: float) -> Vector2:
+	var body := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var world_root := enemy_root as Node2D
+	if body == null or body.shape == null or body.disabled or world_root == null:
+		return get_random_spawn_position(cluster_angle)
+	var started := FrameProfiler.begin()
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = body.shape
+	query.margin = enemy.safe_margin
+	query.collision_mask = (1 << (EnemyController.ENEMY_BODY_LAYER - 1)) \
+		| BattleTerrainObstacle.SCENERY_MASK | BattleTerrainObstacle.TERRAIN_MASK
+	var root_transform := world_root.global_transform * enemy.transform
+	var space := world_root.get_world_2d().direct_space_state
+	var origin := player.global_position if player != null else Vector2.ZERO
+	# Nodes added this frame are not guaranteed to appear in a physics query yet.
+	var other_bodies: Array[CollisionShape2D] = []
+	var other_bounds: Array[Rect2] = []
+	for node in EnemyRegistry.get_registered_enemies():
+		if not is_instance_valid(node) or node.get_viewport() != world_root.get_viewport(): continue
+		var body_shape := node.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if body_shape == null or body_shape.shape == null or body_shape.disabled: continue
+		other_bodies.append(body_shape)
+		other_bounds.append(body_shape.global_transform * body_shape.shape.get_rect())
+	var terrain_bounds: Array[Rect2] = []
+	for obstacle in BattleTerrainObstacle.active:
+		if not is_instance_valid(obstacle) or obstacle.collision_layer == 0 or obstacle.get_viewport() != world_root.get_viewport(): continue
+		terrain_bounds.append(obstacle.global_transform * obstacle.footprint)
+	# Prefer the batch's sector. If it fills up, search the rest of the annulus.
+	var attempts := SPAWN_POSITION_ATTEMPTS if is_nan(cluster_angle) else 2 * SPAWN_POSITION_ATTEMPTS
+	for attempt in attempts:
+		var in_sector := not is_nan(cluster_angle) and attempt < SPAWN_POSITION_ATTEMPTS
+		var angle := cluster_angle + randf_range(-SPAWN_CLUSTER_HALF_ANGLE, SPAWN_CLUSTER_HALF_ANGLE) if in_sector else randf() * TAU
+		var candidate := origin + Vector2.RIGHT.rotated(angle) * randf_range(SPAWN_MIN_DISTANCE, SPAWN_MAX_DISTANCE)
+		root_transform.origin = candidate
+		query.transform = root_transform * body.transform
+		var bounds := (query.transform * body.shape.get_rect()).grow(enemy.safe_margin)
+		if _spawn_overlaps(bounds, query, other_bodies, other_bounds, terrain_bounds): continue
+		if space.intersect_shape(query, 1).is_empty():
+			FrameProfiler.finish(&"spawn_placement", started)
+			return candidate
+	FrameProfiler.finish(&"spawn_placement", started)
+	return Vector2.INF
+
+
+func _spawn_overlaps(bounds: Rect2, query: PhysicsShapeQueryParameters2D, bodies: Array[CollisionShape2D],
+		body_bounds: Array[Rect2], terrain_bounds: Array[Rect2]) -> bool:
+	for index in bodies.size():
+		var body := bodies[index]
+		if bounds.intersects(body_bounds[index]) and query.shape.collide(query.transform, body.shape, body.global_transform):
+			return true
+	for terrain in terrain_bounds:
+		if bounds.intersects(terrain): return true
+	return false
+
+
+func _spawn_bearing(position: Vector2) -> float:
+	var origin := player.global_position if player != null else Vector2.ZERO
+	return (position - origin).angle()
 
 
 func _get_batch_spawn_position(batch_positions: Array[Vector2]) -> Vector2:
@@ -1268,9 +1428,10 @@ func _get_batch_spawn_position(batch_positions: Array[Vector2]) -> Vector2:
 	return position
 
 
-func _get_spawn_clearance_squared(candidate: Vector2) -> float:
+func _get_spawn_clearance_squared(candidate: Vector2, enemies: Variant = null) -> float:
 	var nearest := INF
-	for node in get_tree().get_nodes_in_group("enemies"):
+	var crowd: Array[Node] = get_tree().get_nodes_in_group("enemies") if enemies == null else enemies
+	for node in crowd:
 		var enemy := node as Node2D
 		if enemy == null or not enemy.is_inside_tree():
 			continue
@@ -1280,6 +1441,7 @@ func _get_spawn_clearance_squared(candidate: Vector2) -> float:
 
 func _on_enemy_died(enemy: EnemyController, drop_table_id: String, death_position: Vector2) -> void:
 	if not is_instance_valid(enemy) or not run_statistics.record_kill(enemy.get_instance_id(), enemy.enemy_id): return
+	FrameProfiler.count_frame_event(&"enemies_killed")
 	if enemy.get_instance_id() == int(wave_challenges.active.get("target_instance", -1)):
 		wave_challenges.resolve_debt_target(current_wave_index + 1, true, goblin_loans, finance_system)
 	if player == null or not player.is_alive(): return

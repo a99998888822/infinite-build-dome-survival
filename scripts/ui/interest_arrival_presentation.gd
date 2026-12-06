@@ -1,6 +1,6 @@
 extends Control
 class_name InterestArrivalPresentation
-## Receipt animation holds its final state until dismissed; balances are already settled.
+## Receipt animation for balances that have already settled.
 
 signal finished
 signal arrived(amount: int)
@@ -17,6 +17,7 @@ const ROW_COLUMN_GAP := 8
 const FOOTER_HEIGHT := 56.0
 var report: Dictionary = {}
 var sound_enabled := true
+var modal := false
 var duration := 1.5
 var final_time := 0.8
 var _active := false
@@ -44,7 +45,7 @@ var _receipt_bounds := Rect2()
 
 func _ready() -> void:
 	L10n.locale_changed.connect(_refresh_language)
-	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mouse_filter = Control.MOUSE_FILTER_STOP if modal else Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_ALL
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	z_index = 35
@@ -54,7 +55,6 @@ func _ready() -> void:
 	add_child(_shade)
 	_card = Control.new()
 	_card.mouse_filter = Control.MOUSE_FILTER_STOP
-	_card.gui_input.connect(_gui_input)
 	add_child(_card)
 	var frame := NinePatchRect.new()
 	frame.texture = FRAME
@@ -147,7 +147,8 @@ func present(data: Dictionary) -> void:
 	_caption.text = "ui.interest.transferred_to_principal" if bool(report.get("auto_deposit", false)) else "ui.interest.actual_received"
 	if report.has("caption_key"): _caption.text = str(report.caption_key)
 	_comparison.text = _format_report_text("summary_key", "ui.interest.income_summary", [int(report.combat), int(report.total)])
-	_skip_hint.text = "ui.interest.close_hint"
+	_comparison.visible = not _comparison.text.is_empty()
+	_skip_hint.text = str(report.get("close_hint_key", "ui.interest.close_hint"))
 	_step_span = clampf(0.85 / maxf(1, report.steps.size()), 0.10, 0.24)
 	final_time = 0.16 + _step_span * report.steps.size()
 	duration = final_time + (0.80 if bool(report.special) else 0.65)
@@ -189,11 +190,13 @@ func arrange(bounds: Vector2, wallet_target: Vector2, receipt_bounds := Rect2())
 		rows_height += row.get_combined_minimum_size().y
 	var rows_top := 94.0 if _compact else 128.0
 	var footer_height := 48.0 if _compact else FOOTER_HEIGHT
+	if _caption.text.is_empty(): rows_top -= 14.0
+	if not _comparison.visible: footer_height -= 16.0
 	var content_height := maxf(206, rows_top + rows_height + footer_height)
 	_card.size = Vector2(minf(550, _receipt_bounds.size.x), minf(content_height, _receipt_bounds.size.y))
 	_card.position = (_receipt_bounds.position + (_receipt_bounds.size - _card.size) * 0.5).floor()
-	_shade.position = _card.position - Vector2(4, 4)
-	_shade.size = _card.size + Vector2(8, 8)
+	_shade.position = Vector2.ZERO if modal else _card.position - Vector2(4, 4)
+	_shade.size = bounds if modal else _card.size + Vector2(8, 8)
 	_card.pivot_offset = _card.size * 0.5
 	var w := _card.size.x
 	var h := _card.size.y
@@ -223,6 +226,7 @@ func is_active() -> bool:
 ## same card without duplicating its animation.
 func _format_report_text(key_field: String, default_key: String, default_args: Array) -> String:
 	var key := str(report.get(key_field, default_key))
+	if key.is_empty(): return ""
 	var args: Array = report.get(key_field + "_args", default_args)
 	var text := L10n.text(key)
 	return text % args if not args.is_empty() else text
@@ -256,9 +260,9 @@ func seek(seconds: float) -> void:
 					_event_audio.play()
 	var landed := _elapsed >= final_time
 	_amount.text = "+%d" % (int(report.total) if landed else roundi(current))
-	_caption.visible = landed and int(report.total) > 0
+	_caption.visible = landed and int(report.total) > 0 and not _caption.text.is_empty()
 	_comparison.modulate.a = 1.0 if landed else 0.35
-	_shade.modulate.a = 1.0 - clampf((_elapsed - final_time - 0.20) / 0.30, 0, 1) * 0.75
+	_shade.modulate.a = 1.0 if modal else 1.0 - clampf((_elapsed - final_time - 0.20) / 0.30, 0, 1) * 0.75
 	_amount.pivot_offset = _amount.size * 0.5
 	_amount.scale = Vector2.ONE * (1.0 + sin(clampf((_elapsed - final_time) / 0.25, 0, 1) * PI) * (0.12 if bool(report.special) else 0.06))
 	_card.scale = Vector2.ONE * lerpf(0.97, 1.0, clampf(_elapsed / 0.15, 0, 1))
@@ -276,9 +280,16 @@ func _scroll_to_current() -> void:
 		_scroll.scroll_vertical = maxi(0, int(_row_nodes[_last_step].get_rect().end.y - _scroll.size.y))
 
 
+func _input(event: InputEvent) -> void:
+	if not _active or not is_visible_in_tree(): return
+	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed):
+		# Consume both a touch and its emulated mouse press before hiding the receipt.
+		get_viewport().set_input_as_handled()
+		skip.call_deferred()
+
+
 func _gui_input(event: InputEvent) -> void:
-	if not _active: return
-	if (event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT) or (event is InputEventScreenTouch and event.pressed) or (event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE]):
+	if _active and event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE, KEY_ENTER, KEY_ESCAPE]:
 		accept_event()
 		skip()
 

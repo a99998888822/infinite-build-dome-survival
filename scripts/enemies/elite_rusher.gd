@@ -17,6 +17,8 @@ var _animation: StringName = &"idle"
 var _animation_time: float = 0.0
 var _profile: Dictionary = {}
 var _telegraph: Node2D
+var _dash_body_exceptions: Dictionary[EnemyController, bool] = {}
+@onready var _dash_body := get_node_or_null("CollisionShape2D") as CollisionShape2D
 
 
 func _ready() -> void:
@@ -29,6 +31,7 @@ func _ready() -> void:
 
 
 func initialize(id: String, player: PlayerController = null, modifiers: Array = []) -> bool:
+	_clear_dash_body_exceptions()
 	_profile = DataRegistry.get_record("enemies", id).get("elite_profile", {})
 	var ranked := modifiers.duplicate(true)
 	var factors := {"armor": float(_profile.get("armor_multiplier", 2)), "melee_damage": float(_profile.get("contact_damage_percent", 115)) / 100.0}
@@ -63,6 +66,7 @@ func _physics_process(delta: float) -> void:
 func _physics_process_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
+	_release_separated_dash_bodies()
 	super._physics_process_body(delta)
 	if not alive:
 		return
@@ -99,6 +103,7 @@ func _process_special_behavior(delta: float) -> bool:
 		var dash_speed := distance / duration
 		if not _dash_blocked:
 			var step := minf(distance - _travelled, dash_speed * delta)
+			var motion := _direction * maxf(step, 0.0)
 			var previous := _travelled
 			# The sweep handles player damage. A touching player must not pin the
 			# charge in place; keep walls and terrain in the movement query.
@@ -108,7 +113,10 @@ func _process_special_behavior(delta: float) -> bool:
 			# its own crowd: ordinary enemy bodies are dropped for this one query.
 			var self_bodies := collision_mask & (1 << (ENEMY_BODY_LAYER - 1)) != 0
 			if self_bodies: set_collision_mask_value(ENEMY_BODY_LAYER, false)
-			var collision := move_and_collide(_direction * maxf(step, 0.0))
+			_ignore_bodies_along_dash(motion)
+			var profiled := FrameProfiler.begin()
+			var collision := move_and_collide(motion)
+			FrameProfiler.finish(&"enemy_move", profiled)
 			if self_bodies: set_collision_mask_value(ENEMY_BODY_LAYER, true)
 			if ignore_player: remove_collision_exception_with(target_player)
 			_travelled = clampf((global_position - _origin).dot(_direction), 0.0, distance)
@@ -129,6 +137,54 @@ func _process_special_behavior(delta: float) -> bool:
 	if _cooldown <= 0.0:
 		return start_dash()
 	return false
+
+
+func _ignore_bodies_along_dash(motion: Vector2) -> void:
+	if _dash_body == null or _dash_body.disabled or _dash_body.shape == null:
+		return
+	var bounds := _dash_body.global_transform * _dash_body.shape.get_rect()
+	var sweep := bounds.merge(Rect2(bounds.position + motion, bounds.size)).grow(1.0)
+	var own_exceptions := get_collision_exceptions()
+	for node in EnemyRegistry.get_registered_enemies():
+		var enemy := node as EnemyController
+		if not is_instance_valid(enemy) or enemy == self or _dash_body_exceptions.has(enemy): continue
+		var body := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if body == null or body.disabled or body.shape == null: continue
+		if not sweep.intersects(body.global_transform * body.shape.get_rect()): continue
+		# Their next motion test must also skip the knight. Keep the combat hitbox on layer 2.
+		if enemy.get_collision_exceptions().has(self): continue
+		enemy.add_collision_exception_with(self)
+		var added_own_exception := not own_exceptions.has(enemy)
+		if added_own_exception: add_collision_exception_with(enemy)
+		_dash_body_exceptions[enemy] = added_own_exception
+
+
+func _release_separated_dash_bodies() -> void:
+	for enemy in _dash_body_exceptions.keys():
+		if not is_instance_valid(enemy):
+			_dash_body_exceptions.erase(enemy)
+			continue
+		var body := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if _dash_body != null and _dash_body.shape != null and body != null and body.shape != null \
+				and not _dash_body.disabled and not body.disabled \
+				and _dash_body.shape.collide(_dash_body.global_transform, body.shape, body.global_transform):
+			continue
+		if _dash_body_exceptions[enemy]: remove_collision_exception_with(enemy)
+		enemy.remove_collision_exception_with(self)
+		_dash_body_exceptions.erase(enemy)
+
+
+func _clear_dash_body_exceptions() -> void:
+	for enemy in _dash_body_exceptions:
+		if not is_instance_valid(enemy): continue
+		if _dash_body_exceptions[enemy]: remove_collision_exception_with(enemy)
+		enemy.remove_collision_exception_with(self)
+	_dash_body_exceptions.clear()
+
+
+func _exit_tree() -> void:
+	_clear_dash_body_exceptions()
+	super._exit_tree()
 
 
 func start_dash() -> bool:

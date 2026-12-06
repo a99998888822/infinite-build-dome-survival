@@ -63,10 +63,17 @@ func _run() -> void:
 	for id in page._nodes:
 		if page._nodes[id].lit: lit += 1
 	check(lit == page._nodes.size() and lit == 40, "all forty nodes lit: " + str(lit))
+	_check_connections()
 	page.select_node("")
 	await capture("01_talents_all_lit_1920")
+	page._summary_panel.hide()
+	page._back_button.hide()
+	page._hint.hide()
 	_fit_tree()
 	await capture("02_talents_tree_overview_1920")
+	page._summary_panel.show()
+	page._back_button.show()
+	page._hint.show()
 	page._zoom = 1.0
 	page._pan = Vector2.ZERO
 	page._apply_view()
@@ -87,8 +94,31 @@ func _run() -> void:
 	get_tree().quit(0 if failures == 0 else 1)
 
 
+func _check_connections() -> void:
+	var edges := page._tree.edges
+	check(edges.size() == 34, "all 34 connections are drawn")
+	var minimum_gap := INF
+	var crosses_node := false
+	for index in edges.size():
+		var edge := edges[index]
+		for other_index in range(index + 1, edges.size()):
+			var other := edges[other_index]
+			if Geometry2D.segment_intersects_segment(edge.from, edge.to, other.from, other.to) != null:
+				minimum_gap = 0.0
+			for pair: Array in [[edge.from, other.from, other.to], [edge.to, other.from, other.to],
+					[other.from, edge.from, edge.to], [other.to, edge.from, edge.to]]:
+				var point: Vector2 = pair[0]
+				minimum_gap = minf(minimum_gap, point.distance_to(Geometry2D.get_closest_point_to_segment(point, pair[1], pair[2])))
+		for node: TalentNodeButton in page._nodes.values():
+			var center := node.position + node.size * 0.5
+			var nearest := Geometry2D.get_closest_point_to_segment(center, edge.from, edge.to)
+			crosses_node = crosses_node or center.distance_to(nearest) < node.size.x * 0.5 + 2.0
+	check(minimum_gap > 4.0, "straight connections clear each other (%.1f px minimum)" % minimum_gap)
+	check(not crosses_node, "connections stay outside every node frame")
+
+
 func _fit_tree() -> void:
-	# Frame the whole canvas between the fixed heading and the summary panel.
+	# Fit the complete tree below the heading for the layout review.
 	var minimum := Vector2(INF, INF)
 	var maximum := Vector2(-INF, -INF)
 	for id in page._records:
@@ -98,10 +128,9 @@ func _fit_tree() -> void:
 		maximum = Vector2(maxf(maximum.x, center.x), maxf(maximum.y, center.y))
 	var extent := (maximum - minimum) + Vector2(150, 170)
 	var viewport := page._content.size
-	var zoom := minf(viewport.x * 0.66 / extent.x, viewport.y * 0.62 / extent.y)
-	page._zoom = clampf(zoom, 0.5, 1.0)
+	page._zoom = minf(viewport.x * 0.9 / extent.x, viewport.y * 0.83 / extent.y)
 	var center := (minimum + maximum) * 0.5
-	var desired := Vector2(viewport.x * 0.36, viewport.y * 0.5)
+	var desired := Vector2(viewport.x * 0.5, viewport.y * 0.55)
 	var base := viewport * Vector2(0.47, 0.61) + Vector2(-0.733333, 0.133333)
 	page._pan = desired - base - center * page._zoom
 	page._apply_view()

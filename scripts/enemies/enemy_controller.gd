@@ -262,7 +262,7 @@ func _physics_process_body(delta: float) -> void:
 		_knockback_timer = maxf(_knockback_timer - delta, 0.0)
 		velocity = velocity.move_toward(Vector2.ZERO, _knockback_deceleration * delta)
 		_knockback_velocity = velocity
-		move_and_slide()
+		_move_with_profiled_slide()
 		_set_movement_visual(true, delta)
 		return
 	_process_chase()
@@ -772,6 +772,7 @@ func take_damage(
 ) -> int:
 	if not alive or raw_damage <= 0:
 		return 0
+	var profiled := FrameProfiler.begin()
 	preload("res://scripts/battle/combat_diagnostics.gd").count(&"damage_calls")
 	var damage_taken_percent := get_stat("damage_taken_percent", 100.0)
 	var light_multiplier := 1.0
@@ -801,6 +802,7 @@ func take_damage(
 	_consume_legacy_hit_random_sample()
 	if current_hp <= 0:
 		_die(source_id)
+	FrameProfiler.finish(&"enemy_damage", profiled)
 	return final_damage
 
 
@@ -1074,13 +1076,22 @@ func get_drop_table_id() -> String:
 
 
 func _chase_direction(destination: Vector2) -> Vector2:
-	return _terrain_route.direction(self, _bunker_route.waypoint(self, destination))
+	var profiled := FrameProfiler.begin()
+	var direction := _terrain_route.direction(self, _bunker_route.waypoint(self, destination))
+	FrameProfiler.finish(&"enemy_route", profiled)
+	return direction
+
+
+func _move_with_profiled_slide() -> void:
+	var profiled := FrameProfiler.begin()
+	move_and_slide()
+	FrameProfiler.finish(&"enemy_move", profiled)
 
 
 func _process_chase() -> void:
 	if target_player == null or not target_player.alive:
 		velocity = Vector2.ZERO
-		move_and_slide()
+		_move_with_profiled_slide()
 		_set_movement_visual(false, get_physics_process_delta_time())
 		return
 	var destination := challenge_target.global_position if _has_challenge_target() else target_player.global_position
@@ -1096,7 +1107,7 @@ func _process_chase() -> void:
 	if night_speed_player_ratio > 0.0: velocity = velocity.limit_length(limit_night_speed(velocity.length()))
 	if sprite != null and not is_zero_approx(direction.x):
 		sprite.flip_h = direction.x < 0.0
-	move_and_slide()
+	_move_with_profiled_slide()
 	_set_movement_visual(true, get_physics_process_delta_time())
 
 
@@ -1184,7 +1195,10 @@ func _is_touching_player() -> bool:
 func _apply_contact_knockback() -> void:
 	if target_player == null or is_movement_locked() or not can_receive_control(false):
 		return
-	var direction := target_player.global_position.direction_to(global_position)
+	# The sprites' origins can be on the opposite side of their touching bodies.
+	var enemy_center := _contact_body.global_position if is_instance_valid(_contact_body) else global_position
+	var player_center := _contact_player_body.global_position if is_instance_valid(_contact_player_body) else target_player.global_position
+	var direction := player_center.direction_to(enemy_center)
 	if direction.is_zero_approx():
 		direction = Vector2.RIGHT
 	_knockback_velocity = direction.normalized() * knockback_speed * get_control_multiplier()
