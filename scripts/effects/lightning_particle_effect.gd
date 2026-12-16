@@ -85,6 +85,14 @@ func _exit_tree() -> void:
 		EffectScheduler.cancel_owner(self)
 
 
+static func spawn_link_visual(parent: Node, start: Vector2, finish: Vector2) -> void:
+	if start.distance_squared_to(finish) <= 1.0:
+		return
+	var effect := LightningParticleEffect.new()
+	parent.add_child(effect)
+	effect._emit_bolt(start, finish, true)
+
+
 static func spawn(parent: Node, hit_position: Vector2, first_body: Node, weapon: WeaponInstance, damage_event: DamageEvent, direction: Vector2, attachment_item_id: String = "") -> void:
 	var first_enemy := first_body as EnemyController
 	if parent == null or weapon == null or damage_event == null or first_enemy == null:
@@ -119,7 +127,7 @@ static func spawn(parent: Node, hit_position: Vector2, first_body: Node, weapon:
 	}, attachment_item_id)
 	effect._cache_resolved_parameters()
 	# chain_count means additional victims after the directly struck target.
-	effect._remaining_jumps = 1 + maxi(0, int(roundi(effect._get_cached_parameter("chain_count", DEFAULT_CHAIN_COUNT) + effect._get_cached_parameter("control_power", 0.0) / 10.0)))
+	effect._remaining_jumps = 1 + maxi(0, int(roundi(effect._get_cached_parameter("chain_count", DEFAULT_CHAIN_COUNT))))
 	effect._chain_selection_step = 0
 	effect._jump_radius = maxf(effect._get_cached_parameter("jump_radius", DEFAULT_JUMP_RADIUS) * effect._get_cached_parameter("attack_range_multiplier", 1.0), 32.0)
 	# Bind an instance id instead of the enemy object itself. Enemies can be
@@ -195,7 +203,7 @@ func _strike_chain(target_id: int, from_position: Vector2) -> void:
 	if HIT_AUDIT.enabled: HIT_AUDIT.record(_damage_event, key, HIT_AUDIT.LIGHTNING)
 	var reaction_result := ELEMENT_REACTION_RESOLVER_SCRIPT.apply_electric_contact(current, _parent_root,
 		current.global_position, _get_cached_parameter("stun_duration", DEFAULT_STUN_DURATION),
-		_get_cached_parameter("control_power", 0.0), _get_cached_parameter("detonate_burning", 1.0))
+		_get_cached_parameter("detonate_burning", 1.0))
 	if reaction_result & ELEMENT_REACTION_RESOLVER_SCRIPT.ElectricContact.BURNING_DETONATED:
 		_show_thunder_fire_text(current.global_position)
 		AudioManager.mark_combat_reaction("thunder_fire")
@@ -294,7 +302,7 @@ func _damage_ground_enemies(ground_position: Vector2) -> void:
 		# Capture the reaction on contact, including a lethal first strike.
 		var reaction_result := ELEMENT_REACTION_RESOLVER_SCRIPT.apply_electric_contact(enemy, _parent_root,
 			enemy.global_position, _get_cached_parameter("stun_duration", DEFAULT_STUN_DURATION),
-			_get_cached_parameter("control_power", 0.0), _get_cached_parameter("detonate_burning", 1.0))
+			_get_cached_parameter("detonate_burning", 1.0))
 		var dealt_damage := enemy.take_attack_damage(
 			damage,
 			strike_damage_event,
@@ -418,7 +426,7 @@ static func ground_alpha_at(age: float) -> float:
 	return BAKED_STRIKE.flash_alpha_at(age)
 
 
-func _emit_bolt(start_position: Vector2, end_position: Vector2) -> void:
+func _emit_bolt(start_position: Vector2, end_position: Vector2, finish_after := false) -> void:
 	if start_position.distance_squared_to(end_position) <= 1.0:
 		return
 	# Burst geometry is the costliest part of a chain and several chains land in
@@ -429,7 +437,7 @@ func _emit_bolt(start_position: Vector2, end_position: Vector2) -> void:
 		_bolt_frame = frame
 		_bolt_count = 0
 	if _bolt_count >= BOLTS_PER_FRAME:
-		EffectScheduler.schedule(0.0, Callable(self, "_emit_bolt").bind(start_position, end_position), self)
+		EffectScheduler.schedule(0.0, Callable(self, "_emit_bolt").bind(start_position, end_position, finish_after), self)
 		return
 	_bolt_count += 1
 	# Both spells use the existing ground strike's sparse control geometry.
@@ -439,6 +447,8 @@ func _emit_bolt(start_position: Vector2, end_position: Vector2) -> void:
 	# One initial path per contact, followed by one independently drawn echo path.
 	_path_pulses.append({"bolt": bolt, "age": 0.0, "scale": lifetime_scale,
 		"start": start_position, "end": end_position, "initial_points": bolt.points.duplicate(), "echoed": false})
+	if finish_after:
+		_finish_chain()
 
 
 func _create_bolt_path(start_position: Vector2, end_position: Vector2, previous_points := PackedVector2Array()) -> Node2D:
@@ -511,7 +521,6 @@ func _cache_resolved_parameters() -> void:
 		"stun_duration": _context.get_resolved_parameter("stun_duration", DEFAULT_STUN_DURATION),
 		"detonate_burning": _context.get_resolved_parameter("detonate_burning", 1.0),
 		"damage": _context.get_resolved_parameter("damage", 1.0),
-		"control_power": _context.get_resolved_parameter("control_power", 0.0),
 		"attack_range_multiplier": _context.get_resolved_parameter("attack_range_multiplier", 1.0),
 		"projectile_count": _context.get_resolved_parameter("projectile_count", 1.0),
 		"count_multiplier": _context.get_resolved_parameter("count_multiplier", 1.0),

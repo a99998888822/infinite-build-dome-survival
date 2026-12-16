@@ -44,7 +44,6 @@ var _receipt_bounds := Rect2()
 
 
 func _ready() -> void:
-	L10n.locale_changed.connect(_refresh_language)
 	mouse_filter = Control.MOUSE_FILTER_STOP if modal else Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_ALL
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -144,8 +143,7 @@ func present(data: Dictionary) -> void:
 		row.modulate.a = 0
 		_row_nodes.append(row)
 	_heading.text = _format_report_text("heading_key", "ui.interest.wave_title", [int(report.wave)])
-	_caption.text = "ui.interest.transferred_to_principal" if bool(report.get("auto_deposit", false)) else "ui.interest.actual_received"
-	if report.has("caption_key"): _caption.text = str(report.caption_key)
+	_caption.text = str(report.get("caption_key", ""))
 	_comparison.text = _format_report_text("summary_key", "ui.interest.income_summary", [int(report.combat), int(report.total)])
 	_comparison.visible = not _comparison.text.is_empty()
 	_skip_hint.text = str(report.get("close_hint_key", "ui.interest.close_hint"))
@@ -161,22 +159,6 @@ func present(data: Dictionary) -> void:
 	if is_visible_in_tree(): grab_focus()
 	arrange(size, _wallet_target, _receipt_bounds)
 	seek(0)
-
-
-func _refresh_language() -> void:
-	if report.is_empty() or not report.has("source_payload"): return
-	if report.has("heading_key"): return
-	var updated := InterestArrivalReport.build(report.source_payload)
-	if updated.is_empty() or updated.steps.size() != _row_nodes.size():
-		return
-	report = updated
-	for index in _row_nodes.size():
-		var row := _row_nodes[index]
-		row.get_node("Columns/Description").text = str(report.steps[index].label)
-		row.get_node("Columns/Value").text = str(report.steps[index].amount)
-	_heading.text = L10n.text("ui.interest.wave_title") % int(report.wave)
-	_comparison.text = L10n.text("ui.interest.income_summary") % [int(report.combat), int(report.total)]
-	# No seek/present call: keep elapsed time, sounds and the arrival signal intact.
 
 
 func arrange(bounds: Vector2, wallet_target: Vector2, receipt_bounds := Rect2()) -> void:
@@ -322,10 +304,7 @@ func _draw_effects() -> void:
 	for index in count:
 		var progress := clampf((t - index * 0.012) / 0.42, 0, 1)
 		if progress <= 0 or progress >= 1: continue
-		var destination := _wallet_target
-		if bool(report.get("auto_deposit", false)):
-			destination = _card.position + _caption.position + _caption.size * 0.5
-		var p := origin.lerp(destination, progress)
+		var p := origin.lerp(_wallet_target, progress)
 		p += Vector2(sin(index * 2.4) * 45 * sin(progress * PI), -sin(progress * PI) * (45 + index * 2))
 		_effects.draw_rect(Rect2(p.round(), Vector2(6, 7)), Color("8f6229"))
 		_effects.draw_rect(Rect2(p.round() + Vector2(1, 1), Vector2(4, 5)), GOLD)

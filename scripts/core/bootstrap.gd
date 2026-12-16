@@ -11,7 +11,6 @@ const GAME_ROOT_SCENE: PackedScene = preload("res://scenes/core/game_root.tscn")
 const DEBUG_ROOT_SCENE: PackedScene = preload("res://scenes/core/debug_root.tscn")
 const FINANCE_UI_CONTROLLER_SCENE: PackedScene = preload("res://scenes/ui/finance/finance_ui_controller.tscn")
 const FINANCE_POPUP_SCENE: PackedScene = preload("res://scenes/ui/finance/finance_popup.tscn")
-const INTEREST_SETTLEMENT_POPUP_SCENE: PackedScene = preload("res://scenes/ui/finance/interest_settlement_popup.tscn")
 const SHOP_POPUP_SCENE: PackedScene = preload("res://scenes/ui/shop/shop_popup.tscn")
 const SHOP_UI_CONTROLLER_SCENE: PackedScene = preload("res://scenes/ui/shop/shop_ui_controller.tscn")
 const BATTLE_ROOT_SCENE: PackedScene = preload("res://scenes/battle/battle_root.tscn")
@@ -83,7 +82,7 @@ func _print_table_counts() -> void:
 func _print_lookup_checks() -> void:
 	print("[Bootstrap] lookup checks")
 	_print_lookup_result("weapons", "weapon_void_blade")
-	_print_lookup_result("relics", "relic_finance_manager")
+	_print_lookup_result("relics", "relic_holy_silver_cup")
 	_print_lookup_result("relics", "relic_piggy_bank")
 	_print_lookup_result("characters", "character_void_hunter")
 	_print_lookup_result("enemies", "enemy_mutated_grub")
@@ -103,12 +102,10 @@ func _print_formula_checks() -> void:
 	var attack_interval := StatDefinitions.calculate_attack_interval(1.0, 100)
 	var damage_taken_percent := StatDefinitions.calculate_damage_taken_from_armor(100)
 	var attack_radius := StatDefinitions.calculate_attack_radius(100, 40)
-	var finance_interest := StatDefinitions.calculate_finance_interest_gain(101, 5)
 	print("[Bootstrap] formula checks")
 	print("[Bootstrap] - attack_speed=100: 1.00s -> %.2fs" % attack_interval)
 	print("[Bootstrap] - armor=100: damage_taken_percent=%d" % int(damage_taken_percent))
 	print("[Bootstrap] - area_size=40: radius 100 -> %d" % int(attack_radius))
-	print("[Bootstrap] - finance=101 interest_rate=5: gain %d" % finance_interest)
 
 
 func _print_engine_checks() -> void:
@@ -224,8 +221,7 @@ func _run_relic_bond_checks() -> bool:
 	relic_system.set_weapon_ids(player.get_start_weapon_ids())
 	passed = _print_check_result("relic system init", relic_system != null and relic_system.get_total_relic_count() == 0) and passed
 	passed = _print_check_result("relic max_stack zero", int(DataRegistry.get_record("relics", "relic_piggy_bank").get("max_stack", -1)) == 0) and passed
-	passed = _print_check_result("relic add modifier interest rate 6.5", relic_system.add_relic("relic_finance_manager") and is_equal_approx(player.get_stat("interest_rate"), 6.5)) and passed
-	passed = _print_check_result("finance relic works without a bond", relic_system.add_relic("relic_high_yield_contract") and relic_system.get_active_special_effects().is_empty()) and passed
+	passed = _print_check_result("finance relic works without a bond", relic_system.add_relic("relic_piggy_bank") and relic_system.get_active_special_effects().is_empty()) and passed
 	passed = _print_check_result("second finance relic works without a bond", relic_system.add_relic("relic_goblin_central_bank_printer") and relic_system.get_active_special_effects().is_empty()) and passed
 	passed = _print_check_result("relic stack unlimited", relic_system.can_add_relic("relic_piggy_bank")) and passed
 	player.queue_free()
@@ -474,17 +470,7 @@ func _run_enemy_wave_checks() -> bool:
 	var reward_action_types := {}
 	for action in reward_actions:
 		reward_action_types[str(action.get("type", ""))] = true
-	passed = _print_check_result("reward action build", reward_action_types.has("exp_orb") and reward_action_types.has("health_pack")) and passed
-
-	player.heal(99)
-	player._invincibility_timer = 0.0
-	player.take_damage(player.current_hp - 1, "bootstrap_reward_check")
-	var hp_before_reward := player.current_hp
-	var expected_pack_heal := mini(6, int(player.get_stat("max_hp")) - hp_before_reward)
-	var health_pack := wave_manager.spawn_health_pack(6, player.global_position + Vector2(8, 0))
-	passed = _print_check_result("health pack spawn", health_pack != null) and passed
-	health_pack.collect()
-	passed = _print_check_result("health pack collection", expected_pack_heal > 0 and player.current_hp == hp_before_reward + expected_pack_heal and int(wave_manager.get_reward_snapshot().get("health_restored", 0)) >= expected_pack_heal and int(wave_manager.get_reward_snapshot().get("spawned_health_packs", 0)) >= 1) and passed
+	passed = _print_check_result("reward action build", reward_action_types.has("exp_orb")) and passed
 
 	wave_manager.add_exp_and_gold(10, 0)
 	var expected_after_bonus_exp := _calculate_level_state_after_exp(expected_collected_exp + 10)
@@ -570,10 +556,6 @@ func _run_ui_flow_checks() -> bool:
 		passed = _print_check_result("reward option free button text", free_button_text == "选择") and passed
 		passed = _print_check_result("reward option shop button text", shop_button_text == "18") and passed
 		reward_option.queue_free()
-	var interest_popup := INTEREST_SETTLEMENT_POPUP_SCENE.instantiate()
-	passed = _print_check_result("interest settlement popup instantiate", interest_popup != null and interest_popup.get_node_or_null("CenterContainer/MainPanel/Content/ConfirmButton") != null) and passed
-	if interest_popup != null:
-		interest_popup.queue_free()
 	var shop_popup := SHOP_POPUP_SCENE.instantiate()
 	passed = _print_check_result("shop popup instantiate", shop_popup != null and shop_popup.get_node_or_null("CenterContainer/MainPanel/Content/OfferScroll/OfferGrid") != null) and passed
 	if shop_popup != null:
@@ -695,7 +677,7 @@ func _run_weapon_checks() -> bool:
 		"owned_weapon_ids": ["weapon_void_blade"],
 		"equipped_weapons": [{"weapon_id": "weapon_void_blade", "level": 2}],
 		"unlocked_weapon_ids": ["weapon_void_blade"],
-		"unlocked_relic_ids": ["relic_piggy_bank", "relic_finance_manager", "relic_dividend_check"],
+		"unlocked_relic_ids": ["relic_piggy_bank", "relic_holy_silver_cup", "relic_travelers_ledger"],
 		"owned_relic_counts": {},
 		"current_load": 12,
 		"load_capacity": 100,
@@ -796,8 +778,8 @@ func _run_weapon_checks() -> bool:
 	passed = _print_check_result("relic purchase count baseline", baseline_relic_cost == 12) and passed
 	passed = _print_check_result("relic paid purchase count price step", bucket_relic_cost == 16) and passed
 	var epic_context := shop_context.duplicate(true)
-	epic_context["unlocked_relic_ids"] = ["relic_piggy_bank", "relic_finance_manager", "relic_dividend_check", "relic_compound_interest_tome"]
-	epic_context["owned_relic_counts"] = {"relic_compound_interest_tome": 2}
+	epic_context["unlocked_relic_ids"] = ["relic_piggy_bank", "relic_holy_silver_cup", "relic_travelers_ledger", "relic_goblin_central_bank_printer"]
+	epic_context["owned_relic_counts"] = {"relic_goblin_central_bank_printer": 2}
 	var epic_candidates := shop_generator.build_shop_candidate_pool(epic_context)
 	var epic_relic_cost := -1
 	var epic_relic_candidate: Dictionary = {}
@@ -820,122 +802,21 @@ func _run_weapon_checks() -> bool:
 
 
 func _run_finance_checks() -> bool:
-	print("[Bootstrap] finance checks")
-	var passed := true
-	var player := PLAYER_SCENE.instantiate() as PlayerController
-	var wave_manager := WAVE_MANAGER_SCENE.instantiate() as WaveManager
-	passed = _print_check_result("finance scene instantiate", player != null and wave_manager != null) and passed
-	if player == null or wave_manager == null:
-		return false
-	player.auto_initialize_on_ready = false
-	add_child(player)
-	add_child(wave_manager)
+	var player := PlayerController.new()
 	player.initialize_from_character("character_void_hunter")
-	wave_manager.initialize(player)
-	wave_manager.add_exp_and_gold(0, 100)
-	var payload := wave_manager.prepare_finance_for_wave(1)
-	passed = _print_check_result("finance payload build", int(payload.get("gold", 0)) == 100 and int(payload.get("principal", 0)) == 0) and passed
-	var failed_deposit := wave_manager.apply_finance_operation("deposit", 999)
-	passed = _print_check_result("finance failed attempt preserves opportunity", not bool(failed_deposit.get("success", false)) and not wave_manager.finance_system.manual_operation_used) and passed
-	var deposit_result := wave_manager.apply_finance_operation("deposit", 50)
-	passed = _print_check_result("finance deposit", bool(deposit_result.get("success", false)) and wave_manager.current_gold == 50 and int(wave_manager.get_finance_snapshot().get("principal", 0)) == 50) and passed
-	var over_deposit_result := wave_manager.apply_finance_operation("deposit", 999)
-	passed = _print_check_result("finance one operation per preparation", not bool(over_deposit_result.get("success", false)) and str(over_deposit_result.get("reason", "")) == "bank_operation_used") and passed
-	var settle_result := wave_manager.trigger_finance_interest("bootstrap")
-	passed = _print_check_result("finance interest credits gold", bool(settle_result.get("success", false)) and int(wave_manager.get_finance_snapshot().get("principal", 0)) == 50 and wave_manager.current_gold == 53) and passed
-	wave_manager.add_relic("relic_piggy_bank")
-	var principal_before_prepare := wave_manager.finance_system.principal
-	wave_manager.prepare_finance_for_wave(2)
-	passed = _print_check_result("finance preparation defers wave start effects", wave_manager.finance_system.principal == principal_before_prepare) and passed
-	wave_manager.finance_system.begin_wave(2)
-	passed = _print_check_result("finance piggy relic", int(wave_manager.get_finance_snapshot().get("principal", 0)) >= 60) and passed
-	var principal_after_start := wave_manager.finance_system.principal
-	wave_manager.finance_system.begin_wave(2)
-	passed = _print_check_result("finance wave start effects exactly once", wave_manager.finance_system.principal == principal_after_start) and passed
-	var dividend_before := int(wave_manager.get_finance_snapshot().get("principal", 0))
-	wave_manager.add_relic("relic_dividend_check")
-	var dividend_settle := wave_manager.trigger_finance_interest("bootstrap_dividend")
-	passed = _print_check_result("finance dividend check settle", bool(dividend_settle.get("success", false)) and int(wave_manager.get_finance_snapshot().get("principal", 0)) == dividend_before and int(dividend_settle.get("gold_after", 0)) - int(dividend_settle.get("gold_before", 0)) == int(dividend_settle.get("gain", 0)) and int(dividend_settle.get("gain", 0)) > 0) and passed
-	wave_manager.add_relic("relic_fixed_deposit_certificate")
-	var fixed_deposit_result := wave_manager.apply_finance_operation("deposit", 1)
-	passed = _print_check_result("finance fixed deposit deposit", bool(fixed_deposit_result.get("success", false))) and passed
-	var fixed_deposit_withdraw_result := wave_manager.apply_finance_operation("withdraw", 1)
-	passed = _print_check_result("finance cannot withdraw after deposit", not bool(fixed_deposit_withdraw_result.get("success", false)) and str(fixed_deposit_withdraw_result.get("reason", "")) == "bank_operation_used") and passed
-	wave_manager.add_relic("relic_compound_interest_tome")
-	var rate_before := float(wave_manager.get_finance_snapshot().get("interest_rate", 0.0))
-	# These finance-only scenarios deliberately settle without advancing combat.
-	# Real wave-end settlement is once-only and is tested through the main flow.
-	wave_manager.finance_system.process_wave_end_settlements()
-	var rate_after := float(wave_manager.get_finance_snapshot().get("interest_rate", 0.0))
-	passed = _print_check_result("finance compound rate growth on wave end", rate_after > rate_before) and passed
-	wave_manager.add_relic("relic_perpetual_annuity_scroll")
-	var annuity_principal_before := int(wave_manager.get_finance_snapshot().get("principal", 0))
-	var annuity_results := wave_manager.finance_system.process_wave_end_settlements()
-	passed = _print_check_result("finance annuity extra settlement", annuity_results.size() >= 2 and int(wave_manager.get_finance_snapshot().get("principal", 0)) == annuity_principal_before and int(annuity_results[-1].get("gold_after", 0)) > int(annuity_results[0].get("gold_before", 0))) and passed
-	wave_manager.add_relic("relic_high_yield_contract")
-	wave_manager.prepare_finance_for_wave(3)
-	var base_settle_results := wave_manager.finance_system.process_wave_end_settlements()
-	var base_settle_result: Dictionary = base_settle_results[0] if not base_settle_results.is_empty() else {}
-	passed = _print_check_result("finance high yield preserves interest below threshold", bool(base_settle_result.get("success", false)) and not bool(base_settle_result.get("blocked", false))) and passed
-	var rate_before_deposit := wave_manager.finance_system.get_interest_rate()
-	wave_manager.apply_gold_delta(1, "bootstrap_threshold_fixture")
-	var threshold_deposit_result := wave_manager.apply_finance_operation("deposit", 50)
-	passed = _print_check_result("finance high yield threshold deposit", bool(threshold_deposit_result.get("success", false))) and passed
-	passed = _print_check_result("finance high yield adds six points at threshold", is_equal_approx(wave_manager.finance_system.get_interest_rate(), rate_before_deposit + 6.0)) and passed
-	wave_manager.finance_system.begin_wave(3)
-	passed = _print_check_result("finance preparation deposit survives wave start", wave_manager.finance_system.wave_start_deposit_amount == 50 and wave_manager.finance_system.has_deposited_before_current_wave) and passed
-	var threshold_settle_results := wave_manager.finance_system.process_wave_end_settlements()
-	var threshold_settle_result: Dictionary = threshold_settle_results[0] if not threshold_settle_results.is_empty() else {}
-	passed = _print_check_result("finance high yield passes at threshold", bool(threshold_settle_result.get("success", false)) and not bool(threshold_settle_result.get("blocked", false))) and passed
-	var finance_popup := FINANCE_POPUP_SCENE.instantiate() as FinancePopup
-	add_child(finance_popup)
-	passed = _print_check_result("finance popup instantiate", finance_popup != null and finance_popup.bank_confirm != null and finance_popup.shop_grid != null and finance_popup.workbench != null and finance_popup.start_button != null) and passed
-	if finance_popup != null:
-		finance_popup.queue_free()
-	var finance_controller := FINANCE_UI_CONTROLLER_SCENE.instantiate()
-	passed = _print_check_result("finance ui controller instantiate", finance_controller != null and finance_controller.get_node_or_null("PopupLayer/FinancePopup") != null and finance_controller.get_node_or_null("PopupLayer/InterestSettlementPopup") != null) and passed
-	if finance_controller != null:
-		finance_controller.queue_free()
-
-	wave_manager.add_relic("relic_flyer_ad")
-	wave_manager.add_relic("relic_flyer_ad")
-	var flyer_layers := player.get_shop_price_discount_layers()
-	passed = _print_check_result("finance flyer ad discount layers", flyer_layers.size() == 2 and is_equal_approx(flyer_layers[0], 8.0) and is_equal_approx(flyer_layers[1], 8.0) and StatDefinitions.calculate_shop_cost_from_discounts(100, flyer_layers) == 85) and passed
-
-	var armor_before_derived := player.get_stat("armor")
-	var damage_before_derived := player.get_stat("damage_percent")
-	wave_manager.add_relic("relic_steel_vault")
-	wave_manager.add_relic("relic_hostile_takeover")
-	wave_manager.prepare_finance_for_wave(9)
-	wave_manager.finance_system.begin_wave(9)
-	var derived_principal := int(wave_manager.get_finance_snapshot().get("principal", 0))
-	passed = _print_check_result("finance steel vault principal armor", derived_principal >= 50 and is_equal_approx(player.get_stat("armor") - armor_before_derived, floorf(float(derived_principal) / 50.0))) and passed
-	passed = _print_check_result("finance hostile takeover damage percent", is_equal_approx(player.get_stat("damage_percent") - damage_before_derived, floorf(float(derived_principal) / 100.0))) and passed
-
-	var rate_before_divine := float(wave_manager.get_finance_snapshot().get("interest_rate", 0.0))
-	wave_manager.add_relic("relic_divine_fusion")
-	passed = _print_check_result("finance divine fusion base rate", is_equal_approx(float(wave_manager.get_finance_snapshot().get("interest_rate", 0.0)) - rate_before_divine, 2.0)) and passed
-	player.add_runtime_modifier({
-		"id": "mod_bootstrap_divinity_seed",
-		"source_type": "test",
-		"source_id": "finance_check",
-		"target_scope": "player",
-		"stat": "divinity",
-		"operation": "add_flat",
-		"value": 12.0,
-		"duration": -1,
-		"stack_rule": "unique",
-	})
-	# Twelve erosion grants two complete groups of five: 2 base points + 0.4.
-	passed = _print_check_result("finance divine fusion updates immediately", is_equal_approx(player.get_stat("divinity"), 12.0) and is_equal_approx(float(wave_manager.get_finance_snapshot().get("interest_rate", 0.0)) - rate_before_divine, 2.4)) and passed
-	wave_manager.prepare_finance_for_wave(10)
-	wave_manager.finance_system.begin_wave(10)
-	# Wave start adds three erosion, reaching the next 0.2-point threshold.
-	passed = _print_check_result("finance divine fusion fractional rate", is_equal_approx(player.get_stat("divinity"), 15.0) and is_equal_approx(float(wave_manager.get_finance_snapshot().get("interest_rate", 0.0)) - rate_before_divine, 2.6)) and passed
-
-	wave_manager.queue_free()
-	player.queue_free()
-	return passed
+	var wallet := {"gold": 600}
+	var finance := BattleFinanceSystem.new()
+	finance.initialize(player, func(): return wallet.gold, func(delta, _reason):
+		wallet.gold += delta
+		return true)
+	var passed := player.add_relic("relic_piggy_bank") and player.add_relic("relic_goblin_central_bank_printer")
+	finance.prepare_wave(2)
+	passed = passed and wallet.gold == 600
+	finance.begin_wave(2)
+	finance.begin_wave(2)
+	passed = passed and wallet.gold == 665
+	player.free()
+	return _print_check_result("wave-start relic gold is capped and awarded once", passed)
 
 
 func _run_main_flow_checks() -> bool:
@@ -1011,9 +892,14 @@ func _run_main_flow_checks() -> bool:
 	passed = _print_check_result("shop refresh pay and weighted cost", bool(refresh_result.get("success", false)) and int(refresh_result.get("cost", -1)) == expected_refresh_cost and wave_manager.get_current_gold() == gold_before_refresh - expected_refresh_cost and flow.get_shop_refresh_cost() == 10) and passed
 	var invalid_purchase := flow.submit_shop_purchase({}, "shop")
 	passed = _print_check_result("main flow shop reject invalid offer", not bool(invalid_purchase.get("success", false))) and passed
-	var finance_result := flow.submit_finance_operation("deposit", 1)
-	passed = _print_check_result("main flow finance submit", bool(finance_result.get("success", false))) and passed
-	passed = _print_check_result("main flow banking stays in preparation", flow.get_current_state() == MainFlowCoordinator.STATE_FINANCE_POPUP) and passed
+	wave_manager.apply_gold_delta(500, "bootstrap")
+	var quote := flow.get_gold_weapon_upgrade_quote("weapon_void_blade")
+	var gold_before_upgrade := wave_manager.get_current_gold()
+	var upgrade := flow.purchase_gold_weapon_upgrade("weapon_void_blade", str(quote.get("quote_token", "")))
+	var next_quote := flow.get_gold_weapon_upgrade_quote("weapon_dash_blade")
+	passed = _print_check_result("weapon upgrade charges gold and consumes the shared wave allowance",
+		bool(upgrade.get("success", false)) and wave_manager.get_current_gold() == gold_before_upgrade - int(quote.get("price", 0))
+		and next_quote.get("reason") == "gold_upgrade_used") and passed
 	flow.close_finance_popup()
 	if flow.current_state == MainFlowCoordinator.STATE_WAVE_CHALLENGE:
 		flow.decide_wave_challenge(str(flow._bound_wave_manager.wave_challenges.offer.token), false)

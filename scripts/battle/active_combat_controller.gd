@@ -181,6 +181,9 @@ func _press_weapon(weapon: WeaponInstance) -> void:
 	## next left click confirms. A ready mobility return stays a single press.
 	if weapon == null:
 		return
+	if weapon is ProgramBow:
+		loadout.cast_weapon(weapon, Vector2.ZERO)
+		return
 	if CombatSettings.is_weapon_automatic(weapon) and not weapon.is_mobility_weapon():
 		return
 	if not CombatSettings.is_weapon_automatic(weapon):

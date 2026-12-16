@@ -691,7 +691,6 @@ func _purchase_selected() -> void:
 	if node.building:
 		success = CampProgression.upgrade_building(_selected_id) if node.lit else CampProgression.purchase_building_unlock(_selected_id)
 	else: success = CampProgression.purchase_upgrade(_selected_id)
-	if success: AudioManager.play_ui_sfx("purchase_success")
 	_refresh_all()
 	if success: _reveal_new_nodes(visible_before)
 

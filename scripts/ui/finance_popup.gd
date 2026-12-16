@@ -6,8 +6,11 @@ signal trade_choice_made(accepted: bool)
 
 const BACKGROUND: Texture2D = preload("res://assets/ui/finance/finance_background.png")
 var scene_background: TextureRect
+signal room_back_requested
+var room_station := ""
+var _room_close: Button
 var _scene_wide := false
-var _scene_bank_back: Panel
+var _scene_shop_back: Panel
 var _scene_enchant_back: Panel
 var _scene_footer_back: Panel
 var flow: MainFlowCoordinator
@@ -16,29 +19,17 @@ var main_panel: Panel
 var economy_log: EconomyLogPanel
 var portrait: BankCounterPortrait
 var trade_presentation: GoblinTradePresentation
-var interest_arrival: InterestArrivalPresentation
 var loan_presentation: GoblinLoanPresentation
 var shop_grid: VirtualShopGrid
 var workbench: EnchantmentWorkbench
 var specialization_panel: BattleSpecializationPanel
 var _specialization_tab: Button
 var _specialization_wave := -1
-var amount_input: LineEdit
-var bank_confirm: Button
 var start_button: Button
 var _enchantment_notice: PanelContainer
 var _enchantment_notice_shown := false
 var _title: Label
 var _summary: Label
-var _principal_protection: Label
-var _bank_preview: Label
-var _bank: ScrollContainer
-var _bank_header: VBoxContainer
-var _bank_form: VBoxContainer
-var _receipt: Label
-var _contract: Label
-var _deposit: Button
-var _withdraw: Button
 var _tabs: HBoxContainer
 var _tab_buttons: Dictionary = {}
 var _shop: Control
@@ -58,7 +49,6 @@ var _tooltip_text: RichTextLabel
 var _tooltip_layout_frames := 0
 var _tooltip_mouse_position := Vector2.ZERO
 var _active_tab := "shop"
-var _bank_action := "deposit"
 var _generation := -1
 var _safe_rect := Rect2(16, 72, 800, 520)
 var _compact := false
@@ -68,8 +58,6 @@ var _sale_items: HBoxContainer
 var _live_trade_token := ""
 var _refresh_glow := FinanceFrameSkin.box("selected", 6)
 var _glow_time := 0.0
-var _last_arrival_id := ""
-var _arrival_pulse: Tween
 var _quick_mode := false
 var _away_sign: PanelContainer
 
@@ -124,21 +112,13 @@ func configure(next_payload: Dictionary) -> void:
 		shop_grid.set_offers(payload.get("offers", []), true)
 	else:
 		shop_grid.refresh_availability()
-	_summary.text = L10n.text("ui.bank.balance_summary") % [int(payload.get("gold", 0)), int(payload.get("principal", 0)), float(payload.get("interest_rate", 0))]
 	var specialization: Dictionary = payload.get("battle_specialization", {})
 	var wave := int(payload.get("wave_number", 0))
 	if wave != _specialization_wave:
 		_specialization_wave = wave
 		if _active_tab == "specialization": _active_tab = "shop"
-	specialization_panel.configure(specialization, int(payload.get("principal", 0)))
+	specialization_panel.configure(specialization, int(payload.get("gold", 0)))
 	if specialization.is_empty() and _active_tab == "specialization": _active_tab = "shop"
-	var protection: Dictionary = payload.get("principal_revive", {})
-	_principal_protection.visible = not protection.is_empty()
-	if not protection.is_empty():
-		_principal_protection.text = "%s: %s" % [L10n.source(protection.display_name), FinanceUIStyle.principal_revive_status(protection)]
-		_principal_protection.tooltip_text = L10n.text("ui.bank.revival_tooltip") % [int(protection.principal_cost), HumanityEconomy.number(float(protection.health_percent))]
-	_summary.tooltip_text = ""
-	_refresh_bank()
 	var remaining := 0
 	for offer in shop_grid.offers:
 		if not bool(offer.get("purchased", false)): remaining += 1
@@ -159,52 +139,10 @@ func configure(next_payload: Dictionary) -> void:
 		_refresh.remove_theme_color_override("font_hover_color")
 	_refresh_workbench_if_needed()
 	if new_shelf:
-		var settled := 0
-		for result in payload.get("settlement_results", []): settled += int(result.get("gain", 0))
-		_feedback.text = L10n.text("ui.bank.interest_received") % settled if settled > 0 else "ui.bank.ready_hint"
-		var settlements: Array = payload.get("settlement_results", [])
-		if not settlements.is_empty() and settlements.back().has("challenge_settlement"):
-			_feedback.text = "ui.bank.challenge_deposit_done" if settlements.back().challenge_settlement.has("deposited") else "ui.challenge.settled"
-		FinanceUIStyle.label(_feedback, 20, FinanceUIStyle.MUTED)
-	_sync_interest_arrival()
+		_feedback.text = "ui.bank.ready_hint"
 	_sync_live_trade()
 	loan_presentation.configure(payload.get("goblin_loan",{}))
 	_layout()
-
-
-func _sync_interest_arrival() -> void:
-	var report := InterestArrivalReport.build(payload)
-	if report.is_empty() or str(report.id).is_empty() or str(report.id) == _last_arrival_id: return
-	_last_arrival_id = str(report.id)
-	_tooltip.hide()
-	interest_arrival.present(report)
-
-
-func reset_interest_arrival() -> void:
-	_last_arrival_id = ""
-	interest_arrival.stop()
-
-
-func _on_interest_arrived(amount: int) -> void:
-	if _arrival_pulse != null and _arrival_pulse.is_valid(): _arrival_pulse.kill()
-	_summary.modulate = Color("fff0a4")
-	_arrival_pulse = create_tween()
-	_arrival_pulse.tween_property(_summary, "modulate", Color.WHITE, 0.6)
-	if bool(interest_arrival.report.get("auto_deposit", false)):
-		_feedback.text = "ui.bank.challenge_deposit_done"
-		FinanceUIStyle.label(_feedback, 20, FinanceUIStyle.GOLD)
-		return
-	if amount <= 0: return
-	_feedback.text = L10n.text("ui.bank.interest_received") % amount
-	var affordable: Dictionary = {}
-	if flow != null:
-		for offer: Dictionary in payload.get("offers", []):
-			var cost := int(offer.get("shop_cost", 0))
-			if cost > 0 and cost <= amount and cost > int(affordable.get("shop_cost", 0)) and flow.get_offer_unavailable_reason(offer).is_empty():
-				affordable = offer
-	if not affordable.is_empty():
-		_feedback.text = L10n.text("ui.bank.interest_purchase_hint") % [amount, L10n.record_text(affordable, "display_name", "ui.bank.shop.product")]
-	FinanceUIStyle.label(_feedback, 20, FinanceUIStyle.GOLD)
 
 
 func _process(delta: float) -> void:
@@ -231,7 +169,6 @@ func _sync_live_trade() -> void:
 	if token == _live_trade_token: return
 	_live_trade_token = token
 	present_trade(L10n.record_text(offer, "speech"), L10n.record_text(offer, "body"), L10n.record_text(offer, "detail"))
-	trade_presentation.start_wave_on_accept = str(offer.id) == "principal_advance"
 	trade_presentation._yes.tooltip_text = L10n.record_text(offer, "body")
 	if not L10n.source(str(offer.detail)).is_empty():
 		trade_presentation._yes.tooltip_text += "\n" + L10n.source(str(offer.detail))
@@ -247,21 +184,20 @@ func show_popup() -> void:
 	_enchantment_notice.hide()
 	_enchantment_notice_shown = false
 	show()
+	if _room_close == null:
+		_room_close = Button.new()
+		_room_close.text = "Esc"
+		_room_close.z_index = 10
+		_room_close.size = Vector2(92, 42)
+		_room_close.pressed.connect(handle_back_request)
+		add_child(_room_close)
+	if not room_station.is_empty():
+		_select_tab("enchant" if room_station == "enchant" else "shop")
 	_layout()
-	if _arrival_active(): interest_arrival.grab_focus()
-
-
-func _arrival_active() -> bool:
-	return interest_arrival != null and interest_arrival.is_active()
-
-
-func _skip_active_arrival() -> void:
-	if _arrival_active(): interest_arrival.skip()
 
 
 func hide_popup() -> void:
 	_enchantment_notice.hide()
-	interest_arrival.stop()
 	cancel_trade("finance_closed")
 	hide()
 	_sale_layer.hide()
@@ -293,8 +229,8 @@ func cancel_trade(reason: String) -> void:
 
 
 func _on_trade_cancelled(reason: String) -> void:
-	if reason in ["rejected", "accepted", "purchase", "sale", "deposit", "withdraw", "refresh", "resolved"]:
-		_skip_active_arrival()
+	if reason in ["rejected", "accepted", "purchase", "sale", "refresh", "resolved"]:
+		if flow != null: flow.clear_stat_preview()
 	if not _live_trade_token.is_empty():
 		_live_trade_token = ""
 		if flow != null: flow.cancel_goblin_trade()
@@ -340,7 +276,8 @@ func _build() -> void:
 	main_panel.name = "MainPanel"
 	main_panel.add_theme_stylebox_override("panel", FinanceFrameSkin.box())
 	add_child(main_panel)
-	_scene_bank_back = _scene_surface("panel")
+	_scene_shop_back = _scene_surface("panel")
+	_scene_shop_back.hide()
 	_scene_enchant_back = _scene_surface("panel")
 	_scene_footer_back = _scene_surface("slim")
 	_title = _label("ui.bank.title", main_panel, 37, FinanceUIStyle.TEXT)
@@ -349,16 +286,6 @@ func _build() -> void:
 	_summary.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_summary.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_summary.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_bank = preload("res://scripts/ui/touch_scroll_container.gd").new()
-	FinanceUIStyle.bank_scroll(_bank)
-	main_panel.add_child(_bank)
-	_bank_header = VBoxContainer.new()
-	_bank_header.add_theme_constant_override("separation", 8)
-	main_panel.add_child(_bank_header)
-	var bank_body := VBoxContainer.new()
-	bank_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bank_body.add_theme_constant_override("separation", 8)
-	_bank.add_child(bank_body)
 	portrait = BankCounterPortrait.new()
 	portrait.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	main_panel.add_child(portrait)
@@ -371,64 +298,10 @@ func _build() -> void:
 	sign_text.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sign_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_away_sign.hide()
-	_principal_protection = _label("", bank_body, 20, FinanceUIStyle.GOLD)
-	_principal_protection.name = "PrincipalReviveStatus"
-	_principal_protection.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_principal_protection.mouse_filter = Control.MOUSE_FILTER_PASS
-	_principal_protection.hide()
-	_bank_form = VBoxContainer.new()
-	_bank_form.add_theme_constant_override("separation", 6)
-	bank_body.add_child(_bank_form)
-	var actions := HBoxContainer.new()
-	_bank_form.add_child(actions)
-	_deposit = _button("ui.bank.deposit.tab", actions)
-	_deposit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_deposit.pressed.connect(_choose_bank_action.bind("deposit"))
-	_withdraw = _button("ui.bank.withdraw.tab", actions)
-	_withdraw.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_withdraw.pressed.connect(_choose_bank_action.bind("withdraw"))
-	amount_input = LineEdit.new()
-	amount_input.placeholder_text = "ui.bank.amount_placeholder"
-	amount_input.max_length = 12
-	amount_input.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_NUMBER
-	amount_input.add_theme_font_size_override("font_size", 20)
-	amount_input.custom_minimum_size.y = 34
-	amount_input.add_theme_stylebox_override("normal", FinanceFrameSkin.box("input", 6))
-	amount_input.add_theme_stylebox_override("read_only", FinanceFrameSkin.box("input", 6))
-	var input_focus := StyleBoxFlat.new()
-	input_focus.draw_center = false
-	input_focus.border_color = FinanceFrameSkin.PALETTE.WARM_ACTIVE
-	input_focus.set_border_width_all(UIFrameScale.hairline())
-	input_focus.anti_aliasing = false
-	amount_input.add_theme_stylebox_override("focus", input_focus)
-	amount_input.add_theme_color_override("caret_color", FinanceUIStyle.GOLD)
-	amount_input.add_theme_color_override("selection_color", FinanceFrameSkin.PALETTE.WARM.BORDER)
-	amount_input.add_theme_color_override("font_color", FinanceUIStyle.TEXT)
-	_bank_form.add_child(amount_input)
-	amount_input.text_submitted.connect(func(_value): _submit_bank())
-	var shortcuts := HBoxContainer.new()
-	_bank_form.add_child(shortcuts)
-	for portion in [0.25, 0.5, 1.0]:
-		var quick := _button("ui.common.all" if portion == 1.0 else ("1/2" if portion == 0.5 else "1/4"), shortcuts)
-		quick.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		quick.pressed.connect(func():
-			amount_input.text = str(floori(float(payload.get("gold" if _bank_action == "deposit" else "principal", 0)) * portion))
-			_update_bank_confirm()
-		)
-	_bank_preview = _label("", _bank_form, 20, FinanceUIStyle.GOLD)
-	_bank_preview.name = "PrincipalStatPreview"
-	_bank_preview.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bank_confirm = _button("ui.bank.deposit.confirm", _bank_form)
-	bank_confirm.pressed.connect(_submit_bank)
-	amount_input.text_changed.connect(func(_value): _update_bank_confirm())
-	_receipt = _label("", bank_body, 20, FinanceUIStyle.GREEN)
-	_receipt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_contract = _label("", bank_body, 20, FinanceUIStyle.MUTED)
-	_contract.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tabs = HBoxContainer.new()
 	_tabs.add_theme_constant_override("separation", 8)
 	main_panel.add_child(_tabs)
-	for entry in [["bank", "stat.principal.name"], ["shop", "ui.common.buy"], ["enchant", "ui.common.enchantments"]]:
+	for entry in [["shop", "ui.common.buy"], ["enchant", "ui.common.enchantments"]]:
 		var tab := _button(entry[1], _tabs)
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.pressed.connect(_select_tab.bind(entry[0]))
@@ -497,9 +370,6 @@ func _build() -> void:
 	_tooltip_text.add_theme_constant_override("line_separation", 4)
 	_tooltip.add_child(_tooltip_text)
 	_tooltip.hide()
-	interest_arrival = InterestArrivalPresentation.new()
-	main_panel.add_child(interest_arrival)
-	interest_arrival.arrived.connect(_on_interest_arrived)
 	var loan_layer := CanvasLayer.new()
 	loan_layer.name = "LoanLayer"
 	loan_layer.layer = 32
@@ -638,16 +508,20 @@ func _scene_surface(kind: String) -> Panel:
 
 func _layout() -> void:
 	_scene_wide = FinanceSceneLayout.supports(get_viewport_rect().size)
-	portrait.background_counter = _scene_wide
+	portrait.background_counter = true
+	if _room_close != null:
+		_room_close.visible = not room_station.is_empty()
+		_room_close.position = Vector2(maxf(16, _safe_rect.end.x - 126), 78)
 	_summary.hide()
-	for panel in [_scene_bank_back, _scene_enchant_back, _scene_footer_back]:
+	for panel in [_scene_enchant_back, _scene_footer_back]:
 		panel.visible = _scene_wide
 	if _scene_wide:
-		scene_background.show()
+		scene_background.visible = room_station.is_empty()
 		main_panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 		FinanceSceneLayout.arrange(self)
 		_layout_enchantment_notice()
 		_apply_quick_mode()
+		_layout_room_station()
 		return
 	main_panel.add_theme_stylebox_override("panel", FinanceFrameSkin.box())
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -671,39 +545,16 @@ func _layout() -> void:
 	var bank_width := clampf(w * 0.23, 112.0, 150.0) if _compact else 226.0
 	var work_x := edge + bank_width + column_gap
 	var work_w := w - work_x - edge
-	if interest_arrival != null:
-		var screen_rect := get_viewport().get_visible_rect()
-		var center := screen_rect.get_center()
-		# Symmetric margins keep the receipt centered without covering the HUD.
-		var half_size := Vector2(minf(center.x - screen_rect.position.x - 16, main_panel.get_global_rect().end.x - center.x), center.y - main_panel.global_position.y)
-		var receipt_rect := Rect2(center - half_size - main_panel.global_position, half_size * 2)
-		interest_arrival.arrange(screen_rect.size, Vector2(88, 42 if short_window else 56), receipt_rect)
 	_place(_tabs, Rect2(work_x, body_y, work_w, 28 if short_window else 30))
 	var content_y := body_y + (34.0 if short_window else 40.0)
 	var content_h := maxf(24, body_bottom - content_y)
-	# Reserve a permanent banker column on every tab. Compact forms use the
-	# right-hand workspace; wide forms scroll underneath the pinned portrait.
-	var header_h := minf(200.0, maxf(70.0, (body_bottom - body_y) * (1.0 if _compact else 0.56)))
-	var trade_active := trade_presentation != null and trade_presentation.is_active()
-	var trade_height := 0.0
-	if trade_active:
-		var reserved_space := 4.0 if _compact else 40.0
-		var available_height := maxf(82, body_bottom - body_y - 48 - reserved_space)
-		trade_height = minf(trade_presentation.get_preferred_height(bank_width), available_height)
-		header_h = minf(header_h, maxf(48, body_bottom - body_y - trade_height - reserved_space))
-	# Integer scroll origins keep the last form row fully inside the viewport.
-	header_h = floorf(header_h)
+	var actor_size := minf(BankCounterPortrait.FRAME_SIZE, minf(bank_width, content_h))
+	var actor := Rect2(edge, body_bottom - actor_size, actor_size, actor_size)
 	portrait.show()
-	_place(_bank_header, Rect2(edge, body_y, bank_width, header_h))
-	_place(portrait, _bank_header.get_rect())
-	var bank_rect := Rect2(work_x, content_y, work_w, content_h) if _compact else Rect2(edge, body_y + header_h + 8, bank_width, maxf(24, body_bottom - body_y - header_h - 8))
-	if trade_active:
-		var card_rect := Rect2(edge, body_y + header_h + 4, bank_width, trade_height)
-		trade_presentation.arrange(card_rect, Rect2(edge, body_y + 24, bank_width, maxf(1, header_h - 24)), Rect2(Vector2.ZERO, main_panel.size))
-		if not _compact:
-			bank_rect.position.y = card_rect.end.y + 8
-			bank_rect.size.y = maxf(24, body_bottom - bank_rect.position.y)
-	_place(_bank, bank_rect)
+	_place(portrait, actor)
+	if trade_presentation != null and trade_presentation.is_active():
+		var trade_height := minf(trade_presentation.get_preferred_height(bank_width), maxf(82, content_h - actor_size))
+		trade_presentation.arrange(Rect2(edge, body_y, bank_width, trade_height), actor, Rect2(Vector2.ZERO, main_panel.size))
 	_place(_shop, Rect2(work_x, content_y, work_w, content_h))
 	_place(_enchant_scroll, Rect2(work_x, content_y, work_w, content_h))
 	workbench.custom_minimum_size.y = 296
@@ -725,39 +576,58 @@ func _layout() -> void:
 	economy_log.apply_finance_layout(Rect2(edge, body_y, w - edge * 2, body_bottom - body_y), Rect2(edge, start_button.position.y, 52, start_button.size.y))
 	var sale_size := Vector2(minf(560, w - 32), minf(440, h - 32))
 	_place(_sale_box, Rect2((Vector2(w, h) - sale_size) * 0.5, sale_size))
-	if not _compact and _active_tab == "bank": _active_tab = "shop"
 	_select_tab(_active_tab)
 	if loan_presentation != null: loan_presentation.arrange(main_panel.get_global_rect())
 	_layout_enchantment_notice()
 	_apply_quick_mode()
 
 
+func _layout_room_station() -> void:
+	_scene_shop_back.visible = room_station == "bank" and _active_tab == "shop"
+	if trade_presentation != null:
+		trade_presentation.visible = room_station != "enchant"
+	if room_station == "bank":
+		_place(_scene_shop_back, _shop.get_rect().grow(12))
+		start_button.hide()
+		economy_log.hide()
+		_feedback.hide()
+	if room_station != "enchant":
+		return
+	var extent := Vector2(minf(900.0, _safe_rect.size.x - 48), minf(600.0, _safe_rect.size.y - 164))
+	var frame := Rect2(_safe_rect.get_center() - extent * 0.5, extent)
+	_place(_scene_enchant_back, frame)
+	_place(_enchant_scroll, frame.grow(-24))
+	for control: Control in [portrait, _tabs, _scene_footer_back, _shop, start_button, economy_log, _feedback]:
+		control.hide()
+	loan_presentation.hide()
+	_place_room_title(_tab_buttons["enchant"].text, Rect2(frame.position - Vector2(0, 50), Vector2(extent.x, 44)))
+
+
+func _place_room_title(title: String, rect: Rect2) -> void:
+	FinanceUIStyle.label(_title, 30, FinanceUIStyle.GOLD)
+	_title.text = title
+	_place(_title, rect)
+
+
 func _apply_quick_mode() -> void:
 	_away_sign.visible = _quick_mode
 	if not _quick_mode: return
 	portrait.hide()
-	_bank.hide()
-	_bank_header.hide()
-	_scene_bank_back.hide()
 	_stock.hide()
 	_refresh.hide()
 	loan_presentation.hide()
-	_tab_buttons["bank"].hide()
 	var actor := portrait.get_rect()
 	var width := minf(300, maxf(112, actor.size.x))
 	_place(_away_sign, Rect2(actor.get_center() - Vector2(width / 2, 40), Vector2(width, 100)))
 	if MobileProfile.is_mobile():
-		# Keep the sign within the phone's reserved banker column.
-		var left := _scene_bank_back.position.x if _scene_wide else _bank_header.position.x
+		var left := portrait.position.x
 		var right := _shop.position.x - 16.0
 		_away_sign.size.x = minf(width, maxf(112.0, right - left))
-		var column_right := minf(right, _scene_bank_back.get_rect().end.x) if _scene_wide else right
+		var column_right := right
 		_away_sign.position.x = roundf(left + (column_right - left - _away_sign.size.x) * 0.5)
 		if _scene_wide:
-			# The blue arch is centred at x=300 in the 1672-wide background art.
 			var arch_center_x := scene_background.position.x + scene_background.size.x * (300.0 / 1672.0)
 			_away_sign.position.x = roundf(arch_center_x - _away_sign.size.x * 0.5)
-			_away_sign.position.y = roundf(maxf(96.0, _scene_bank_back.position.y - 36.0 - _away_sign.size.y))
 
 
 func _select_tab(tab: String) -> void:
@@ -765,10 +635,9 @@ func _select_tab(tab: String) -> void:
 	if tab == "specialization" and specialization_panel.offer.is_empty(): tab = "shop"
 	_active_tab = tab
 	_refresh_workbench_if_needed()
-	_bank.visible = not _compact or tab == "bank"
-	_bank_header.show()
 	_scene_enchant_back.visible = _scene_wide and tab == "enchant"
 	_shop.visible = tab == "shop"
+	_scene_shop_back.visible = _scene_wide and room_station == "bank" and tab == "shop"
 	_enchant_scroll.visible = tab == "enchant"
 	_specialization_tab.visible = not specialization_panel.offer.is_empty()
 	var purchased := bool(specialization_panel.offer.get("purchased", false))
@@ -780,99 +649,11 @@ func _select_tab(tab: String) -> void:
 	specialization_panel.arrange()
 	for key in _tab_buttons:
 		var button: Button = _tab_buttons[key]
-		button.visible = key != "bank" or _compact
+		button.show()
 		FinanceUIStyle.bank_tab(button, key == tab)
 	if _tooltip != null: _tooltip.hide()
 	if flow != null: flow.clear_stat_preview()
 	_apply_quick_mode()
-
-
-func _refresh_bank() -> void:
-	var trade_locked := bool(payload.get("trade_withdraw_blocked", false))
-	var locked := bool(payload.get("manual_operation_used", false)) or trade_locked
-	_bank_form.visible = not locked
-	_receipt.visible = locked
-	if locked:
-		var last: Dictionary = payload.get("last_manual_operation", {})
-		_receipt.text = L10n.text("ui.bank.transaction_done") % [L10n.text("ui.bank.deposit.action" if str(last.get("action", "")) == "deposit" else "ui.bank.withdraw.action"), int(last.get("amount", 0))]
-		if trade_locked: _receipt.text = "ui.bank.restriction.all"
-	elif bool(payload.get("trade_deposit_blocked", false)) and not bool(payload.get("character_withdraw_blocked", false)):
-		_receipt.show()
-		_receipt.text = "ui.bank.restriction.deposit_only"
-		_bank_action = "withdraw"
-	if bool(payload.get("character_withdraw_blocked", false)):
-		_bank_action = "deposit"
-		if not locked:
-			_receipt.show()
-			_receipt.text = "ui.bank.restriction.character_withdraw"
-	_choose_bank_action(_bank_action)
-	_contract.text = ""
-	_contract.visible = bool(payload.get("has_high_yield_contract", false))
-	if _contract.visible:
-		var bonus := float(payload.get("deposit_bonus_rate", 0.0))
-		var bonus_text := HumanityEconomy.number(bonus)
-		var status := L10n.text("ui.bank.high_yield.fulfilled") % bonus_text if bool(payload.get("deposit_bonus_active", false)) else L10n.text("ui.bank.high_yield.requirement") % bonus_text
-		_contract.text = L10n.text("ui.bank.high_yield.progress") % [int(payload.get("wave_start_deposit_amount", 0)), int(payload.get("deposit_requirement", 0)), status]
-
-
-func _choose_bank_action(action: String) -> void:
-	_bank_action = action
-	FinanceUIStyle.bank_button(_deposit, action == "deposit")
-	FinanceUIStyle.bank_button(_withdraw, action == "withdraw")
-	bank_confirm.text = "ui.bank.deposit.confirm" if action == "deposit" else "确认取出"
-	_withdraw.disabled = not bool(payload.get("can_withdraw", int(payload.get("principal", 0)) > 0))
-	_deposit.disabled = bool(payload.get("trade_deposit_blocked", false))
-	_deposit.tooltip_text = "ui.bank.restriction.no_deposit" if _deposit.disabled else ""
-	_withdraw.disabled = _withdraw.disabled or bool(payload.get("trade_withdraw_blocked", false))
-	_withdraw.disabled = _withdraw.disabled or bool(payload.get("character_withdraw_blocked", false))
-	_withdraw.tooltip_text = "ui.bank.restriction.character_withdraw" if bool(payload.get("character_withdraw_blocked", false)) else ""
-	_update_bank_confirm()
-
-
-func _bank_amount_error() -> String:
-	if _bank_action == "withdraw" and bool(payload.get("character_withdraw_blocked", false)): return "character_withdraw_blocked"
-	if bool(payload.get("trade_withdraw_blocked", false)): return "trade_bank_blocked"
-	if _bank_action == "deposit" and bool(payload.get("trade_deposit_blocked", false)): return "trade_deposit_blocked"
-	if bool(payload.get("manual_operation_used", false)):
-		return "bank_operation_used"
-	var value := amount_input.text.strip_edges()
-	if not value.is_valid_int() or value.to_int() <= 0:
-		return "amount_must_be_positive"
-	var balance := int(payload.get("gold" if _bank_action == "deposit" else "principal", 0))
-	if value.to_int() > balance:
-		return "amount_exceeds_gold" if _bank_action == "deposit" else "amount_exceeds_principal"
-	return ""
-
-
-func _update_bank_confirm() -> void:
-	var error := _bank_amount_error()
-	bank_confirm.disabled = not error.is_empty()
-	bank_confirm.tooltip_text = FinanceUIStyle.reason(error) if not error.is_empty() else ""
-	amount_input.add_theme_color_override("font_color", Color("e1a184") if error.begins_with("amount_exceeds") else FinanceUIStyle.TEXT)
-	_bank_preview.text = flow.get_bank_stat_preview(_bank_action, amount_input.text.to_int()) if error.is_empty() and flow != null else ""
-	_bank_preview.visible = not _bank_preview.text.is_empty()
-	if _bank_preview.visible:
-		_reveal_bank_preview.call_deferred()
-	if _scene_wide: _layout.call_deferred()
-
-
-func _reveal_bank_preview() -> void:
-	if _bank_preview.is_visible_in_tree():
-		_bank.ensure_control_visible(_bank_preview)
-
-
-func _submit_bank() -> void:
-	if flow == null: return
-	var error := _bank_amount_error()
-	if not error.is_empty():
-		show_error(error)
-		return
-	var result := flow.submit_finance_operation(_bank_action, amount_input.text.strip_edges().to_int())
-	if bool(result.get("success", false)):
-		cancel_trade(_bank_action)
-		portrait.react(_bank_action, int(result.get("amount", 0)), int(result.get("source_balance_before", 0)))
-		_feedback_message(L10n.text("ui.bank.transaction_done_hint"), true)
-	else: show_error(str(result.get("reason", "")))
 
 
 func _refresh_workbench_if_needed() -> void:
@@ -906,7 +687,6 @@ func _buy_specialization(token: String, choice_id: String) -> void:
 	if flow == null: return
 	var result := flow.purchase_battle_specialization(token, choice_id)
 	if bool(result.get("success", false)):
-		_skip_active_arrival()
 		_feedback_message(L10n.text("ui.bank.purchase_done_prefix") + L10n.text(str(result.name_key)), true)
 	else:
 		show_error(str(result.get("reason", "")))
@@ -939,7 +719,6 @@ func _open_sale(kind: String, id: String) -> void:
 	if not bool(_quote.get("success", false)):
 		show_error(str(_quote.get("reason", "")))
 		return
-	_skip_active_arrival()
 	_tooltip.hide()
 	var sale_extent := 32.0 if kind == "enchantment" else 36.0
 	# Reset a reused dialog's previous binding so weapon/enchantment tiers stay distinct.
@@ -1041,13 +820,14 @@ func handle_back_request() -> bool:
 		return false
 	if loan_presentation.is_active():
 		loan_presentation.dismiss_quote()
-	elif _arrival_active():
-		_skip_active_arrival()
 	elif _sale_layer.visible:
 		_sale_layer.hide()
 	else:
 		_tooltip.hide()
-		flow.request_esc_overlay()
+		if room_station.is_empty():
+			flow.request_esc_overlay()
+		else:
+			room_back_requested.emit()
 	return true
 
 
@@ -1077,7 +857,7 @@ func _input(event: InputEvent) -> void:
 
 func _observe_disabled_purchase(point: Vector2) -> void:
 	if not is_visible_in_tree() or not main_panel.is_visible_in_tree() or flow == null or flow.get_current_state()!=MainFlowCoordinator.STATE_FINANCE_POPUP: return
-	if _sale_layer.visible or loan_presentation.is_active() or _arrival_active() or not _shop.is_visible_in_tree(): return
+	if _sale_layer.visible or loan_presentation.is_active() or not _shop.is_visible_in_tree(): return
 	if economy_log.panel.visible and economy_log.panel.get_global_rect().has_point(point): return
 	if not shop_grid.scroll.get_global_rect().has_point(point): return
 	for card: PreparationOfferCard in shop_grid._pool:

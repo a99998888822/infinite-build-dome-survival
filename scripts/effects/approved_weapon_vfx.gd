@@ -2,7 +2,7 @@ extends RefCounted
 ## Shared offline frames; one texture-region submission per visual, no raster loops.
 const FRAMES=preload("res://scripts/effects/approved_weapon_frames.gd")
 
-static func draw(canvas: CanvasItem, key: String, frame: int, pose:=Transform2D.IDENTITY, scale:=Vector2.ONE, tint:=Color.WHITE, crop_left: float=-INF) -> void:
+static func draw(canvas: CanvasItem, key: String, frame: int, pose:=Transform2D.IDENTITY, scale:=Vector2.ONE, tint:=Color.WHITE, crop_left: float=-INF, atlas: Texture2D = null) -> void:
 	var d: Dictionary=FRAMES.DEFINITIONS[key]
 	if frame<0 or frame>=int(d.count): return
 	var extent:=Vector2(d.size[0],d.size[1])
@@ -12,7 +12,8 @@ static func draw(canvas: CanvasItem, key: String, frame: int, pose:=Transform2D.
 	var src:=Vector2(frame%int(d.columns),frame/int(d.columns))*extent
 	canvas.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
 	canvas.draw_set_transform_matrix(pose)
-	canvas.draw_texture_rect_region(FRAMES.TEXTURES[key],Rect2((origin+Vector2(clip,0))*scale,(extent-Vector2(clip,0))*scale),Rect2(src+Vector2(clip,0),extent-Vector2(clip,0)),tint)
+	var texture: Texture2D = FRAMES.TEXTURES[key] if atlas == null else atlas
+	canvas.draw_texture_rect_region(texture,Rect2((origin+Vector2(clip,0))*scale,(extent-Vector2(clip,0))*scale),Rect2(src+Vector2(clip,0),extent-Vector2(clip,0)),tint)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 static func rock_key(point: Vector2, direction: Vector2, length: float, child: bool) -> String:

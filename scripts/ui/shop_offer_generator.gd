@@ -43,7 +43,6 @@ const SOFT_STAT_GATE_RULES: Dictionary = {
 	"shop_offer_count_bonus": {"reference": 0.0, "step": 1.0, "decay_percent": 25},
 	# 15 x 1.5 = 22.5, rounded down so the last visible step stays at 12%.
 	"load_capacity": {"reference": 100.0, "step": 20.0, "decay_percent": 22},
-	"interest_rate": {"reference": 5.0, "step": 1.0, "decay_percent": 5},
 	# 每秒护盾没有数值上限，改用供给软上限：0.5/s（一根虚空触手）之前全额刷新，
 	# 之后每多 0.25/s 候选权重 -15%，2.0/s 触底 10%，避免无限叠加同一件遗物。
 	"shield_regen": {"reference": 0.5, "step": 0.25, "decay_percent": 15},
@@ -94,6 +93,8 @@ func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
 		if bool(weapon_data.get("release_locked", false)):
 			continue
 		var weapon_id := str(weapon_data.get("id", ""))
+		if bool(context.get("program_bow_only", false)):
+			continue
 		if weapon_id.is_empty() or owned_weapon_ids.has(weapon_id):
 			continue
 		if not MobileProfile.weapon_available(weapon_id):
@@ -159,6 +160,8 @@ func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
 		}))
 
 	for weapon_data in _get_equipped_weapon_data(context):
+		if bool(context.get("program_bow_only", false)):
+			break
 		if bool(weapon_data.get("release_locked", false)):
 			continue
 		var weapon_id := str(weapon_data.get("id", ""))

@@ -47,7 +47,7 @@ func _run() -> void:
 	var targets := {"max_hp": 199.0, "hp_regen": 5.5, "armor": 2097.0, "shield_regen": 4.2,
 		"move_speed": 271.0, "damage_percent": 183.0, "melee_damage": 79.0, "ranged_damage": 57.0,
 		"element_damage": 64.0, "attack_speed": 39.0, "crit_chance": 100.0, "crit_damage": 590.0,
-		"projectile_count": 7.0, "area_size": 227.0, "damage_area_size": 230.0, "control_power": 76.0,
+		"projectile_count": 7.0, "area_size": 227.0, "damage_area_size": 230.0,
 		"divinity": 200.0, "enemy_spawn_rate_percent": 100.0}
 	for stat in targets:
 		player.modifier_stack.set_base_stat(stat, player.modifier_stack.get_base_stat(stat) + targets[stat] - player.get_stat(stat))
@@ -60,7 +60,7 @@ func _run() -> void:
 			var item := player.item_inventory.add_item_from_base(item_id, "screenshot_perf")
 			check(loadout.attach_item_to_weapon(w.weapon_id, str(item.item_instance_id)), "attach " + w.weapon_id + " " + item_id)
 		weapon = w
-		for stat in ["damage_percent", "melee_damage", "ranged_damage", "element_damage", "attack_speed", "crit_chance", "crit_damage", "projectile_count", "area_size", "damage_area_size", "control_power"]:
+		for stat in ["damage_percent", "melee_damage", "ranged_damage", "element_damage", "attack_speed", "crit_chance", "crit_damage", "projectile_count", "area_size", "damage_area_size"]:
 			total(stat, targets[stat])
 		CombatSettings.set_weapon_auto_cast(w.weapon_id, true, false)
 		receipts.append({"id": w.weapon_id, "level": w.level, "projectiles": w.get_stat("projectile_count"), "spells": spell_set})

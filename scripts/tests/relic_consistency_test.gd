@@ -49,7 +49,7 @@ func snapshot(p: PlayerController, bank: BattleFinanceSystem) -> Dictionary:
 
 func _run() -> void:
 	_test_config_and_health()
-	_test_health_pickup_and_spawn_relics()
+	_test_spawn_relics()
 	_test_new_attribute_relics()
 	_test_combat_attribute_relics()
 	_test_projectiles()
@@ -105,38 +105,8 @@ func _test_config_and_health() -> void:
 	p.free()
 
 
-func _collect_health_pack(p: PlayerController) -> int:
-	var pack := HealthPack.new()
-	add_child(pack)
-	pack.set_physics_process(false)
-	pack.initialize(3)
-	pack.set_target_player(p)
-	var previous_hp := p.current_hp
-	pack.collect()
-	pack.collect()
-	return p.current_hp - previous_hp
-
-
-func _test_health_pickup_and_spawn_relics() -> void:
+func _test_spawn_relics() -> void:
 	var p := make_player()
-	p.current_hp = 1
-	check(_collect_health_pack(p) == 3, "ordinary health pack restores its authored amount only once")
-	p.add_relic("relic_worn_hemostatic_cloth")
-	p.current_hp = 1
-	check(_collect_health_pack(p) == 3, "half a cloth is not enough to round a pack up")
-	p.add_relic("relic_worn_hemostatic_cloth")
-	p.current_hp = 1
-	check(_collect_health_pack(p) == 4, "two cloths stack into one whole extra health")
-	p.add_relic("relic_medical_cutback")
-	p.current_hp = 1
-	check(_collect_health_pack(p) == 3, "medical cutback subtracts half a point from the same pickup bonus")
-	p.relic_system.remove_relic("relic_worn_hemostatic_cloth")
-	p.current_hp = 1
-	check(_collect_health_pack(p) == 3, "removing one cloth leaves one whole point of healing")
-	p.current_hp = int(p.get_stat("max_hp")) - 1
-	check(_collect_health_pack(p) == 1, "boosted health packs still respect maximum health")
-	p.free()
-	p = make_player()
 	var manager := WaveManager.new()
 	manager.player = p
 	var baseline := manager.calculate_enemy_spawn_count(6)
@@ -157,26 +127,18 @@ func _test_health_pickup_and_spawn_relics() -> void:
 func _test_new_attribute_relics() -> void:
 	var p := make_player()
 	check(p.add_relic("relic_crimson_coagulation_vial"), "acquire coagulation vial")
-	p.current_hp = 1
-	check(_collect_health_pack(p) == 3, "half a vial alone does not raise the settled heal")
 	check(p.add_relic("relic_crimson_coagulation_vial"), "vial accepts a second copy")
 	check(is_equal_approx(p.get_stat("hp_regen"), 0.2), "two vials grant two tenths health per second")
 	p.current_hp = 1
 	p._process_regeneration(10.0)
 	check(p.current_hp == 3, "two vials regenerate two actual health over ten seconds")
 	p.add_relic("relic_worn_hemostatic_cloth")
-	p.current_hp = 1
-	check(_collect_health_pack(p) == 4, "two vials and cloth stack into one and a half points of healing")
 	p.add_relic("relic_vitality_potion")
 	check(is_equal_approx(p.get_stat("hp_regen"), 0.45), "two vials stack with other positive regeneration")
 	p.relic_system.remove_relic("relic_crimson_coagulation_vial")
-	p.current_hp = 1
-	check(_collect_health_pack(p) == 4, "removing one vial keeps the whole point from the other vial and cloth")
 	check(is_equal_approx(p.get_stat("hp_regen"), 0.35), "removing one vial retains the other regeneration sources")
 	p.relic_system.remove_relic("relic_crimson_coagulation_vial")
 	check(is_equal_approx(p.get_stat("hp_regen"), 0.25), "removing both vials retains the original regeneration source")
-	p.current_hp = int(p.get_stat("max_hp")) - 1
-	check(_collect_health_pack(p) == 1, "new healing relics still respect maximum health")
 	p.free()
 	p = make_player()
 	var manager := WaveManager.new()
@@ -300,27 +262,7 @@ func _test_combat_attribute_relics() -> void:
 	p = make_player()
 	weapon = WeaponInstance.new()
 	weapon.initialize("weapon_plasma_cannon", p)
-	p.add_relic("relic_stilltime_amber")
-	var event := weapon.calculate_damage_events(true)[0]
-	check(event.control_power == 20, "amber propagates twenty control power into damage event")
-	var enemy := EnemyController.new()
-	enemy.initialize("enemy_mutated_grub", p)
-	enemy.apply_slow(2.0, 0.5, event.control_power)
-	check(is_equal_approx(enemy._slowed_remaining, 2.4), "amber extends actual two-second slow to 2.4 seconds")
-	enemy.apply_freeze(1.0, {}, event.control_power)
-	check(is_equal_approx(enemy._frozen_remaining, 1.2), "amber extends actual one-second freeze to 1.2 seconds")
-	p.relic_system.remove_relic("relic_stilltime_amber")
-	check(weapon.calculate_damage_events(true)[0].control_power == 0 and event.control_power == 20, "removing amber updates new hits while in-flight hit retains its control snapshot")
-	enemy.initialize("enemy_mutated_grub", p)
-	enemy.apply_freeze(1.0)
-	check(is_equal_approx(enemy._frozen_remaining, 1.0), "removal restores base duration for next control")
-	for i in 6: p.add_relic("relic_stilltime_amber")
-	enemy.initialize("enemy_mutated_grub", p)
-	enemy.apply_freeze(1.0)
-	check(p.get_stat("control_power") == 100 and is_equal_approx(enemy._frozen_remaining, 2.0), "unlimited amber respects control cap and doubles base duration")
-	enemy.free()
-	p.free()
-	var ids := ["relic_falcon_sighting_pin", "relic_executioner_whetstone", "relic_crimson_execution_seal", "relic_faded_ward_talisman", "relic_stilltime_amber"]
+	var ids := ["relic_falcon_sighting_pin", "relic_executioner_whetstone", "relic_crimson_execution_seal", "relic_faded_ward_talisman"]
 	var owned := {}
 	for id: String in ids: owned[id] = 100
 	var pool := ShopOfferGenerator.new().build_shop_candidate_pool({"luck": 350, "owned_relic_counts": owned})

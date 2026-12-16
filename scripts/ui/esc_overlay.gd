@@ -130,8 +130,6 @@ func show_overlay() -> void:
 	_show_tween.parallel().tween_property(center_container, "modulate:a", 1.0, 0.24)
 	if weapon_strip != null:
 		_show_tween.parallel().tween_property(weapon_strip, "modulate:a", 1.0, 0.22).set_delay(0.10)
-	if AudioManager != null:
-		AudioManager.play_ui_sfx("modal_open")
 
 
 func hide_overlay() -> void:
@@ -449,8 +447,6 @@ func _get_modal_safe_rect() -> Rect2:
 
 
 func _on_back_pressed() -> void:
-	if AudioManager != null:
-		AudioManager.play_ui_sfx("modal_close")
 	back_pressed.emit()
 
 

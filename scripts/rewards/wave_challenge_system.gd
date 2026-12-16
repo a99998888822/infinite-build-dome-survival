@@ -128,7 +128,7 @@ static func combat_snapshot(player: PlayerController, loadout: WeaponLoadout) ->
 	var durability := maxf(1, player.get_stat("max_hp") + player.get_stat("shield"))
 	durability /= maxf(0.01, player.get_stat("damage_taken_percent", 100) / 100.0)
 	durability += maxf(0, player.get_stat("hp_regen")) * 5.0
-	return {"offense": offense, "durability": durability, "mobility": maxf(1, player.get_stat("move_speed")), "control": 100 + player.get_stat("control_power")}
+	return {"offense": offense, "durability": durability, "mobility": maxf(1, player.get_stat("move_speed"))}
 
 
 func has_low_gain(snapshot: Dictionary) -> bool:
@@ -152,7 +152,7 @@ func eligible_offers(_snapshot: Dictionary, context: Dictionary = {}) -> Array[D
 			"pressured_cleanup":
 				var pressured_exit := bool(pressure.get("cleanup_timed_out",false)) or (bool(pressure.get("evacuated",false)) and float(pressure.get("evacuation_seconds",0))>=10.0)
 				eligible = risky and pressured_exit and int(pressure.get("cleanup_remaining_enemies",0))>0 and int(pressure.get("enemy_spawned_count",0))>0 and float(pressure.get("average_enemy_lifetime",0))>=float(entry.minimum_average_lifetime_seconds)
-			"pressured_capital": eligible = bool(pressure.get("struggling", false)) and int(context.get("principal", 0)) >= int(entry.minimum_principal)
+			"pressured_vault": eligible = risky
 			"medium_pressure": eligible = float(pressure.get("observed_seconds", 0)) >= float(config.pressure.minimum_observed_seconds) and not risky and not bool(pressure.get("comfortable", false))
 			"outstanding_debt": eligible = int(context.get("debt_due", 0)) > 0 and not str(context.get("debt_id", "")).is_empty() and not boss_templates(entry).is_empty()
 		if eligible:
@@ -173,11 +173,6 @@ func prepare(wave: int, snapshot: Dictionary, context: Dictionary = {}) -> Dicti
 	offer = candidates[_rng.randi_range(0, candidates.size() - 1)]
 	offer.wave = wave
 	offer.token = "%d:%s" % [wave, str(offer.id)]
-	if str(offer.id) == "capital_custody":
-		offer.stake = mini(int(offer.maximum_stake), floori(int(context.principal) * float(offer.stake_ratio)))
-		offer.bonus = clampi(roundi(int(offer.stake) * float(offer.bonus_ratio)), int(offer.minimum_bonus), int(offer.maximum_bonus))
-		offer.body_message = L10n.message(L10n.key_for_source(str(offer.body)), [int(offer.stake), int(offer.stake) + int(offer.bonus)])
-		offer.body = str(offer.body) % [int(offer.stake), int(offer.stake) + int(offer.bonus)]
 	if str(offer.id) in ["paid_overtime", "debt_hunter"]:
 		var amount := 0
 		if str(offer.id) == "paid_overtime":
@@ -201,8 +196,6 @@ func decide(token: String, accepted: bool, player: PlayerController, finance: Ba
 	if offer.is_empty() or token != str(offer.token) or decided_wave == prepared_wave or player == null or not player.is_alive(): return false
 	if accepted and str(offer.id) == "debt_hunter":
 		if loans == null or loans.debt_identity() != str(offer.debt_id) or int(loans.debt.get("due", 0)) != int(offer.debt_due): return false
-	if accepted and str(offer.id) == "capital_custody":
-		if finance == null or not finance.consume_trade_principal(int(offer.stake)): return false
 	decided_wave = prepared_wave
 	var chosen := offer.duplicate(true)
 	offer.clear()
@@ -214,10 +207,9 @@ func decide(token: String, accepted: bool, player: PlayerController, finance: Ba
 	if str(chosen.id) == "rising_tide":
 		player.begin_modifier_update()
 		_add_stat(player, "divinity", float(chosen.erosion))
-		_add_stat(player, "interest_rate", float(chosen.interest_rate))
 		_add_stat(player, "luck", float(chosen.luck))
 		player.end_modifier_update()
-		finance.deposit(int(chosen.principal), true, "wave_challenge")
+		finance.grant_trade_gold(int(chosen.gold_reward))
 	finance.record_trade_activity({"message_parts": ["log.challenge.accepted_prefix", chosen.get("body_message", L10n.message(L10n.key_for_source(str(chosen.body))))]})
 	return true
 
@@ -231,30 +223,17 @@ func settle_wave(wave: int, player: PlayerController, finance: BattleFinanceSyst
 	var completed := active.duplicate(true)
 	active.clear() # Claim before callbacks: settlement is once-only, including death.
 	if player == null or not player.is_alive(): return {}
-	if str(completed.id) == "paid_overtime":
+	if str(completed.id) == "capital_custody":
+		var intact := vault_intact
+		vault_intact = false
+		if not intact: return {"vault_destroyed": true}
+	if str(completed.id) in ["paid_overtime", "business_expansion", "capital_custody"]:
 		var reward := int(completed.gold_reward)
 		finance.grant_trade_gold(reward)
 		finance.record_trade_activity(L10n.message("log.challenge.gold_granted", [reward]))
 		return {"gold_bonus": reward}
 	if str(completed.id) == "debt_hunter": return completed.get("debt_result", {})
-	if str(completed.id) == "business_expansion":
-		finance.deposit(int(completed.principal), true, "wave_challenge")
-		return {"principal_bonus": int(completed.principal)}
-	if str(completed.id) == "capital_custody":
-		var returned := int(completed.stake) + int(completed.bonus) if vault_intact else 0
-		vault_intact = false
-		if returned > 0: finance.deposit(returned, true, "wave_challenge")
-		return {"principal_returned": returned, "principal_lost": int(completed.stake) if returned == 0 else 0}
-	if str(completed.id) != "all_in": return {}
-	var transferred := finance.get_current_gold()
-	# This is a future contractual transfer; current preparation restrictions do not apply.
-	if transferred > 0 and not bool(finance.deposit(transferred, false, "wave_challenge").get("success", false)):
-		push_error("Wave challenge automatic deposit failed")
-		return {}
-	finance.deposit(int(completed.principal), true, "wave_challenge")
-	_add_stat(player, "luck", float(completed.luck))
-	finance.record_trade_activity(L10n.message("log.challenge.completed", [transferred, int(completed.principal), int(completed.luck)]))
-	return {"deposited": transferred, "principal_bonus": int(completed.principal), "luck_bonus": int(completed.luck)}
+	return {}
 
 
 func gold_terms(wave: int) -> Dictionary:
@@ -276,7 +255,7 @@ func enemy_modifiers(wave: int, debt_target := false) -> Array[Dictionary]:
 	var factors := {}
 	if str(active.id) == "paid_overtime": factors.max_hp = float(active.health_multiplier)
 	if str(active.id) == "debt_hunter" and debt_target:
-		factors = {"max_hp": float(active.health_multiplier), "armor": float(active.armor_multiplier),
+		factors = {"max_hp": float(active.health_multiplier),
 			"melee_damage": float(active.damage_multiplier), "ranged_damage": float(active.damage_multiplier), "element_damage": float(active.damage_multiplier)}
 	for stat in factors:
 		result.append({"id": "challenge_" + str(stat), "source_type": "wave_challenge", "source_id": str(active.id), "target_scope": "enemy", "stat": stat,

@@ -59,7 +59,7 @@ func _run() -> void:
 	candidate._process_burning(0.5)
 	check(candidate.current_hp < hp and candidate.sprite.transform == pose and candidate.sprite.modulate == tint and candidate._hit_visual.elapsed == 0, "burn damage uses the same general response")
 	candidate.clear_burning()
-	candidate.apply_knockback(Vector2.LEFT, 450, 0.3, 0)
+	candidate.apply_knockback(Vector2.LEFT, 450, 0.3)
 	var control_velocity := candidate.velocity
 	var control_timer := candidate._knockback_timer
 	candidate.take_damage_with_feedback(5, "native", false, Vector2.RIGHT, &"heavy")

@@ -4,8 +4,6 @@ class_name StatDefinitions
 const ARMOR_K: float = 300
 const ATTACK_SPEED_SCALE: float = 300.0
 const RANGE_BONUS_EFFICIENCY: float = 0.5
-const CONTROL_POWER_MIN: int = 0
-const CONTROL_POWER_MAX: int = 100
 const MIN_DAMAGE_TAKEN_PERCENT: float = 5
 const DEFAULT_HUMANITY: float = 100
 const DEFAULT_DIVINITY: float = 0
@@ -16,7 +14,6 @@ const DIVINITY_HIGH_THRESHOLD: float = 70
 # the widest reachable shelf inside it.
 const SHOP_OFFER_COUNT_BONUS_MAX: int = 5
 
-static var _fast_control_duration := OS.get_cmdline_user_args().has("--control-duration-fast")
 
 const CATEGORY_SURVIVAL: String = "生存"
 const CATEGORY_MOVEMENT: String = "移动"
@@ -203,16 +200,6 @@ const STAT_DEFINITIONS: Dictionary = {
 		"is_percent": false,
 		"description": "影响适用攻击的伤害半径或宽度，并同步对应视觉大小。"
 	},
-	"control_power": {
-		"display_name": "控制强度",
-		"category": CATEGORY_CONTROL,
-		"default": 0,
-		"min": CONTROL_POWER_MIN,
-		"max": CONTROL_POWER_MAX,
-		"is_integer": true,
-		"is_percent": false,
-		"description": "所有软控、硬控持续时间乘以（1 + 控制强度 / 100），再受敌人控制抗性修正；保留雷电连锁目标数加成。"
-	},
 	"pickup_radius": {
 		"display_name": "拾取范围",
 		"category": CATEGORY_REWARD,
@@ -243,16 +230,6 @@ const STAT_DEFINITIONS: Dictionary = {
 		"is_percent": true,
 		"description": "局内掉落概率加成。附魔采用递减收益：正加成最多提高40%，负加成最多降低75%；其余掉落仍按百分比计算。"
 	},
-	"health_pack_heal_plus": {
-		"display_name": "血包恢复量加成",
-		"category": CATEGORY_REWARD,
-		"default": 0,
-		"min": -99999,
-		"max": 99999,
-		"is_integer": false,
-		"is_percent": false,
-		"description": "血包拾取后的固定生命恢复量加成，可为负，精确到 0.5；最终恢复量按基础值加该加成后向下取整，不影响血包掉落概率。"
-	},
 	"luck": {
 		"display_name": "幸运",
 		"category": CATEGORY_REWARD,
@@ -271,25 +248,6 @@ const STAT_DEFINITIONS: Dictionary = {
 		"is_integer": true,
 		"is_percent": true,
 		"description": "拾取金币的百分比加成，不直接加成利息、固定交易奖励或最终营地币。"
-	},
-	"finance": {
-		"display_name": "理财",
-		"category": CATEGORY_REWARD,
-		"default": 0,
-		"min": 0,
-		"max": 999999999,
-		"is_integer": true,
-		"is_percent": false,
-		"description": "仅影响开局初始本金；局内存取款和奖励独立修改实际本金余额。"
-	},
-	"interest_rate": {
-		"display_name": "利率",
-		"category": CATEGORY_REWARD,
-		"default": 5,
-		"min": 0,
-		"is_integer": false,
-		"is_percent": true,
-		"description": "当前有效利率，默认 5；支持小数成长。名义利息为 ceil(本金×利率/100)，再受理智修正；实际利息加入随身金币，不自动增加本金。"
 	},
 	"shop_price_percent": {
 		"display_name": "商店折扣",
@@ -452,11 +410,6 @@ static func calculate_attack_range_multiplier(area_size: float) -> float:
 	return 1.0 + clamp_stat_value("area_size", area_size) * RANGE_BONUS_EFFICIENCY / 100.0
 
 
-static func calculate_control_duration(duration: float, control_power: float) -> float:
-	var power := float(roundi(clampf(control_power, CONTROL_POWER_MIN, CONTROL_POWER_MAX))) if _fast_control_duration else clamp_stat_value("control_power", control_power)
-	return maxf(duration, 0.0) * (1.0 + power / 100.0)
-
-
 static func calculate_damage_area_multiplier(damage_area_size: float) -> float:
 	return 1.0 + clamp_stat_value("damage_area_size", damage_area_size) * RANGE_BONUS_EFFICIENCY / 100.0
 
@@ -468,13 +421,6 @@ static func calculate_attack_radius(base_radius: float, area_size: float) -> flo
 
 static func calculate_damage_area_radius(base_radius: float, damage_area_size: float) -> float:
 	return maxf(base_radius, 0.0) * calculate_damage_area_multiplier(damage_area_size)
-
-
-static func calculate_finance_interest_gain(finance: float, interest_rate: float) -> int:
-	# 理财收益向上取整，方便小额本金也能获得清晰反馈。
-	var safe_finance := clamp_stat_value("finance", finance)
-	var safe_rate := clamp_stat_value("interest_rate", interest_rate)
-	return int(ceil(safe_finance * safe_rate / 100.0))
 
 
 static func calculate_shop_cost(base_cost: int, shop_price_percent: float) -> int:

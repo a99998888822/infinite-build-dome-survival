@@ -21,7 +21,7 @@ func _process(_delta: float) -> void:
 
 static func default_config() -> Dictionary:
 	return {"wave": 5, "difficulty": "1", "character": "character_void_hunter",
-		"level": 10, "gold": 200, "principal": 1000, "sanity_delta": 0, "erosion_delta": 0,
+		"level": 10, "gold": 200, "sanity_delta": 0, "erosion_delta": 0,
 		"countdown": 3, "hud": true, "entry": "combat", "player_stats": {},
 		"weapons": [{"id": "weapon_nightwatch_spear", "level": 3, "attachments": ["scroll_split", "scroll_fire"]}],
 		"relics": [{"id": "relic_steel_vault", "count": 1}]}
@@ -46,12 +46,12 @@ static func validate(data: Dictionary) -> String:
 		var value: Variant = overrides[stat_id]
 		if not (value is int or value is float): return "玩家属性应为数值：" + str(stat_id)
 		if not is_finite(float(value)) or StatDefinitions.clamp_stat_value(stat_id, float(value)) != float(value): return "玩家属性超出范围：" + str(stat_id)
-	for key in ["wave", "level", "gold", "principal", "sanity_delta", "erosion_delta", "countdown"]:
+	for key in ["wave", "level", "gold", "sanity_delta", "erosion_delta", "countdown"]:
 		if not data.has(key) or not (data[key] is int or data[key] is float): return "数值字段无效：" + key
 		if not is_finite(float(data[key])) or float(data[key]) != floorf(float(data[key])): return "请输入整数：" + key
 	if int(data.wave) < 1 or int(data.wave) > DataRegistry.get_table("waves").size(): return "波次超出当前关卡范围。"
 	if int(data.level) < 1 or int(data.level) > 200: return "角色等级应为 1–200。"
-	for key in ["gold", "principal"]:
+	for key in ["gold"]:
 		if int(data[key]) < 0 or int(data[key]) > 10000000: return "金币与本金应为 0–10000000。"
 	for key in ["sanity_delta", "erosion_delta"]:
 		if absi(int(data[key])) > 10000: return "理智与侵蚀调整应为 −10000–10000。"
@@ -125,14 +125,10 @@ func prepare(data: Dictionary) -> String:
 			"duration": -1, "stack_rule": "replace_same_source"})
 	var bank := manager.finance_system
 	bank.current_wave_number = int(config.wave)
-	bank.wave_counter = int(config.wave) - 1
 	for row in config.relics:
 		for _copy in int(row.count):
 			if not player.add_relic(str(row.id)): return "无法加入遗物：" + str(row.id)
 	# Exact configured balances are installed after on-acquire gifts.
-	bank.principal = int(config.principal)
-	bank.has_principal_ever = bank.principal > 0
-	bank._emit_changed()
 	manager.current_gold = int(config.gold)
 	manager.gold_changed.emit(manager.current_gold)
 	_apply_player_stats(player)

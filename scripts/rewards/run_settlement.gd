@@ -136,10 +136,7 @@ static func build(statistics: Dictionary, victory: bool, difficulty_id: String =
 	var report := statistics.duplicate(true)
 	var waves := maxi(0, int(statistics.get("waves", 0)))
 	var combat_gold := maxi(0, int(statistics.get("gold", 0)))
-	var interest := maxi(0, int(statistics.get("interest", 0)))
-	# "Gold earned" counts picked-up combat gold and bank interest; shop gifts,
-	# loans and sales never reach these two counters.
-	var gold := combat_gold + interest
+	var gold := combat_gold
 	var max_hit := maxi(0, int(statistics.get("max_hit", 0)))
 	var damage := maxi(0, int(statistics.get("damage", 0)))
 	var tier := difficulty_tier(config, difficulty_id)
@@ -155,7 +152,6 @@ static func build(statistics: Dictionary, victory: bool, difficulty_id: String =
 	report["values"] = values
 	report["gold"] = gold
 	report["combat_gold"] = combat_gold
-	report["interest"] = interest
 	report["gradients"] = tiers
 	report["contributions"] = contributions
 	report["base_talent_points"] = contributions[0] + contributions[1] + contributions[2] + contributions[3]

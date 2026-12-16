@@ -52,7 +52,7 @@ func _run() -> void:
 	session = RecordingSession.new()
 	add_child(session)
 	var config := RecordingSession.default_config()
-	config.merge({"entry": "bank", "wave": 4, "gold": 0, "principal": 2000 if take.begins_with("vault") else 0,
+	config.merge({"entry": "bank", "wave": 4, "gold": 0,
 		"level": 10, "countdown": 0, "hud": true, "relics": [],
 		"weapons": [{"id": HAMMER, "level": 5, "attachments": ["scroll_water", "scroll_ice"]},
 			{"id": DAGGER, "level": 1, "attachments": []}]}, true)
@@ -77,7 +77,6 @@ func _run() -> void:
 	if not failures.is_empty():
 		await _finish()
 		return
-	popup.interest_arrival.skip()
 	session.flow.cancel_goblin_trade()
 	popup.configure(session.flow.get_preparation_payload())
 	popup._select_tab("shop")
@@ -154,16 +153,13 @@ func _run() -> void:
 	check(str(battle.wave_manager.wave_challenges.active.get("id", "")) == ("debt_hunter" if take.begins_with("debt") else "capital_custody"), "The shown contract must actually be accepted")
 	if take.begins_with("debt"):
 		check(int(battle.wave_manager.goblin_loans.debt.get("due", 0)) == 600, "Live debt remains 600 before the target is defeated")
-	else:
-		check(battle.wave_manager.finance_system.principal == 1800, "Real contract must stake 200 principal")
 	if take == "vault_rescue":
 		check(is_instance_valid(vault) and vault.alive, "Vault must survive the rescue")
 		check(kills > 0 and not report.enemy_damage.is_empty(), "Defense must damage and kill real attackers")
-		check(phase.extracted_count == 0 and phase.active, "Player must remain outside to defend the stake")
+		check(phase.extracted_count == 0 and phase.active, "Player must remain outside to defend the vault")
 		report.vault_min_hp = vault_min_hp
 		report.vault_max_hp = vault.max_hp
 	report.contract = battle.wave_manager.wave_challenges.active.duplicate(true)
-	report.principal_end = battle.wave_manager.finance_system.principal
 	await _finish()
 
 
@@ -243,7 +239,6 @@ func _vault_offer_beat() -> void:
 	if frame == 207: _cue(challenge.presentation._yes, 18)
 	if frame == 226:
 		GameGlobal.set_runtime_flag("battle_runtime_paused", true)
-		_event("stake_principal", {"before": 2000, "after": battle.wave_manager.finance_system.principal})
 
 
 func _prepare_debt_fight() -> void:
@@ -281,7 +276,7 @@ func _debt_fight_beat() -> void:
 
 func _prepare_vault_rescue() -> void:
 	vault = battle.wave_manager.challenge_vault
-	check(vault != null and vault.alive, "Real accepted stake must spawn vault")
+	check(vault != null and vault.alive, "Accepted challenge must spawn vault")
 	if vault == null: return
 	for enemy in EnemyRegistry.get_registered_enemies(): enemy.queue_free()
 	await frames(2)
@@ -317,7 +312,7 @@ func _vault_rescue_beat() -> void:
 	vault_min_hp = mini(vault_min_hp, vault.current_hp)
 	if frame == 0: _move(origin + Vector2(220, 105))
 	if frame == 112:
-		_event("turn_back_to_defend_principal")
+		_event("turn_back_to_defend_vault")
 		_move(origin + Vector2(415, 245))
 	if frame == 160:
 		aim = vault.global_position + Vector2(20, -8)
@@ -334,7 +329,7 @@ func _vault_rescue_beat() -> void:
 
 
 func _sample() -> void:
-	var data := {"frame": frame, "hp": player.current_hp, "gold": battle.wave_manager.current_gold, "principal": battle.wave_manager.finance_system.principal,
+	var data := {"frame": frame, "hp": player.current_hp, "gold": battle.wave_manager.current_gold,
 		"position": [player.global_position.x, player.global_position.y], "kills": kills}
 	if wolf != null:
 		data.wolf_state = wolf.state

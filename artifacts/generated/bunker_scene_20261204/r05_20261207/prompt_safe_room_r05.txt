@@ -1,0 +1,37 @@
+TARGETED REVISION of the supplied illustration. Keep the supplied image as the single source of truth and repaint ONLY the two items listed under CHANGES. Everything else must stay pixel-for-pixel faithful to the supplied image.
+
+WHAT THE SUPPLIED IMAGE IS: a wide 16:9 high-resolution master of the interior of a very large underground goblin-bank cavern, drawn as one finished game scene at the game's orthographic camera (camera sits 41.2 degrees above the ground, looks straight ahead, no left or right turn). Flat solid fills, crisp hard edges, two to three tones per face, one thin dark contour, tight limited palette of cold grey-teal rock, dark rust-brown timber, sparse dim amber lantern light, crystal purple only in the gate seal and the rune. Huge, mostly empty flagstone floor; the outer rock border is darker.
+
+DO NOT CHANGE ANY OF THIS - reproduce it exactly as supplied:
+- canvas and framing: 16 by 9, same field of view, same margin of dark rock on all four sides, nothing cropped or recentred;
+- the whole cavern shell: the low back wall with its big flat rock planes, vertical crack striations, moss and dirt low down, the ragged side walls, the boulders intruding at the left and right edges;
+- the floor: the same irregular grey-green flagstones and packed dirt, the same slab seams, small stones and rubble, in the same places, same cool shadow across the middle and foreground;
+- the central exit gate: same position, same two rough-cut stone jambs, same chiselled stone lintel, same timber slab door with rust-iron banding and rivets, same large octagonal crystal-purple seal ring with its four short radial bars;
+- the right-hand stone enchanting table: same position, same stepped base, same chunky carved stone block, same rust-copper band, same shallow crystal-purple rune inlay on the front, same two rolled scrolls and one open tome with bone-coloured pages on top, same thin sliver of its left side face visible;
+- both iron wall brackets and their lit lanterns, in the same places at the same heights, with the same dim, small, irregular, stepped amber pools on the rock and the floor;
+- the palette, the tonal steps, the line weight, the flat-fill style, the contact shadows of every object.
+- no added objects, no added characters, no new light sources, no perspective, no vignette, no text, no letters, no numbers, no signs, no UI, no watermark, no noise, no dithering, no pixel grid.
+
+CHANGE 1 - THE TELLER COUNTER BECOMES THE MIRROR TWIN OF THE ENCHANTING TABLE ACROSS THE VERTICAL CENTRE LINE OF THE FRAME.
+The supplied counter is drawn rotated away from the camera: its long axis runs diagonally up to the right, so its top surface is a deep receding parallelogram and its right end swings back. That is what must be fixed. Rebuild the same counter, same design, same materials, square to the camera instead:
+- long axis strictly horizontal, parallel to the picture plane; the top edge and the bottom edge of its front face are level, with no tilt and no diagonal run;
+- front face is a rectangle showing the vertical plank seams, carrying the two rust-iron band straps exactly as supplied;
+- above the front face, one shallow top band showing the thick plank top with its seams, foreshortened to about one third of the front face height - the same shallow band construction the enchanting table uses for its top;
+- NO deep receding top, NO second visible end, NO left end face. Only a thin sliver of the RIGHT end face may show, mirroring the thin sliver of the left side face on the stone table, so the two pieces read as a mirrored pair;
+- the top stays completely plain: no slot, no opening, no hole, no dark rectangle, no drawer, no handle, no coin tray;
+- it must still read as a low timber counter - about twice as long as it is tall, roughly 2.8 metres long and 0.8 metres tall, clearly a bank counter and not a chest, not a desk, not an altar, not a crate;
+- PLACEMENT, MIRRORED: put the counter's front face centre the same distance to the left of the central gate as the enchanting table's front face sits to the right of it, and put the counter's ground contact line on the same horizontal line as the table's base contact line, so both pieces stand at the same depth in the room as a symmetric pair flanking the gate;
+- keep one broad hard-edged contact shadow on the floor under it, matching the direction and softness of the table's shadow.
+
+CHANGE 2 - THE GOBLIN BANKER'S STANCE AND HANDS BECOME NATURAL.
+Same character, same identity, same size, still standing behind the counter. In the supplied image his arms are splayed wide and both hands drape over the counter's front edge with the fingers hanging down the front, which reads as stiff and puppet-like. Repaint only the pose:
+- torso square to the viewer with a slight, relaxed forward lean from the waist; shoulders level and slightly dropped, not raised;
+- upper arms close to his body, elbows bent and tucked in, so his silhouette is narrow - no wide splayed elbows, no arms out to the sides;
+- both forearms come forward over the counter and rest on the counter's TOP surface; palms flat on the wood, fingers flat with a light natural spread and a slight bend at the knuckles, wrists relaxed;
+- both hands sit fully inside the top surface - no hand, palm or finger hangs over or down the front edge of the counter;
+- hands placed about shoulder-width apart, not symmetrical-robotic: his left hand slightly further forward than his right, one thumb resting along the top edge;
+- head level, chin slightly lowered, thin confident sly smile, eyes on the viewer;
+- keep everything he wears exactly as supplied: tall black top hat with dark band, round wire spectacles with one round monocle, long pointed ears, olive-green skin, black tailcoat over the bone-white shirt and waistcoat, small dark bow tie, thin gold watch chain, slim leather ledger;
+- keep his existing flat two-to-three tone shading and thin dark contour, and keep him lit only by the dim ambient cave light and the near lantern pool, exactly as supplied.
+
+OUTPUT: one finished image, 16 by 9, 2560 by 1440 pixels, the same scene at the same scale, with only the counter squared up and mirrored in placement and the goblin's stance and hands rebuilt. Same style, same palette, same line weight. No text, no letters, no numbers, no signs, no watermark, no UI, no border.

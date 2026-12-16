@@ -2442,50 +2442,6 @@
     "palette_source": "assets/ui/icons/relics/relic_rough_grinding_lens.pal"
   },
   {
-    "key": "relic_blocking_counterweight",
-    "names": [
-      "阻滞配重石"
-    ],
-    "config_ids": [
-      "relic_blocking_counterweight"
-    ],
-    "table": "relics",
-    "status": "installed",
-    "installed_path": "assets/ui/icons/relics/relic_blocking_counterweight.png",
-    "source_kind": "original_sheet",
-    "original_input": "artifacts/sources/relics/yiwu_icon3.png",
-    "original_input_sha256": "269c68171a21c3de9e2216be157400af1f5d5381d1f0a657e92919fdc7a53a41",
-    "original_input_size": [
-      2048,
-      2048
-    ],
-    "original_crop_box": [
-      348,
-      1060,
-      676,
-      1425
-    ],
-    "original_crop_size": [
-      328,
-      365
-    ],
-    "original_crop_sha256": "c5b64b694c5ad6de8085555637bb248e4be5817fc485009edb6329eb8d279720",
-    "installed_size": [
-      36,
-      36
-    ],
-    "visible_bounds": [
-      7,
-      1,
-      29,
-      35
-    ],
-    "colors": 12,
-    "installed_sha256": "98257bff9c68c10028c09f9f1b4a93e86f4c45c7c9dde70f95dd4dc99736cb01",
-    "pixel_source": "assets/ui/icons/relics/relic_blocking_counterweight.pxg",
-    "palette_source": "assets/ui/icons/relics/relic_blocking_counterweight.pal"
-  },
-  {
     "key": "relic_bloodstained_belt",
     "names": [
       "嗜血皮带"
@@ -5128,45 +5084,6 @@
     "installed_sha256": "2f529c7158b92310dfa7531a69572a1f49f4cd8e7a2a5b02f254ea19b1c88a5f",
     "pixel_source": "assets/ui/icons/relics/relic_twin_chamber_magazine.pxg",
     "palette_source": "assets/ui/icons/relics/relic_twin_chamber_magazine.pal"
-  },
-  {
-    "key": "relic_stilltime_amber",
-    "names": [
-      "凝时琥珀"
-    ],
-    "config_ids": [
-      "relic_stilltime_amber"
-    ],
-    "table": "relics",
-    "status": "installed",
-    "installed_path": "assets/ui/icons/relics/relic_stilltime_amber.png",
-    "source_kind": "original_code_canvas",
-    "original_input": "scripts/tools/source_art/combat_attribute_relics.py",
-    "original_input_sha256": "520eddd789cfdd539eb8f79879e70a8911ca729e66b4720196a5d2a82ab826bd",
-    "original_input_size": [
-      64,
-      64
-    ],
-    "original_crop_box": null,
-    "original_crop_size": [
-      64,
-      64
-    ],
-    "original_crop_sha256": "cf2423768f6ec849bc8295816b12046ed27c57ba5c66a1d8529c7cc38d9994f8",
-    "installed_size": [
-      36,
-      36
-    ],
-    "visible_bounds": [
-      4,
-      2,
-      32,
-      34
-    ],
-    "colors": 6,
-    "installed_sha256": "57e96bf4271c5938919376a7a0bf7640684f49f10873a167afd4397e3133350e",
-    "pixel_source": "assets/ui/icons/relics/relic_stilltime_amber.pxg",
-    "palette_source": "assets/ui/icons/relics/relic_stilltime_amber.pal"
   },
   {
     "key": "weapon_dash_blade",

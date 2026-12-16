@@ -30,6 +30,11 @@ func add_item_from_base(
 	if base_data.is_empty():
 		push_warning("[ItemInventory] missing augmentation config: %s" % base_item_id)
 		return {}
+	return add_item_from_definition(base_data, source_id, equipped_weapon_id)
+
+
+func add_item_from_definition(base_data: Dictionary, source_id: String = "", equipped_weapon_id: String = "") -> Dictionary:
+	var base_item_id := str(base_data.get("id", ""))
 	var item := {
 		"item_instance_id": "item_%06d" % _next_instance_number,
 		"base_item_id": base_item_id,
@@ -169,6 +174,10 @@ func get_item_count(include_equipped: bool = true) -> int:
 
 func _roll_instance_parameters(base_data: Dictionary, source_id: String) -> Dictionary:
 	var result: Dictionary = {}
+	for field in base_data.get("program_roll", {}):
+		var bounds: Array = base_data.program_roll[field]
+		var steps := roundi((float(bounds[1]) - float(bounds[0])) / float(bounds[2]))
+		result[field] = float(bounds[0]) + _random.randi_range(0, steps) * float(bounds[2])
 	if source_id != "drop":
 		return result
 	var ranges: Variant = base_data.get("instance_parameter_ranges", [])

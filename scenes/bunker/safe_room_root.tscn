@@ -1,0 +1,29 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/bunker/safe_room_root.gd" id="1_root"]
+[ext_resource type="Texture2D" path="res://assets/sprites/background/bunker/room_plate_720x405.png" id="2_plate"]
+[ext_resource type="PackedScene" path="res://scenes/player/player_root.tscn" id="3_player"]
+
+[node name="SafeRoomRoot" type="Node2D"]
+script = ExtResource("1_root")
+
+[node name="Backdrop" type="CanvasLayer" parent="."]
+layer = -64
+
+[node name="Black" type="ColorRect" parent="Backdrop"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0, 0, 0, 1)
+mouse_filter = 2
+
+[node name="RoomLayer" type="Node2D" parent="."]
+
+[node name="RoomPlate" type="Sprite2D" parent="RoomLayer"]
+texture_filter = 1
+texture = ExtResource("2_plate")
+
+[node name="PlayerRoot" parent="." instance=ExtResource("3_player")]
+position = Vector2(0, 70)

@@ -41,24 +41,24 @@ ui.bank.balance_summary,金币 %d　│　本金 %d　│　利率 %.1f%%,Gold %
 ui.bank.specialization.attack,攻击专精,Attack
 ui.bank.specialization.choose,点击选择,Select
 ui.bank.specialization.completed,本次已完成 · %s,Purchased · %s
-ui.bank.specialization.confirm,确认购买 · %d 本金,Confirm purchase · %d principal
+ui.bank.specialization.confirm,确认购买 · %d 金币,Confirm purchase · %d gold
 ui.bank.specialization.confirm_hint,确认后获得该组全部属性；本次只能购买一组。,Receive all stats in this group. One purchase per visit.
 ui.bank.specialization.damage,伤害专精,Damage
 ui.bank.specialization.done_hint,专精本局生效，可继续购买或附魔。,Active for this run. You may continue shopping or enchanting.
 ui.bank.specialization.growth,成长专精,Growth
-ui.bank.specialization.insufficient,本金不足,Not enough principal
+ui.bank.specialization.insufficient,金币不足,Not enough gold
 ui.bank.specialization.not_chosen,本次未选,Not chosen
 ui.bank.specialization.obtained,已获得,Obtained
-ui.bank.specialization.paid,已支付 %d 本金 · 剩余 %d,Paid %d principal · Remaining %d
-ui.bank.specialization.principal_preview,本金 %d → %d,Principal %d → %d
+ui.bank.specialization.paid,已支付 %d 金币 · 剩余 %d,Paid %d gold · Remaining %d
+ui.bank.specialization.gold_preview,金币 %d → %d,Gold %d → %d
 ui.bank.specialization.projectile,投射专精,Projectiles
 ui.bank.specialization.purchased,本次已购买,Purchased this visit
 ui.bank.specialization.revival,复活专精,Revival
 ui.bank.specialization.select_first,请选择一组专精,Select a specialization
-ui.bank.specialization.select_hint,选择一组，直接用本金购买。,Select a group to purchase with principal.
+ui.bank.specialization.select_hint,选择一组，直接用金币购买。,Select a group to purchase with gold.
 ui.bank.specialization.selected,✓ 已选择,✓ Selected
-ui.bank.specialization.shortfall,当前本金 %d · 需要 %d · 还差 %d,Principal %d · Cost %d · Shortfall %d
-ui.bank.specialization.shortfall_hint,本次报价保留，补足本金后可购买。,Offer reserved. Add enough principal to purchase.
+ui.bank.specialization.shortfall,当前金币 %d · 需要 %d · 还差 %d,Gold %d · Cost %d · Shortfall %d
+ui.bank.specialization.shortfall_hint,本次报价保留，补足金币后可购买。,Offer reserved. Add enough gold to purchase.
 ui.bank.specialization.stat.currency_gain_percent,金币获取,Gold gain
 ui.bank.specialization.stat.exp_gain_percent,经验获取,XP gain
 ui.bank.specialization.stat.revive_count,复活次数,Revives
@@ -221,7 +221,7 @@ ui.economy_log.empty,本局暂无经济记录。,No economic activity this run y
 ui.economy_log.entry,第 %d 波 · %s,Wave %d · %s
 ui.economy_log.retention_hint,保留本局最近 300 条记录,Keeps the last 300 entries this run
 ui.economy_log.title,日志,Log
-ui.economy_log.toggle_tooltip,展开 / 收起本局经济日志；查看战斗收入、结息与存取款,"Show / hide this run's economic log: combat income, interest, deposits and withdrawals"
+ui.economy_log.toggle_tooltip,展开 / 收起本局经济日志；查看战斗收入、购买与贷款,"Show / hide this run's economic log: combat income, purchases and loans"
 ui.enchantment.configure_done,附魔配置已更新。,Enchantment setup updated.
 ui.enchantment.empty_slot,空槽,Empty Slot
 ui.enchantment.empty_slot_tooltip,选中背包附魔后点击，或拖入。新附魔接在已有附魔后。,"Select an inventory enchantment and click, or drag it here. New enchantments trigger after existing ones."
@@ -242,13 +242,13 @@ ui.enchantment.replace_hint,"
 将背包附魔拖到已有槽位可替换，原附魔归还背包。","
 Drag an inventory enchantment onto an occupied slot to replace it. The old enchantment returns to inventory."
 ui.enchantment.sale_done,已出售，获得 %d 金币。,Sold for %d gold.
-ui.enchantment.principal_upgrade,本金升级,Principal Upgrade
-ui.enchantment.principal_upgrade_price,升级 · %d本金,Upgrade · %d principal
+ui.enchantment.gold_upgrade,金币升级,Gold Upgrade
+ui.enchantment.gold_upgrade_price,升级 · %d金币,Upgrade · %d gold
 ui.enchantment.upgrade_max_level,已满级,Max Level
 ui.enchantment.upgrade_used,本波已升级,Used This Wave
 ui.enchantment.upgrade_luck_required,幸运不足，尚未解锁该级升级。,Not enough Luck to unlock this upgrade.
-ui.enchantment.principal_upgrade_done,升级完成，本波本金升级次数已使用。,Upgrade complete. This wave's principal upgrade has been used.
-ui.enchantment.principal_upgrade_log,使用本金升级：%s → Lv.%d，本金 -%d,Principal upgrade: %s → Lv.%d; principal -%d
+ui.enchantment.gold_upgrade_done,升级完成，本波金币升级次数已使用。,Upgrade complete. This wave's gold upgrade has been used.
+ui.enchantment.gold_upgrade_log,使用金币升级：%s → Lv.%d，金币 -%d,Gold upgrade: %s → Lv.%d; gold -%d
 ui.enchantment.sale_returns_enchantments,出售后，附魔自动归还背包,Enchantments return to inventory when sold
 ui.enchantment.select_hint,选择一张附魔，可装备、转移或出售,"Select an enchantment to equip, transfer or sell"
 ui.enchantment.select_inventory_first,请先选择背包中的附魔。,Select an enchantment from inventory first.
@@ -297,7 +297,7 @@ ui.hud.preview.principal,本金：0,Principal: 0
 ui.hud.preview.wave,第 1 波,Wave 1
 ui.hud.principal,本金：%s,Principal: %s
 ui.hud.sanity.name,理智值,Sanity
-ui.hud.sanity.tooltip,购买价格 + %s%%，出售价格 - %s%%，利息收益 - %s%%,Purchase prices +%s%%; sale proceeds −%s%%; interest income −%s%%
+ui.hud.sanity.tooltip,购买价格 + %s%%，出售价格 - %s%%,Purchase prices +%s%%; sale proceeds −%s%%
 ui.hud.scroll.at_bottom,已到底部 · 向上滚动,End of list · Scroll up
 ui.hud.scroll.drag,拖动查看更多,Drag for more
 ui.hud.scroll.wheel,滚轮查看更多,Scroll for more
@@ -483,7 +483,7 @@ ui.settlement.retreat_hint,结束本次冒险并结算已获得的天赋点。,E
 ui.settlement.difficulty_suffix, · 难度 %s, · Difficulty %s
 ui.settlement.kill_records,击杀记录,Kill Record
 ui.settlement.damage_dealt,伤害总量,Damage Dealt
-ui.settlement.damage_tooltip,伤害总量占 %d%% 权重，参考 %d 点；只统计实际扣除的血量，溢出伤害不计。,"Damage dealt carries %d%% of the budget; reference %d removed hit points. Overkill is ignored."
+ui.settlement.damage_tooltip,总伤害达到 %d 位，基础 %d 点，此后每多一位 ×%s。只统计实际扣除的血量。,"Damage reached %d digits: %d base points, then ×%s per extra digit. Overkill is ignored."
 ui.settlement.survival_time,存活时间,Survival Time
 ui.settlement.survival_tooltip,存活时间占 %d%% 权重，参考 %d 秒；只统计战斗中的时间。,"Survival time carries %d%% of the budget; reference %d seconds of active combat."
 ui.settlement.kills_tooltip,击杀占 %d%% 权重，参考 %d 只；超出参考后仍按对数缓慢增长。,"Kills carry %d%% of the budget; reference %d defeated, still growing logarithmically beyond it."

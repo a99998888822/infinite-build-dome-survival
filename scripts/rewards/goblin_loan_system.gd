@@ -53,24 +53,15 @@ func can_offer() -> bool:
 	return bool(config.get("enabled", false)) and preparation_wave > 0 and debt.is_empty() and quote.is_empty() and not accepted_this_visit and not paid_this_visit and not _busy
 
 
-func record_attempt(finance: BattleFinanceSystem, stats: RunStatistics) -> bool:
-	if not can_offer() or finance == null: return false
+func record_attempt(stats: RunStatistics) -> bool:
+	if not can_offer(): return false
 	clicks += 1
 	if clicks < int(config.get("trigger_clicks", 3)): return false
 	var options: Array[Dictionary] = []
-	var baseline := finance.project_next_wave_interest(0, false)
 	for entry: Dictionary in config.get("offers", []):
 		var amount := int(entry.amount)
 		var rate := float(entry.rate_percent)
-		# Compare incremental proceeds, including conditional deposit bonuses on
-		# existing principal. Holding borrowed cash can also affect wave-start gifts.
-		var extra := maxf(0, maxf(finance.project_next_wave_interest(amount, true), finance.project_next_wave_interest(amount, false)) - baseline)
-		var base_cost := float(amount) * rate / 100.0
-		if extra > base_cost + 0.000001:
-			var step := maxf(1, float(config.pricing.rate_step_percent))
-			rate = ceilf((extra * 100.0 / amount + float(config.pricing.safety_margin_percent)) / step) * step
-		options.append({"amount":amount, "rate_percent":rate, "due":compound(amount,rate),
-			"icon":str(entry.icon), "adjusted":rate > float(entry.rate_percent), "projected_extra_interest":extra})
+		options.append({"amount": amount, "rate_percent": rate, "due": compound(amount, rate), "icon": str(entry.icon)})
 	if options.is_empty(): return false
 	quote = {"token":"%s:%d" % [_run_token,preparation_wave], "speech":str(config.speech), "options":options, "due_wave":preparation_wave}
 	dialog_open = true

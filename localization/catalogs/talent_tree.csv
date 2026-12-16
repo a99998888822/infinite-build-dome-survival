@@ -50,7 +50,6 @@ talent.node.drop,掉落率升级,Drop rate
 talent.node.offers,商店扩容,Shop expansion
 talent.node.melee,近战伤害升级,Melee damage
 talent.node.move,移速升级,Move speed
-talent.node.control,控制强度升级,Control power
 talent.node.frequency,怪物频率升级,Enemy frequency
 talent.node.ranged,远程伤害升级,Ranged damage
 talent.node.element,元素伤害升级,Elemental damage

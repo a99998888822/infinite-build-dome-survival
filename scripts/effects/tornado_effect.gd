@@ -101,8 +101,7 @@ func _damage_enemies() -> void:
 			REACTIONS.apply_element(enemy, element, {
 				"parent": get_parent(), "hit_position": enemy.global_position,
 				"source_id": _event.source_weapon_id, "damage_event": _event,
-				"original_damage": _event.get_elemental_base_damage(),
-				"control_power": _event.control_power})
+				"original_damage": _event.get_elemental_base_damage()})
 		if is_instance_valid(enemy) and enemy.is_alive():
 			enemy.take_attack_damage(_event.get_elemental_damage(multiplier), _event, false, direction)
 	AudioManager.end_combat_audio()

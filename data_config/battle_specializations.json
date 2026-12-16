@@ -1,8 +1,7 @@
 {
-  "minimum_principal": 3000,
   "offer_chance": 0.5,
   "choice_count": 3,
-  "prices": [300, 600, 1200, 2000, 3600, 5600],
+  "prices": [150, 250, 400, 600, 850, 1150],
   "choices": [
     {"id": "survival", "name_key": "ui.bank.specialization.survival", "minimum_wave": 1, "stats": {"max_hp": 5, "armor": 15}},
     {"id": "damage", "name_key": "ui.bank.specialization.damage", "minimum_wave": 1, "stats": {"melee_damage": 5, "ranged_damage": 5, "element_damage": 5}},

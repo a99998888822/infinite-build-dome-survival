@@ -31,7 +31,6 @@ var _last_exp: int = -1
 var _last_exp_required: int = -1
 var _last_level: int = -1
 var _last_gold: int = -1
-var _last_finance_principal: int = -1
 var _vitals_frame: Panel
 var _experience_frame: Panel
 var _bond_row: HBoxContainer
@@ -48,7 +47,6 @@ var _drawer_layout_initialized := false
 var combat_bar: ActiveCombatWeaponBar
 var combat_hints: Label
 var cleanup_label: Label
-var _finance_interest_hint: Label
 
 const DRAWER_OPEN_LEFT := -480.0
 const DRAWER_OPEN_RIGHT := 0.0
@@ -81,6 +79,7 @@ const SHIELD_PULSE_COLOR := Color(0.84, 0.76, 1.16, 1.0)
 const EXP_PULSE_COLOR := Color(0.83, 1.18, 0.76, 1.0)
 const GOLD_PULSE_COLOR := Color(1.18, 1.08, 0.68, 1.0)
 const DRAWER_LOCKED_OPEN_STATES: Array[String] = [
+	MainFlowCoordinator.STATE_FINANCE_POPUP,
 	MainFlowCoordinator.STATE_SHARED_REWARD_SHOP_POPUP,
 	MainFlowCoordinator.STATE_SHOP_POPUP,
 	MainFlowCoordinator.STATE_ESC_OVERLAY,
@@ -91,7 +90,6 @@ const DRAWER_AUTO_OPEN_STATES: Array[String] = [
 	MainFlowCoordinator.STATE_FINANCE_POPUP,
 	MainFlowCoordinator.STATE_QUICK_ENCHANTMENT,
 	MainFlowCoordinator.STATE_ESC_OVERLAY,
-	MainFlowCoordinator.STATE_INTEREST_SETTLEMENT,
 ]
 const STATUS_HIDDEN_MODAL_STATES: Array[String] = [
 	MainFlowCoordinator.STATE_BUNKER_SETTLEMENT,
@@ -101,7 +99,6 @@ const STATUS_HIDDEN_MODAL_STATES: Array[String] = [
 	MainFlowCoordinator.STATE_FINANCE_POPUP,
 	MainFlowCoordinator.STATE_QUICK_ENCHANTMENT,
 	MainFlowCoordinator.STATE_ESC_OVERLAY,
-	MainFlowCoordinator.STATE_INTEREST_SETTLEMENT,
 ]
 const TOP_BAR_TIMER_HIDDEN_STATES: Array[String] = [
 	MainFlowCoordinator.STATE_BUNKER_SETTLEMENT,
@@ -111,7 +108,6 @@ const TOP_BAR_TIMER_HIDDEN_STATES: Array[String] = [
 	MainFlowCoordinator.STATE_FINANCE_POPUP,
 	MainFlowCoordinator.STATE_QUICK_ENCHANTMENT,
 	MainFlowCoordinator.STATE_ESC_OVERLAY,
-	MainFlowCoordinator.STATE_INTEREST_SETTLEMENT,
 ]
 const STAT_DISPLAY_ORDER: Array[String] = [
 	"max_hp",
@@ -132,15 +128,11 @@ const STAT_DISPLAY_ORDER: Array[String] = [
 	"projectile_count",
 	"area_size",
 	"damage_area_size",
-	"control_power",
 	"pickup_radius",
 	"exp_gain_percent",
 	"drop_rate_percent",
-	"health_pack_heal_plus",
 	"luck",
 	"currency_gain_percent",
-	"finance",
-	"interest_rate",
 	"shop_price_percent",
 	"shop_offer_count_bonus",
 	"load_capacity",
@@ -151,7 +143,7 @@ const STAT_DISPLAY_ORDER: Array[String] = [
 const MAIN_STAT_IDS: Array[String] = [
 	"max_hp", "hp_regen", "armor", "shield_regen", "move_speed", "damage_percent",
 	"melee_damage", "ranged_damage", "element_damage", "attack_speed", "crit_chance",
-	"crit_damage", "projectile_count", "area_size", "damage_area_size", "control_power",
+	"crit_damage", "projectile_count", "area_size", "damage_area_size",
 ]
 const STAT_VALUES_WITHOUT_PERCENT: Array[String] = [
 	"damage_percent", "attack_speed", "area_size", "damage_area_size",
@@ -173,7 +165,6 @@ const STAT_VALUES_WITHOUT_PERCENT: Array[String] = [
 @onready var encyclopedia_button: TextureButton = get_node_or_null("../BattleTopBar/TopRightActions/BaikeButton")
 @onready var settings_button: TextureButton = get_node_or_null("../BattleTopBar/TopRightActions/PluginButton")
 @onready var gold_label: Label = get_node_or_null("../BattleTopBar/EconomyPanel/GoldRow/Label")
-@onready var finance_label: Label = get_node_or_null("../BattleTopBar/EconomyPanel/FinanceRow/Label")
 @onready var exp_panel: VBoxContainer = get_node_or_null("StatusPanel/ExpPanel")
 @onready var exp_label: Label = get_node_or_null("StatusPanel/ExpPanel/ExpLabel")
 @onready var exp_bar: ProgressBar = get_node_or_null("StatusPanel/ExpPanel/ExpBar")
@@ -215,14 +206,6 @@ func _ready() -> void:
 	cleanup_label.add_theme_color_override("font_color", Color("f2a18e"))
 	cleanup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	battle_top_bar.add_child(cleanup_label)
-	_finance_interest_hint = Label.new()
-	_finance_interest_hint.name = "InterestEstimate"
-	_finance_interest_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_finance_interest_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_finance_interest_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_finance_interest_hint.add_theme_font_size_override("font_size", 20)
-	_finance_interest_hint.add_theme_color_override("font_color", Color("e8d49a"))
-	battle_top_bar.add_child(_finance_interest_hint)
 	_weapon_damage_meter = WEAPON_DAMAGE_METER.new()
 	_weapon_damage_meter.name = "WeaponDamageMeter"
 	status_panel.add_child(_weapon_damage_meter)
@@ -288,16 +271,14 @@ func _style_combat_hud() -> void:
 	wave_label.add_theme_color_override("font_color", CombatHudFrame.PALETTE.TEXT)
 	level_label.add_theme_color_override("font_color", CombatHudFrame.PALETTE.TEXT)
 	level_label.visible = true
-	for label in [level_label, hp_label, shield_label, gold_label, finance_label, wave_label, wave_timer_label]:
+	for label in [gold_label]:
 		label.add_theme_font_override("font", preload("res://assets/font/native_hud/interface.res"))
-	for label in [hp_label, shield_label, gold_label, finance_label]:
 		label.add_theme_font_size_override("font_size", 23)
 		label.add_theme_constant_override("outline_size", 3)
 	wave_label.add_theme_font_size_override("font_size", 20)
 	wave_timer_label.add_theme_font_size_override("font_size", 20)
 	wave_timer_label.add_theme_color_override("font_color", Color(0.92, 0.86, 0.65))
 	gold_label.add_theme_color_override("font_color", Color(0.89, 0.76, 0.45))
-	finance_label.add_theme_color_override("font_color", Color(0.65, 0.8, 0.67))
 	exp_label.add_theme_font_size_override("font_size", 12)
 	exp_label.add_theme_color_override("font_color", Color(0.72, 0.83, 0.62))
 	exp_panel.add_theme_constant_override("separation", 2)
@@ -466,7 +447,6 @@ func _process(_delta: float) -> void:
 
 func _on_locale_changed() -> void:
 	_last_gold = -1
-	_last_finance_principal = -1
 	_bond_effects_revision = -1
 	_refresh_all()
 
@@ -555,8 +535,6 @@ func show_wave_end_toast() -> void:
 
 
 func _on_wave_finished_feedback(_wave_id: String) -> void:
-	if AudioManager != null:
-		AudioManager.play_wave_end_sfx()
 	show_wave_end_toast()
 
 
@@ -576,8 +554,6 @@ func _connect_combat_signals() -> void:
 		_wave_manager.exp_changed.connect(_on_exp_changed)
 	if not _wave_manager.gold_changed.is_connected(_on_gold_changed):
 		_wave_manager.gold_changed.connect(_on_gold_changed)
-	if not _wave_manager.finance_changed.is_connected(_on_finance_changed):
-		_wave_manager.finance_changed.connect(_on_finance_changed)
 	if not _wave_manager.wave_started.is_connected(_on_wave_started_feedback):
 		_wave_manager.wave_started.connect(_on_wave_started_feedback)
 	if not _wave_manager.wave_finished.is_connected(_on_wave_finished_feedback):
@@ -593,8 +569,6 @@ func _disconnect_combat_signals() -> void:
 		_wave_manager.exp_changed.disconnect(_on_exp_changed)
 	if _wave_manager.gold_changed.is_connected(_on_gold_changed):
 		_wave_manager.gold_changed.disconnect(_on_gold_changed)
-	if _wave_manager.finance_changed.is_connected(_on_finance_changed):
-		_wave_manager.finance_changed.disconnect(_on_finance_changed)
 	if _wave_manager.wave_started.is_connected(_on_wave_started_feedback):
 		_wave_manager.wave_started.disconnect(_on_wave_started_feedback)
 	if _wave_manager.wave_finished.is_connected(_on_wave_finished_feedback):
@@ -610,7 +584,6 @@ func _reset_combat_display_cache() -> void:
 	_last_exp_required = -1
 	_last_level = -1
 	_last_gold = -1
-	_last_finance_principal = -1
 
 
 func _on_player_hp_changed(_current_hp: int, _max_hp: int, _current_shield: int) -> void:
@@ -627,10 +600,6 @@ func _on_gold_changed(current_gold: int) -> void:
 	_sync_economy(true)
 	if had_displayed_value and delta != 0:
 		_show_resource_pop(L10n.text("ui.hud.gold_change") % delta, delta > 0)
-
-
-func _on_finance_changed(_snapshot: Dictionary) -> void:
-	_sync_economy(true)
 
 
 func _on_wave_started_feedback(_wave_id: String, _duration_seconds: int) -> void:
@@ -692,24 +661,14 @@ func _sync_economy(animate: bool) -> void:
 	if _wave_manager == null:
 		return
 	var current_gold := maxi(_wave_manager.current_gold, 0)
-	# The balance label does not need a full settlement/relic projection each frame.
-	var finance := _wave_manager.finance_system
-	var principal := maxi(finance.principal, 0) if finance != null else 0
-	if _finance_interest_hint != null and finance != null:
-		_finance_interest_hint.text = L10n.text("ui.hud.interest_estimate") % [HumanityEconomy.number(finance.get_interest_rate()), finance.get_estimated_interest()]
 	if gold_label != null:
 		var gold_text := _format_number(current_gold)
 		if _wave_manager.pickup_gold_remainder_cents > 0:
 			gold_text += ".%02d" % _wave_manager.pickup_gold_remainder_cents
 		gold_label.text = L10n.text("ui.hud.gold") % gold_text
-	if finance_label != null:
-		finance_label.text = L10n.text("ui.hud.principal") % _format_number(principal)
 	if animate and _last_gold >= 0 and _last_gold != current_gold:
 		_pulse_control(gold_label, GOLD_PULSE_COLOR)
-	if animate and _last_finance_principal >= 0 and _last_finance_principal != principal:
-		_pulse_control(finance_label, GOLD_PULSE_COLOR)
 	_last_gold = current_gold
-	_last_finance_principal = principal
 
 
 func _refresh_wave_display() -> void:
@@ -851,7 +810,7 @@ func _apply_combat_layout() -> void:
 	var finance_scene := _uses_finance_scene_layout()
 	var compact_drawer := _uses_compact_mobile_drawer()
 	if MobileProfile.is_mobile():
-		for balance_label in [gold_label, finance_label]:
+		for balance_label in [gold_label]:
 			balance_label.add_theme_font_size_override("font_size", 20 if finance_scene else 23)
 			balance_label.add_theme_font_override("font", preload("res://assets/font/ark-pixel-12px-monospaced-zh_cn.otf") if finance_scene else preload("res://assets/font/native_hud/interface.res"))
 	var drawer_skin := stats_drawer.get_node_or_null("ParchmentPanelSkin")
@@ -961,9 +920,6 @@ func _apply_combat_layout() -> void:
 		economy_panel.size = economy_size
 		_finance_economy_back.position = economy_panel.position - Vector2(10, 4)
 		_finance_economy_back.size = economy_size + Vector2(30, 13.333333)
-		_finance_interest_hint.visible = finance_scene
-		_finance_interest_hint.position = economy_panel.position + Vector2(-324, 0)
-		_finance_interest_hint.size = Vector2(300, economy_size.y)
 		quick_shop_button.position = economy_panel.position + (Vector2(0, economy_size.y + 6) if MobileProfile.is_mobile() else Vector2(-112, 12))
 		quick_shop_button.size = Vector2(100, 46)
 		if MobileProfile.is_mobile():
@@ -1337,7 +1293,6 @@ func _get_stat_tooltip_text(stat_id: String) -> String:
 			return L10n.text("ui.hud.sanity.tooltip") % [
 				HumanityEconomy.number((float(factors.purchase) - 1.0) * 100.0),
 				HumanityEconomy.number((1.0 - float(factors.sale)) * 100.0),
-				HumanityEconomy.number((1.0 - float(factors.interest)) * 100.0),
 			]
 		"divinity":
 			return L10n.text("ui.hud.corruption.tooltip")
@@ -1438,8 +1393,7 @@ func _get_ordered_stat_ids() -> Array[String]:
 
 
 func _get_display_stat_value(stat_id: String) -> float:
-	var finance := _wave_manager.finance_system if _wave_manager != null else null
-	return StatPreviewBuilder.get_display_stat_value(_player, stat_id, finance)
+	return StatPreviewBuilder.get_display_stat_value(_player, stat_id)
 
 
 func _get_stat_display_name(stat_id: String) -> String:
@@ -1456,7 +1410,7 @@ func _format_stat_value(stat_id: String, value: float) -> String:
 	if (StatDefinitions.is_integer_stat(stat_id) and stat_id != "shop_price_percent") or is_equal_approx(value, roundf(value)):
 		text_value = "%d" % roundi(value)
 	else:
-		# Half points exist (health pack bonus), so drop the padded zeros.
+		# Drop padded zeros for fractional stats.
 		text_value = text_value.rstrip("0").rstrip(".")
 	var show_percent := StatDefinitions.is_percent_stat(stat_id) and stat_id not in STAT_VALUES_WITHOUT_PERCENT
 	return text_value + ("%" if show_percent else "")

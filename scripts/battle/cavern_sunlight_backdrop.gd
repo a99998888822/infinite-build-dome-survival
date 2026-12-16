@@ -226,11 +226,9 @@ func _setup() -> void:
 	ground_material.set_shader_parameter("warp_px", 22.0)
 	ground_material.set_shader_parameter("clump_cell", 4.0)
 	ground_material.set_shader_parameter("clump_amp", 0.012)
-	# Wide speckled soil/grass border, like the reference path edge.
-	# Soil/grass border: wide band where a 2-3 px noise field interlocks the two
-	# materials into blobs (mode 3), matching the reference path edge.
-	ground_material.set_shader_parameter("seam_band", 0.010)
-	ground_material.set_shader_parameter("seam_mode", 3.0)
+	# Transition from soil to grass by increasing the share of grass pixels.
+	ground_material.set_shader_parameter("seam_band", 0.020)
+	ground_material.set_shader_parameter("seam_mode", 4.0)
 	ground_material.set_shader_parameter("stray_amount", 0.0)
 	ground_material.set_shader_parameter("stray_radius", 0.015)
 	ground_material.set_shader_parameter("stray_threshold", 0.92)
@@ -259,9 +257,7 @@ func _setup() -> void:
 	ground_material.set_shader_parameter("threshold", 0.45)
 	# One grass tone and one soil tone: flat blocks with pixel dots, no tonal patch.
 	ground_material.set_shader_parameter("grass_tone_blocks", false)
-	# Pale sand patches with a scattered edge.
-	ground_material.set_shader_parameter("sand_patch_threshold", 0.54)
-	ground_material.set_shader_parameter("sand_patch_soft", 0.10)
+	ground_material.set_shader_parameter("show_sand_patches", false)
 	# Shadow: three flat levels with a one-block checker band on each boundary. The
 	# deep level comes from a large-radius low pass, so it only appears in the middle
 	# of a big shadow (a second threshold on `direct` is all-or-nothing: that value is
@@ -273,8 +269,9 @@ func _setup() -> void:
 	ground_material.set_shader_parameter("light_shade", 0.85)
 	ground_material.set_shader_parameter("light_deep", 0.72)
 	ground_material.set_shader_parameter("patch_mix", 0.0)
-	# Deep soil specks stayed readable inside shadows and read as grit floating in the
-	# dark; keep only the light grain so shadowed ground stays clean.
+	# Sparse light sand grains collect along the soil side of the grass seam.
+	ground_material.set_shader_parameter("sand_grain_rate", 0.045)
+	# Keep the darker grit sparse in shadowed soil.
 	ground_material.set_shader_parameter("grain_rate", 0.02)
 	ground_material.set_shader_parameter("speck_rate", 0.0)
 

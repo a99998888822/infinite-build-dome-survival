@@ -59,10 +59,10 @@ static func spawn(parent: Node, hit_position: Vector2, weapon: WeaponInstance, d
 	effect._visual_reach = maxf(effect._context.get_resolved_parameter("radius", DEFAULT_RADIUS) * effect._context.get_resolved_parameter("damage_area_size_multiplier", 1.0), 24.0) * SIZE_MULTIPLIER
 	effect._sphere_radius = effect._visual_reach * SPHERE_FRACTION
 	effect._radius = effect._sphere_radius * DAMAGE_TO_SPHERE_RATIO
-	effect._duration = StatDefinitions.calculate_control_duration(maxf(effect._context.get_resolved_parameter("duration", DEFAULT_DURATION), 0.1), effect._context.get_resolved_parameter("control_power", 0.0))
+	effect._duration = maxf(effect._context.get_resolved_parameter("duration", DEFAULT_DURATION), 0.1)
 	effect._pull_speed = maxf(effect._context.get_resolved_parameter("pull_speed", DEFAULT_PULL_SPEED), 1.0)
 	# Older inventory snapshots still carry the former two-second base value.
-	# Control power and target resistance are applied later by the enemy.
+	# Target resistance is applied later by the enemy.
 	effect._dark_duration = clampf(effect._context.get_resolved_parameter("dark_duration", DEFAULT_DARK_DURATION), 0.1, DEFAULT_DARK_DURATION)
 	effect.call_deferred("_arm")
 

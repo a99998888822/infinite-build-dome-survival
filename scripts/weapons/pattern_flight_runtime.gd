@@ -96,7 +96,6 @@ func _advance(delta: float) -> void:
 				for stat in StatDefinitions.get_all_stat_ids():
 					if stat != "projectile_count": unit.weapon._cast_stats[stat] = live_source.get_stat(stat)
 					unit.weapon._cast_player_stats[stat] = live_source.owner_player.get_stat(stat)
-				unit.weapon._cast_principal = live_source.get_current_principal()
 			unit.weapon.attack_context = weapon.attack_context
 			unit.event = unit.weapon.calculate_damage_events()[0]
 			unit.hits.clear()

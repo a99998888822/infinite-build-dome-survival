@@ -57,7 +57,7 @@ func test_stat_cache() -> void:
 	var rules := ["unique", "replace_same_source", "stack_add", "stack_with_limit", "refresh_duration", "exclusive_group"]
 	for index in 36:
 		var modifier := {"id": "test_%d" % (index % 4), "source_type": "enemy", "source_id": "source_%d" % (index % 3),
-			"target_scope": "enemy", "stat": "move_speed" if index % 2 else "armor", "value": 1.2 if index % 6 == 2 else 12.0 + index,
+			"target_scope": "enemy", "stat": "move_speed" if index % 2 else "max_hp", "value": 1.2 if index % 6 == 2 else 12.0 + index,
 			"operation": operations[index % 6], "duration": 0.5 if index % 3 == 0 else -1.0,
 			"stack_rule": rules[index / 6], "metadata": {"max_stacks": 2, "exclusive_group": "test"}}
 		for stack in [cached, reference]: stack.add_modifier_from_dictionary(modifier)

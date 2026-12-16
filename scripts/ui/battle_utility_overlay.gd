@@ -109,7 +109,6 @@ func _on_modal_requested(state: String, payload: Dictionary) -> void:
 		_close_button.grab_focus()
 	else:
 		_return_button.grab_focus()
-	AudioManager.play_ui_sfx("modal_open")
 
 
 func _on_state_changed(_previous: String, current: String) -> void:
@@ -120,7 +119,6 @@ func _on_state_changed(_previous: String, current: String) -> void:
 func _close() -> void:
 	if _flow != null:
 		_flow.close_battle_utility()
-	AudioManager.play_ui_sfx("modal_close")
 
 
 func _input(event: InputEvent) -> void:
@@ -281,6 +279,5 @@ func _select_settings_page(index: int) -> void:
 
 
 func _return_to_main_menu() -> void:
-	AudioManager.play_ui_sfx("modal_close")
 	if is_instance_valid(_flow):
 		_flow.return_to_main_menu_from_settings()

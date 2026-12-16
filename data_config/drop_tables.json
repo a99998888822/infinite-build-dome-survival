@@ -72,11 +72,6 @@
         "chance_percent": 100
       },
       {
-        "type": "health_pack",
-        "amount": 2,
-        "chance_percent": 4
-      },
-      {
         "type": "augmentation",
         "item_id": "scroll_fire",
         "amount": 1,
@@ -225,11 +220,6 @@
         "type": "relic",
         "amount": 1,
         "chance_percent": 100
-      },
-      {
-        "type": "health_pack",
-        "amount": 1,
-        "chance_percent": 10
       },
       {
         "type": "augmentation",

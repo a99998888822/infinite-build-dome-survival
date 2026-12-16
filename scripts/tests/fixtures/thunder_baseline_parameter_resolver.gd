@@ -26,8 +26,7 @@ static func _capture_inputs(weapon: Variant, effect_id: String, base_parameters:
 	var stats := [
 		_get_weapon_stat(weapon, "projectile_count", 1.0),
 		_get_weapon_stat(weapon, "area_size", 0.0),
-		_get_weapon_stat(weapon, "damage_area_size", 0.0),
-		_get_weapon_stat(weapon, "control_power", 0.0)]
+		_get_weapon_stat(weapon, "damage_area_size", 0.0)]
 	var items: Array = weapon.get_attached_item_instances() if weapon != null and weapon.has_method("get_attached_item_instances") else []
 	var modifiers: Array = weapon.get_effect_modifiers(effect_id, attachment_item_id) if weapon != null and weapon.has_method("get_effect_modifiers") else []
 	var tags: Variant = weapon.weapon_data.get("tags", []) if weapon != null else []
@@ -46,7 +45,6 @@ static func _build_context(inputs: Array) -> RefCounted:
 	context.parameters["projectile_count"] = inputs[3][0]
 	context.parameters["attack_range_multiplier"] = StatDefinitions.calculate_attack_range_multiplier(inputs[3][1])
 	context.parameters["damage_area_size_multiplier"] = StatDefinitions.calculate_damage_area_multiplier(inputs[3][2])
-	context.parameters["control_power"] = inputs[3][3]
 	context.parameters["speed_multiplier"] = 1.0
 	context.parameters["size_multiplier"] = 1.0
 	context.parameters["lifetime_multiplier"] = 1.0

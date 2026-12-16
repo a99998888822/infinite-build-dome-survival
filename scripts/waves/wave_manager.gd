@@ -5,8 +5,6 @@ signal wave_started(wave_id: String, duration_seconds: int)
 signal wave_finished(wave_id: String)
 signal exp_changed(current_exp: int, required_exp: int, level: int)
 signal gold_changed(current_gold: int)
-signal finance_changed(snapshot: Dictionary)
-signal interest_settled(result: Dictionary)
 signal shared_reward_shop_requested(level: int)
 signal wave_end_absorb_started(wave_id: String)
 signal relic_choice_requested(reward_id: String)
@@ -40,6 +38,9 @@ var current_wave_index: int = -1
 var current_wave: Dictionary = {}
 var wave_time_left: float = 0.0
 var spawn_timers_ms: Array[float] = []
+var stress_enemy_limit := 0
+var stress_normal_hp_multiplier := 1.0
+var crowd_mode := 0
 var _enemy_spawn_remainder_units: int = 0
 ## Enemy ids owed while the population limit was full, oldest first.
 var _pending_spawns: Array[String] = []
@@ -180,8 +181,6 @@ func _process_wave(delta: float) -> void:
 		if _day_spawn_batches.is_empty():
 			_drain_pending_spawns(DAY_SPAWNS_PER_FRAME - attempted, deadline)
 		FrameProfiler.finish(&"day_spawns", spawn_started)
-	if finance_system != null:
-		finance_system.tick(delta)
 	if evacuating:
 		var night_started := FrameProfiler.begin()
 		evacuation.advance(delta)
@@ -262,7 +261,6 @@ func initialize(target_player: PlayerController, selected_difficulty: String = B
 	cleanup_time_left = 0.0
 	_wave_finish_queued = false
 	if is_instance_valid(player):
-		if player.relic_added.is_connected(_on_player_relic_added): player.relic_added.disconnect(_on_player_relic_added)
 		if player.health_damage_taken.is_connected(_record_trade_damage): player.health_damage_taken.disconnect(_record_trade_damage)
 		if player.hp_changed.is_connected(_record_trade_health): player.hp_changed.disconnect(_record_trade_health)
 	player = target_player
@@ -329,7 +327,6 @@ func initialize(target_player: PlayerController, selected_difficulty: String = B
 	if finance_system != null:
 		_connect_finance_system()
 		finance_system.initialize(player, Callable(self, "get_current_gold"), Callable(self, "apply_gold_delta"))
-	_connect_player_relic_signal()
 	if player != null and not player.grant_starting_relics():
 		push_error("[WaveManager] failed to grant character starting relics.")
 	reward_snapshot.reset()
@@ -420,7 +417,6 @@ func finish_current_wave() -> void:
 	wave_challenges.pressure["evacuation_seconds"] = evacuation.elapsed if evacuated else 0.0
 	if evacuated or (cleanup_active and cleanup_time_left <= 0.0):
 		wave_challenges.resolve_debt_target(current_wave_index + 1, false, goblin_loans, finance_system)
-	finance_system.end_capital_protection(current_wave_index + 1)
 	enemy_pressure.finish_wave(wave_challenges.pressure)
 	running = false
 	# Include deaths deferred from this frame before clearing or settling rewards.
@@ -446,6 +442,8 @@ func spawn_enemy_in_sector(enemy_id: String, angle: float = NAN) -> EnemyControl
 
 
 func _spawn_enemy(enemy_id: String, position: Vector2, debt_target: bool, spawn_angle: float) -> EnemyController:
+	if stress_enemy_limit > 0 and get_living_enemy_count() >= stress_enemy_limit:
+		return null
 	if running and is_final_wave() and wave_time_left <= 0.0:
 		return null
 	var evacuation_spawn: bool = position.is_finite() and is_instance_valid(evacuation) and evacuation.allows_spawn(position)
@@ -471,6 +469,13 @@ func _spawn_enemy(enemy_id: String, position: Vector2, debt_target: bool, spawn_
 			FrameProfiler.finish(&"spawn_construct", construct_started)
 			return null
 	enemy.auto_initialize_on_ready = false
+	# The plain grub uses the shared chase. Special enemies keep their authored masks.
+	if crowd_mode > 0 and str(enemy_data.get("enemy_type", "")) == "normal" and enemy.get_script() == EnemyController:
+		enemy.use_cached_crowd_chase = true
+		if crowd_mode == 2 and enemy.enemy_body_collision:
+			enemy.use_crowd_separation = true
+			enemy.enemy_body_collision = false
+			enemy.set_collision_mask_value(EnemyController.ENEMY_BODY_LAYER, false)
 	var world_root := enemy_root as Node2D
 	if world_root != null:
 		enemy.position = world_root.to_local(position)
@@ -483,11 +488,14 @@ func _spawn_enemy(enemy_id: String, position: Vector2, debt_target: bool, spawn_
 	runtime_modifiers.append_array(_build_erosion_enemy_modifiers())
 	runtime_modifiers.append_array(enemy_pressure.build_modifiers(str(enemy_data.get("enemy_type", "normal"))))
 	runtime_modifiers.append_array(wave_challenges.enemy_modifiers(current_wave_index + 1, debt_target))
-	for stat in ["max_hp", "melee_damage", "ranged_damage", "element_damage", "move_speed", "armor"]:
-		var key := "health" if stat == "max_hp" else ("speed" if stat == "move_speed" else ("armor" if stat == "armor" else "damage"))
+	for stat in ["max_hp", "melee_damage", "ranged_damage", "element_damage", "move_speed"]:
+		var key := "health" if stat == "max_hp" else ("speed" if stat == "move_speed" else "damage")
+		var multiplier := float(_difficulty[key])
+		if stat == "max_hp" and str(enemy_data.get("enemy_type", "")) == "normal":
+			multiplier *= stress_normal_hp_multiplier
 		runtime_modifiers.append({"id": "difficulty_" + stat, "source_type": "difficulty", "source_id": difficulty_id,
 			"target_scope": "enemy", "stat": stat, "operation": Modifier.OPERATION_MULTIPLY,
-			"value": float(_difficulty[key]), "duration": Modifier.PERMANENT_DURATION, "stack_rule": Modifier.STACK_RULE_UNIQUE})
+			"value": multiplier, "duration": Modifier.PERMANENT_DURATION, "stack_rule": Modifier.STACK_RULE_UNIQUE})
 	var initialized := enemy.initialize(enemy_id, player, runtime_modifiers)
 	FrameProfiler.finish(&"spawn_initialize", initialize_started)
 	if not initialized:
@@ -529,7 +537,7 @@ func _spawn_challenge_vault() -> void:
 	challenge_vault = preload("res://scenes/battle/challenge_vault.tscn").instantiate() as ChallengeVault
 	pickup_root.add_child(challenge_vault)
 	challenge_vault.global_position = player.resolve_mobility_destination(player.global_position + Vector2(100, 0))
-	challenge_vault.initialize(ceili(player.get_stat("max_hp") * float(wave_challenges.active.health_multiplier)), player.get_stat("armor"))
+	challenge_vault.initialize(ceili(player.get_stat("max_hp") * float(wave_challenges.active.health_multiplier)))
 	challenge_vault.destroyed.connect(func(): wave_challenges.vault_intact = false)
 
 
@@ -563,10 +571,6 @@ func _on_enemy_damage_counted(_source_id: String, damage: int) -> void:
 
 func spawn_exp_orb(amount: int, position: Vector2) -> ExpOrb:
 	return drop_reward_system.spawn_exp_orb(amount, position, pickup_root, player, reward_snapshot, Callable(self, "_on_exp_orb_collected"))
-
-
-func spawn_health_pack(amount: int, position: Vector2) -> HealthPack:
-	return drop_reward_system.spawn_health_pack(amount, position, pickup_root, player, reward_snapshot, Callable(self, "_on_health_pack_collected"))
 
 
 func collect_all_exp_orbs() -> void:
@@ -856,50 +860,15 @@ func apply_gold_delta(delta: int, reason: String = "") -> bool:
 	return true
 
 
-func deposit_finance(amount: int, free_principal: bool = false, reason: String = "manual") -> Dictionary:
-	if finance_system == null:
-		return {"success": false, "reason": "finance_system_missing"}
-	return finance_system.deposit(amount, free_principal, reason)
-
-
-func withdraw_finance(amount: int) -> Dictionary:
-	if finance_system == null:
-		return {"success": false, "reason": "finance_system_missing"}
-	return finance_system.withdraw(amount)
-
-
-func apply_finance_operation(action: String, amount: int) -> Dictionary:
-	if finance_system == null:
-		return {"success": false, "reason": "finance_system_missing"}
-	return finance_system.apply_finance_operation(action, amount)
-
-
-func trigger_finance_interest(source: String = "manual") -> Dictionary:
-	if finance_system == null:
-		return {"success": false, "reason": "finance_system_missing"}
-	return finance_system.trigger_manual_interest(source)
-
-
 func process_wave_end_settlements() -> Array[Dictionary]:
 	if _last_settled_wave == current_wave_index:
-		return finance_system.last_settlement_results.duplicate(true) if finance_system != null else []
+		return []
 	_last_settled_wave = current_wave_index
-	var results: Array[Dictionary] = []
-	if finance_system != null:
-		results = finance_system.process_wave_end_settlements()
 	if player != null and player.is_alive():
 		player.process_relic_runtime_trigger(BattleFinanceSystem.TRIGGER_WAVE_END)
-		goblin_trades.settle_wave(current_wave_index + 1, player, finance_system)
-	var loan_result: Dictionary = {}
-	if player != null and player.is_alive():
-		loan_result = goblin_loans.settle_wave(current_wave_index + 1,finance_system)
-	if not loan_result.is_empty() and not results.is_empty():
-		results.back()["loan_settlement"] = loan_result
-	var challenge_result := wave_challenges.settle_wave(current_wave_index + 1, player, finance_system)
-	if not challenge_result.is_empty() and not results.is_empty():
-		results.back()["challenge_settlement"] = challenge_result
-	if finance_system != null: finance_system.last_settlement_results = results.duplicate(true)
-	return results
+		goblin_loans.settle_wave(current_wave_index + 1, finance_system)
+	wave_challenges.settle_wave(current_wave_index + 1, player, finance_system)
+	return []
 
 
 func _record_trade_damage(before: int, after: int, maximum: int) -> void:
@@ -910,11 +879,6 @@ func _record_trade_damage(before: int, after: int, maximum: int) -> void:
 func _record_trade_health(hp: int, maximum: int, shield: int) -> void:
 	if running: goblin_trades.record_health(hp, maximum, shield)
 	if running: wave_challenges.record_health(hp, maximum)
-
-
-func tick_finance(delta: float) -> void:
-	if finance_system != null:
-		finance_system.tick(delta)
 
 
 func get_finance_popup_payload(source: String = "wave_start") -> Dictionary:
@@ -939,39 +903,11 @@ func add_relic(relic_id: String) -> bool:
 	return player != null and player.add_relic(relic_id)
 
 
-func _connect_player_relic_signal() -> void:
-	if player == null:
-		return
-	var relic_added_callable := Callable(self, "_on_player_relic_added")
-	if not player.relic_added.is_connected(relic_added_callable):
-		player.relic_added.connect(relic_added_callable)
-
-
-func _on_player_relic_added(relic_id: String) -> void:
-	if finance_system != null:
-		finance_system.on_relic_added(relic_id)
-
-
 func _connect_finance_system() -> void:
 	if finance_system == null:
 		return
 	if not finance_system.activity_recorded.is_connected(economy_journal.append):
 		finance_system.activity_recorded.connect(economy_journal.append)
-	var changed_callable := Callable(self, "_on_finance_changed")
-	var settled_callable := Callable(self, "_on_interest_settled")
-	if not finance_system.finance_changed.is_connected(changed_callable):
-		finance_system.finance_changed.connect(changed_callable)
-	if not finance_system.interest_settled.is_connected(settled_callable):
-		finance_system.interest_settled.connect(settled_callable)
-
-
-func _on_finance_changed(snapshot: Dictionary) -> void:
-	finance_changed.emit(snapshot.duplicate(true))
-
-
-func _on_interest_settled(result: Dictionary) -> void:
-	run_statistics.record_interest(result)
-	interest_settled.emit(result.duplicate(true))
 
 
 ## Bodies that never consume the ordinary crowd budget. Minibosses arrive on top of
@@ -998,6 +934,8 @@ func ordinary_enemy_count() -> int:
 
 ## Population slots left for ordinary wave bodies.
 func ordinary_spawn_room() -> int:
+	if stress_enemy_limit > 0:
+		return maxi(0, stress_enemy_limit - get_living_enemy_count())
 	return maxi(0, int(_difficulty.enemy_limit) - ordinary_enemy_count())
 
 
@@ -1034,7 +972,9 @@ func _drain_pending_spawns(limit := PENDING_SPAWN_DRAIN_PER_FRAME, deadline := 0
 		return
 	if cleanup_active and not evacuating_phase:
 		return
-	var room := maxi(0, int(_difficulty.enemy_limit) - get_living_enemy_count()) if evacuating_phase else ordinary_spawn_room()
+	var room := ordinary_spawn_room()
+	if evacuating_phase and stress_enemy_limit <= 0:
+		room = maxi(0, int(_difficulty.enemy_limit) - get_living_enemy_count())
 	var budget := mini(mini(room, _pending_spawns.size()), limit)
 	if budget <= 0:
 		return
@@ -1252,6 +1192,8 @@ func calculate_enemy_spawn_count(base_count: int) -> float:
 	var spawn_rate_percent := player.get_stat("enemy_spawn_rate_percent") if player != null else 0.0
 	var wave_multiplier := 1.0 + float(_difficulty.count_growth) * float(maxi(current_wave_index, 0)) / 100.0
 	var scaled_count := maxi(0, int(ceil(float(maxi(base_count, 0)) * float(_difficulty.spawn_count) * wave_multiplier)))
+	if stress_enemy_limit > 0:
+		scaled_count *= 5
 	# A read-only expected count: only real scheduled batches consume the fraction.
 	var erosion_multiplier := float(_wave_erosion_pressure.get("spawn_count_multiplier", 1.0))
 	return StatDefinitions.calculate_enemy_spawn_count(scaled_count, spawn_rate_percent) * erosion_multiplier * int(_difficulty.spawn_count_multiplier)
@@ -1270,7 +1212,10 @@ func _take_enemy_spawn_count(base_count: int) -> int:
 func calculate_spawn_interval(base_interval_ms: float) -> float:
 	var wave_growth := float(_difficulty.interval_growth) * float(maxi(current_wave_index, 0)) / 100.0
 	var density := BattleDifficulty.SPAWN_DENSITY_CURVE[clampi(current_wave_index, 0, BattleDifficulty.SPAWN_DENSITY_CURVE.size() - 1)]
-	return maxf(MIN_SPAWN_INTERVAL_MS, maxf(base_interval_ms, 0.0) * float(_difficulty.spawn_interval) / (1.0 + wave_growth) / density)
+	var interval := maxf(base_interval_ms, 0.0) * float(_difficulty.spawn_interval) / (1.0 + wave_growth) / density
+	if stress_enemy_limit > 0:
+		interval *= 0.25
+	return maxf(MIN_SPAWN_INTERVAL_MS, interval)
 
 
 func calculate_enemy_erosion_pressure(erosion: float) -> Dictionary:
@@ -1285,7 +1230,6 @@ func _build_erosion_enemy_modifiers() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var factors := {
 		"max_hp": float(_wave_erosion_pressure.get("max_hp_multiplier", 1.0)),
-		"armor": float(_wave_erosion_pressure.get("armor_multiplier", 1.0)),
 		"melee_damage": float(_wave_erosion_pressure.get("damage_multiplier", 1.0)),
 		"ranged_damage": float(_wave_erosion_pressure.get("damage_multiplier", 1.0)),
 		"element_damage": float(_wave_erosion_pressure.get("damage_multiplier", 1.0)),
@@ -1318,7 +1262,6 @@ func _build_wave_enemy_modifiers(enemy_type: String = "normal") -> Array[Diction
 			early["id"] = "wave_%d_%s_early" % [current_wave_index + 1, stat]
 			modifiers.append(early)
 	modifiers.append(_build_wave_modifier("move_speed", Modifier.OPERATION_ADD_PERCENT, float(_difficulty.speed_growth) * wave_step))
-	modifiers.append(_build_wave_modifier("armor", Modifier.OPERATION_ADD_FLAT, float(_difficulty.armor_growth) * wave_step))
 	return modifiers
 
 
@@ -1516,8 +1459,7 @@ func _spawn_drop_actions(actions: Array[Dictionary], drop_position: Vector2) -> 
 			pickup_root,
 			player,
 			reward_snapshot,
-			Callable(self, "_on_exp_orb_collected"),
-			Callable(self, "_on_health_pack_collected")
+			Callable(self, "_on_exp_orb_collected")
 		)
 
 
@@ -1538,10 +1480,6 @@ func _on_exp_orb_collected(orb: ExpOrb, exp_amount: int, gold_amount: int) -> vo
 		if exp_out > 0: add_exp_and_gold(exp_out, 0.0, false)
 	else:
 		add_exp_and_gold(exp_out, float(paid_gold), false)
-
-
-func _on_health_pack_collected(_pickup: HealthPack, heal_amount: int) -> void:
-	reward_snapshot.record_health_collection(heal_amount)
 
 
 func _apply_percent_bonus(base_amount: int, stat_id: String) -> int:

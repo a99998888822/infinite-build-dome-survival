@@ -7,6 +7,8 @@ const MAX_BIND_ATTEMPTS: int = 30
 
 var _main_flow_coordinator: MainFlowCoordinator = null
 var battle_root: Node = null
+var battle_scene: PackedScene = BATTLE_ROOT_SCENE
+var program_bow_attributes: Dictionary = {}
 var camp_root: CampRoot = null
 var _bind_attempts: int = 0
 var _bind_failure_reported: bool = false
@@ -86,7 +88,9 @@ func _compose_battle() -> void:
 	var game_root := _get_game_root()
 	if game_root == null:
 		return
-	battle_root = BATTLE_ROOT_SCENE.instantiate()
+	battle_root = battle_scene.instantiate()
+	if battle_root is BattleRoot and battle_root.program_bow_enabled:
+		battle_root.program_bow_attributes = program_bow_attributes
 	if not game_root.add_to_world(battle_root):
 		push_error("[GameSceneDirector] failed to attach battle root to world.")
 		battle_root.queue_free()

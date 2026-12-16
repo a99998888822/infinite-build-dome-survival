@@ -32,15 +32,13 @@ func reset() -> void:
 	_rng.randomize()
 
 
-func prepare(wave: int, principal: int, has_next_wave: bool) -> void:
+func prepare(wave: int, has_next_wave: bool) -> void:
 	if _purchasing or wave < prepared_wave: return
 	if wave != prepared_wave:
 		prepared_wave = wave
 		offer.clear()
 	if not has_next_wave or decided_wave == wave or purchase_count >= config.prices.size(): return
 	var price := int(config.prices[purchase_count])
-	# A later deposit may qualify once. A failed roll remains failed this wave.
-	if principal < maxi(int(config.minimum_principal), price): return
 	decided_wave = wave
 	if _rng.randf() >= float(config.offer_chance): return
 	var candidates: Array[Dictionary] = []
@@ -69,7 +67,7 @@ func purchase(token: String, choice_id: String, finance: BattleFinanceSystem) ->
 	var price := int(offer.price)
 	if int(offer.purchase_index) != purchase_count or price != int(config.prices[purchase_count]):
 		return {"success": false, "reason": "specialization_expired"}
-	if finance.principal < price: return {"success": false, "reason": "insufficient_principal"}
+	if finance.get_current_gold() < price: return {"success": false, "reason": "insufficient_gold"}
 	var player := finance.player
 	if not is_instance_valid(player) or not player.is_alive(): return {"success": false, "reason": "specialization_expired"}
 	_purchasing = true
@@ -90,7 +88,7 @@ func purchase(token: String, choice_id: String, finance: BattleFinanceSystem) ->
 	offer.purchased = true
 	offer.selected_id = choice_id
 	purchase_count += 1
-	if not finance.consume_specialization_principal(price):
+	if not finance.spend_gold(price, "battle_specialization"):
 		offer.purchased = false
 		offer.selected_id = ""
 		purchase_count -= 1
@@ -99,10 +97,10 @@ func purchase(token: String, choice_id: String, finance: BattleFinanceSystem) ->
 		_purchasing = false
 		return {"success": false, "reason": "transaction_busy"}
 	var result := {"success": true, "token": token, "choice_id": choice_id, "name_key": str(choice.name_key),
-		"price": price, "principal": finance.principal, "wave": int(offer.wave), "purchase_count": purchase_count}
+		"price": price, "gold": finance.get_current_gold(), "wave": int(offer.wave), "purchase_count": purchase_count}
 	history.append(result.duplicate(true))
 	player.end_modifier_update()
-	finance.record_specialization_activity(L10n.message("log.finance.specialization_purchased", [str(choice.name_key), price, finance.principal]))
+	finance.record_specialization_activity(L10n.message("log.finance.specialization_purchased", [str(choice.name_key), price, finance.get_current_gold()]))
 	_purchasing = false
 	return result
 

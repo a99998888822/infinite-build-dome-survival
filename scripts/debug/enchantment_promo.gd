@@ -99,7 +99,6 @@ func _run() -> void:
 	if popup == null:
 		_finish()
 		return
-	popup.interest_arrival.stop()
 	session.battle.wave_manager.goblin_trades.cancel()
 	popup.cancel_trade("recording")
 	popup.configure(session.flow.get_preparation_payload())

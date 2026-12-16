@@ -52,9 +52,9 @@ TRIGGERS = {
     "reaction_holy": "光与火触发神圣火焰。",
     "reaction_dark_flame": "暗与火触发暗焰。",
     "reaction_cancel": "光与暗相遇，触发湮灭。",
-    "reaction_conduct": "电火花命中湿润目标，使用导电组合声。",
+    "reaction_conduct": "电火花命中湿润目标，复用电火花本音效，共用音量和重复播放限制。",
     "reaction_thunder_fire": "电火花命中燃烧目标，使用雷火组合声。",
-    "reaction_conduct_strike": "落雷命中湿润目标，使用保留雷鸣主体的导电声。",
+    "reaction_conduct_strike": "落雷命中湿润目标，复用落雷雷鸣，蓄能仍单独播放。",
     "reaction_thunder_fire_strike": "落雷命中燃烧目标，使用雷火轰鸣。",
     "reaction_wet_spread": "风与水接触，扩散湿润。",
     "reaction_ice_expand": "风与冰接触，推进冰霜区域。",
@@ -73,10 +73,8 @@ def collect(previous_numbers=None):
     library = (ROOT/"scripts/audio/combat_sound_library.gd").read_text(encoding="utf-8")
     reuse_match = re.search(r"const SOUND_REUSE: Dictionary = (.+)", library)
     reuse = json.loads(reuse_match.group(1)) if reuse_match else {}
-    retired = {f"assets/audio/sfx/combat/{cue}_01.wav": source for cue, source in reuse.items()}
     labels = {"reaction_conduct": "导电爆裂", "reaction_conduct_strike": "导电雷鸣",
               "reaction_holy": "神圣火焰", "reaction_dark_flame": "暗焰"}
-    source_labels = {"lightning": "电火花", "electric_spark": "落雷", "fire": "火池燃烧"}
     disabled_paths = set(re.findall(r'"res://([^"]+)"', library.split("const DISABLED_PATHS:", 1)[1]))
     disabled = []
     for path in sorted(disabled_paths):
@@ -90,10 +88,6 @@ def collect(previous_numbers=None):
             e["status"] = "active"
         elif e.get("cue"):
             e["description"] = TRIGGERS.get(e["cue"], e["description"])
-        if e["path"] in retired:
-            cue = Path(e["path"]).stem.removesuffix("_01")
-            e.update(title=labels[cue] + " · 旧版留档", category="旧版备用", status="legacy",
-                     description=f"已改为复用{source_labels[retired[e['path']]]}。本文件保留对照，当前游戏不再引用。")
         e["uses"].extend(labels[c] + " · 共用此音效" for c in e.get("cue_ids", []) if c in reuse)
         if key.startswith("settlement/"):
             e["references"] = ["scripts/ui/run_settlement_panel.gd", "data_config/run_settlement.json"]

@@ -32,9 +32,9 @@ const ENEMY_LIMIT := 36
 ## never moves the "remaining enemies" thresholds underneath existing balance data.
 const CROWD_PRESSURE_BASIS := 72
 const BASELINE := {
-	"health": 0.8, "damage": 0.45, "speed": 0.85, "armor": 1.0,
+	"health": 0.8, "damage": 0.45, "speed": 0.85,
 	"spawn_count": 0.15, "spawn_count_multiplier": 1, "spawn_interval": 2.70, "opening_delay": 2.0, "enemy_limit": ENEMY_LIMIT,
-	"hp_growth": 0.24, "damage_growth": 1.5, "speed_growth": 0.5, "armor_growth": 0.5,
+	"hp_growth": 0.24, "damage_growth": 1.5, "speed_growth": 0.5,
 	# Ordinary HP: standard wave 1 = 24, wave 12 = 140; elites keep hp_growth.
 	"normal_hp_growth": 200.0 / (24.0 * 19.0),
 	"count_growth": 6.0, "interval_growth": 2.5, "first_elite_wave": 2, "elite_count": 1.0,
@@ -70,7 +70,7 @@ static func normalize(id: String) -> String:
 static func get_profile(id: String) -> Dictionary:
 	var profile := BASELINE.duplicate(true)
 	profile.merge(PROFILES[normalize(id)], true)
-	for stat in ["health", "damage", "speed", "armor"]:
+	for stat in ["health", "damage", "speed"]:
 		profile[stat] = float(profile[stat]) * float(profile.stat_multiplier)
 	return profile
 

@@ -28,11 +28,11 @@ economy.price.wave_income_rules,"
 本波战斗金币 %d；每 200 金币附加 1，最多为基础、波次和购买次数合计的 10%%。","
 Combat gold this wave: %d. Each 200 gold adds 1, capped at 10%% of the combined base, wave and purchase costs."
 economy.sanity.rules,"
-理智达到100时按原有价格交易、获得全额利息；低于0后代价继续增加。
+理智达到100时按原有价格交易；低于0后代价继续增加。
 购买修正包含武器、升级和遗物；出售修正包含武器和附魔。","
-At 100 Sanity, trade at normal prices and receive full interest. Costs keep rising below 0.
+At 100 Sanity, trade at normal prices. Costs keep rising below 0.
 Purchase adjustments apply to weapons, upgrades and relics; sale adjustments apply to weapons and enchantments."
-economy.sanity.summary,理智 %s：购买价格 +%s%%，出售收益 −%s%%，利息收益 −%s%%。,"Sanity %s: purchase prices +%s%%, sale proceeds −%s%%, interest income −%s%%."
+economy.sanity.summary,理智 %s：购买价格 +%s%%，出售收益 −%s%%。,"Sanity %s: purchase prices +%s%%, sale proceeds −%s%%."
 item.effect.buff,增益,Buff
 item.effect.element,元素,Elemental
 item.effect.spell,法术,Spell
@@ -61,8 +61,6 @@ stat.category.movement,移动,Movement
 stat.category.projectiles,投射物,Projectiles
 stat.category.survival,生存,Survival
 stat.category.waves,波次,Waves
-stat.control_strength.description,所有软控、硬控持续时间乘以（1 + 控制强度 / 100），再受敌人控制抗性修正；保留雷电连锁目标数加成。,"Multiplies all soft and hard crowd-control durations by (1 + Control Strength / 100), before enemy resistance. Retains the bonus to lightning chain targets."
-stat.control_strength.name,控制强度,Control Strength
 stat.crit_chance.description,攻击造成暴击的概率。,Chance for an attack to critically hit.
 stat.crit_chance.name,暴击率,Crit Chance
 stat.crit_damage.description,暴击时的伤害百分比，150表示造成150%伤害。,Damage percentage on a critical hit. 150 means 150% damage.
@@ -89,8 +87,6 @@ stat.experience_bonus.description,经验获取百分比加成。,Percentage bonu
 stat.experience_bonus.name,经验获取加成,XP Gain
 stat.gold.name,金币,Gold
 stat.health.short_name,生命,HP
-stat.health_pickup_bonus.description,血包拾取后的固定生命恢复量加成，可为负，不影响血包掉落概率。,Flat bonus to health restored by pickups. Can be negative; does not affect their drop chance.
-stat.health_pickup_bonus.name,血包恢复量加成,Health Pickup Bonus
 stat.health_regen.description,每秒恢复的生命值；负值会抵扣正向回血，战斗结算时以 0 为下限（不会掉血），面板仍显示真实数值。,"Health restored each second. Negative values offset positive regeneration; the combat result is floored at 0, so this cannot drain HP. The panel shows the actual stat."
 stat.health_regen.name,每秒回血,HP Regen/s
 stat.humanity.description,理智初始为100，不设上下限。低于100时购买更贵、出售收益和利息降低；达到100时按原有价格和全额利息结算。,"Sanity starts at 100 and has no upper or lower bound. Below 100, purchases cost more and sale proceeds and interest decrease. At 100, prices and interest are normal."

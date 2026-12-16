@@ -29,10 +29,10 @@ uniform float clump_window = 0.026;
 // 4x4 art-pixel grid, where a screen-space derivative is zero inside a block and
 // explodes at its edge, so the band must not depend on dFdx.
 uniform float seam_band = 0.022;
-// Seam style: 0 = ordered Bayer checker, 1 = random speckle (messier, closer to the
-// reference path edge). Kept as a switch while the look is being chosen.
+// Battle review styles: 3 = scattered border, 4 = soil-to-grass pixel density.
 uniform float seam_mode = 0.0;
 // Pale sand patches (reference: the path has lighter and darker sand areas).
+uniform bool show_sand_patches = true;
 uniform float sand_patch_scale = 300.0;
 uniform float sand_patch_threshold = 0.54;
 uniform float sand_patch_soft = 0.10;
@@ -87,6 +87,7 @@ uniform bool grass_tone_blocks = true;
 // Sand litter: fine 1 px grit, no chunky shapes.
 uniform bool show_grains = true;
 uniform float grain_rate = 0.05;
+uniform float sand_grain_rate = 0.0;
 // Sparse bright specks on grass, using the highlight colour of the tuft art. Density
 // stays far below the soil grain (0.04) so they read as occasional single pixels.
 uniform float spark_rate = 0.0015;
@@ -102,6 +103,7 @@ uniform vec4 grass_low = vec4(0.275, 0.420, 0.212, 1.0);
 uniform vec4 grass_deep = vec4(0.216, 0.341, 0.165, 1.0);
 uniform vec4 dirt_mid = vec4(0.545, 0.480, 0.330, 1.0);
 uniform vec4 dirt_pale = vec4(0.610, 0.545, 0.395, 1.0);
+uniform vec4 sand_grain_color = vec4(0.685, 0.615, 0.455, 1.0);
 uniform vec4 dirt_low = vec4(0.460, 0.400, 0.270, 1.0);
 uniform vec4 dirt_deep = vec4(0.380, 0.335, 0.235, 1.0);
 
@@ -135,11 +137,13 @@ vec3 th_dirt_color(vec2 p, float litter) {
 	// straight through the middle of the field. Depth comes from grit and shadow.
 	vec3 col = dirt_mid.rgb;
 	// Pale sand patches with a scattered edge, so the path is not one flat tone.
-	float patch = th_fbm(p / max(sand_patch_scale, 8.0), 2, seed + 57.0, 0.5);
-	float soft = max(sand_patch_soft, 0.001);
-	float ramp = clamp((patch - (sand_patch_threshold - soft)) / (2.0 * soft), 0.0, 1.0);
-	if (th_hash12(p, seed + 59.0) < ramp * ramp) {
-		col = dirt_pale.rgb;
+	if (show_sand_patches) {
+		float patch = th_fbm(p / max(sand_patch_scale, 8.0), 2, seed + 57.0, 0.5);
+		float soft = max(sand_patch_soft, 0.001);
+		float ramp = clamp((patch - (sand_patch_threshold - soft)) / (2.0 * soft), 0.0, 1.0);
+		if (th_hash12(p, seed + 59.0) < ramp * ramp) {
+			col = dirt_pale.rgb;
+		}
 	}
 	float grit = th_value_noise(p / 2.6, seed + 23.0);
 	float grain = th_hash12(p, seed + 19.0);
@@ -270,6 +274,9 @@ float th_field(vec2 p) {
 	// "a different piece of ground" instead of one global noise.
 	float t = threshold + (block - 0.5) * threshold_var;
 	float d = field - t;
+	if (seam_mode >= 3.5) {
+		return d;
+	}
 
 	// Ragged seam: coarse clump noise nudges the iso-line, then a dense ordered
 	// dither band (2-3 px) knits the two materials together.
@@ -331,10 +338,26 @@ vec3 th_ground_color(vec2 p, float litter) {
 	float signed_field = th_field(p);
 	vec2 ground = vec2(p.x, p.y / max(projection_y, 0.05));
 	float block = th_fbm(ground / max(block_scale, 8.0), 2, seed + 13.0, 0.5);
+	vec3 grass_color = th_grass_color(block);
 	float seam_dist = abs(signed_field);
+	float speckle_band = seam_band * 1.5;
+	if (seam_mode >= 3.5 && seam_dist < speckle_band) {
+		// Use the signed field to change the share of whole grass pixels across the seam.
+		float grass_coverage = smoothstep(-speckle_band, speckle_band, signed_field);
+		if (th_hash12(p, seed + 271.0) < grass_coverage) {
+			return grass_color;
+		}
+		if (show_grains && signed_field <= 0.0 && seam_dist < seam_band) {
+			float edge_weight = smoothstep(-seam_band, 0.0, signed_field);
+			if (th_hash12(p, seed + 283.0) < sand_grain_rate * edge_weight) {
+				return sand_grain_color.rgb;
+			}
+		}
+		return th_dirt_color(p, litter);
+	}
 	vec3 col;
 	if (signed_field > 0.0) {
-		col = th_grass_color(block);
+		col = grass_color;
 		if (show_seam_rim && seam_dist < rim_width) {
 			col = grass_mid.rgb;
 		}
@@ -348,8 +371,8 @@ vec3 th_ground_color(vec2 p, float litter) {
 	// Reference border detail: a two-way spray of high-contrast pixels across the
 	// transition zone - pale sand dots on the grass side, dark green dots on the sand
 	// side. This is what makes the reference border read as "messy pixels".
-	if (seam_mode > 2.5 && seam_dist < seam_band * 1.5) {
-		float near = 1.0 - clamp(seam_dist / max(seam_band * 1.5, 0.0001), 0.0, 1.0);
+	if (seam_mode > 2.5 && seam_mode < 3.5 && seam_dist < speckle_band) {
+		float near = 1.0 - clamp(seam_dist / max(speckle_band, 0.0001), 0.0, 1.0);
 		float roll = th_hash12(p, seed + 271.0);
 		if (roll < near * 0.15) {
 			// pale sand dot

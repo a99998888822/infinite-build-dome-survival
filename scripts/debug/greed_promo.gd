@@ -73,7 +73,7 @@ func _run() -> void:
 	session = RecordingSession.new()
 	add_child(session)
 	var config := RecordingSession.default_config()
-	config.merge({"wave": 1 if take == "night" else 6, "gold": 12, "principal": 0,
+	config.merge({"wave": 1 if take == "night" else 6, "gold": 12,
 		"level": 10, "countdown": 0, "hud": true, "relics": [],
 		"weapons": [{"id": HAMMER, "level": 3 if take == "night" else 5,
 			"attachments": [] if take == "night" else ["scroll_multishot", "scroll_electric_spark", "scroll_wisdom"]},
@@ -239,7 +239,6 @@ func _prepare_sale() -> void:
 	popup = session.game.find_child("FinancePopup", true, false) as FinancePopup
 	check(popup != null and popup.visible, "Bank should be visible")
 	if popup == null: return
-	popup.interest_arrival.skip()
 	manager.goblin_trades._rng.seed = 10252026
 	for attempt in 64:
 		if str(manager.goblin_trades.offer.get("id", "")) == "weapon_buyout": break

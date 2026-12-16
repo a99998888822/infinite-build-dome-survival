@@ -61,7 +61,7 @@ func _run() -> void:
 	session = RecordingSession.new()
 	add_child(session)
 	var config := RecordingSession.default_config()
-	config.merge({"entry": "bank", "wave": 4, "level": 10, "gold": 200, "principal": 1000,
+	config.merge({"entry": "bank", "wave": 4, "level": 10, "gold": 200,
 		"countdown": 0, "relics": [], "weapons": [{"id": "weapon_earth_hammer", "level": 5, "attachments": []}]}, true)
 	var error := await session.prepare(config)
 	check(error.is_empty(), error)

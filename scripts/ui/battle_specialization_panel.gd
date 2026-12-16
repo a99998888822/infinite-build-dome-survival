@@ -4,7 +4,7 @@ class_name BattleSpecializationPanel
 signal purchase_requested(token: String, choice_id: String)
 
 var offer: Dictionary = {}
-var principal := 0
+var gold := 0
 var selected := -1
 var heading: Label
 var card_row: HBoxContainer
@@ -84,12 +84,12 @@ func _label(value: String, color: Color, parent: Control = null) -> Label:
 	return item
 
 
-func configure(next_offer: Dictionary, next_principal: int) -> void:
+func configure(next_offer: Dictionary, next_gold: int) -> void:
 	if str(next_offer.get("token", "")) != str(offer.get("token", "")):
 		selected = -1
 		_scroll.scroll_vertical = 0
 	offer = next_offer.duplicate(true)
-	principal = next_principal
+	gold = next_gold
 	if bool(offer.get("purchased", false)):
 		for i in offer.choices.size():
 			if str(offer.choices[i].id) == str(offer.selected_id): selected = i
@@ -109,11 +109,11 @@ func _submit() -> void:
 
 
 func refresh() -> void:
-	if heading == null: return
+	if heading == null or offer.is_empty(): return
 	var choices: Array = offer.get("choices", [])
 	var purchased := bool(offer.get("purchased", false))
 	var price := int(offer.get("price", 0))
-	var enough := principal >= price
+	var enough := gold >= price
 	heading.text = L10n.text("ui.bank.specialization.completed") % L10n.text(str(choices[selected].name_key)) if purchased and selected >= 0 else L10n.text("ui.bank.specialization.title")
 	for i in cards.size():
 		cards[i].visible = i < choices.size()
@@ -138,13 +138,13 @@ func refresh() -> void:
 		FinanceUIStyle.label(marks[i], 20, FinanceUIStyle.GOLD if active else FinanceUIStyle.MUTED)
 		cards[i].modulate = Color.WHITE if not purchased or active else Color(0.72, 0.72, 0.72)
 	if purchased:
-		quote.text = L10n.text("ui.bank.specialization.paid") % [price, principal]
+		quote.text = L10n.text("ui.bank.specialization.paid") % [price, gold]
 		note.text = L10n.text("ui.bank.specialization.done_hint")
 	elif not enough:
-		quote.text = L10n.text("ui.bank.specialization.shortfall") % [principal, price, price - principal]
+		quote.text = L10n.text("ui.bank.specialization.shortfall") % [gold, price, price - gold]
 		note.text = L10n.text("ui.bank.specialization.shortfall_hint")
 	else:
-		quote.text = L10n.text("ui.bank.specialization.principal_preview") % [principal, int(offer.get("principal_after_payment", principal - price))]
+		quote.text = L10n.text("ui.bank.specialization.gold_preview") % [gold, int(offer.get("gold_after_payment", gold - price))]
 		note.text = L10n.text("ui.bank.specialization.select_hint" if selected < 0 else "ui.bank.specialization.confirm_hint")
 	confirm.disabled = purchased or selected < 0 or not enough or choices.is_empty()
 	confirm.text = L10n.text("ui.bank.specialization.purchased") if purchased else (L10n.text("ui.bank.specialization.insufficient") if not enough else (L10n.text("ui.bank.specialization.select_first") if selected < 0 else L10n.text("ui.bank.specialization.confirm") % price))

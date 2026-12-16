@@ -34,9 +34,16 @@ Combat gold this wave: %d. Each 200 gold adds 1, capped at 10%% of the combined 
 "
 理智达到100时按原有价格交易、获得全额利息；低于0后代价继续增加。
 购买修正包含武器、升级和遗物；出售修正包含武器和附魔。","
-理智达到100时按原有价格交易、获得全额利息；低于0后代价继续增加。
+理智达到100时按原有价格交易；低于0后代价继续增加。
 购买修正包含武器、升级和遗物；出售修正包含武器和附魔。","
-At 100 Sanity, trade at normal prices and receive full interest. Costs keep rising below 0.
+At 100 Sanity, trade at normal prices. Costs keep rising below 0.
+Purchase adjustments apply to weapons, upgrades and relics; sale adjustments apply to weapons and enchantments."
+"
+理智达到100时按原有价格交易；低于0后代价继续增加。
+购买修正包含武器、升级和遗物；出售修正包含武器和附魔。","
+理智达到100时按原有价格交易；低于0后代价继续增加。
+购买修正包含武器、升级和遗物；出售修正包含武器和附魔。","
+At 100 Sanity, trade at normal prices. Costs keep rising below 0.
 Purchase adjustments apply to weapons, upgrades and relics; sale adjustments apply to weapons and enchantments."
 "
 秒怪适应：本波小怪生命额外+%d%%，小Boss额外+%d%%。","
@@ -136,7 +143,9 @@ WASD / 方向键移动,WASD / 方向键移动,WASD / arrows to move
 一键购买,一键购买,Buy all
 上一步,上一步,Previous
 下一步,下一步,Next
+下一波出现保险箱；存活且保险箱未被摧毁，获得 150 金币。,下一波出现保险箱；存活且保险箱未被摧毁，获得 150 金币。,A vault appears next wave. Survive and keep it intact to gain 150 gold.
 下一波受到的生命伤害-30%；每抵消1点伤害消耗{单价}本金，本金耗光后失效。,下一波受到的生命伤害-30%；每抵消1点伤害消耗{单价}本金，本金耗光后失效。,Next wave's health damage -30%; each point prevented costs {单价} principal. Expires when principal runs out.
+下一波帮我守住这个保险箱。,下一波帮我守住这个保险箱。,Protect this vault for me next wave.
 下一波开始额外出现一个强力boss，击败后，欠款-{动态值}；如果时间结束未能击杀，则欠款+{动态值},下一波开始额外出现一个强力boss，击败后，欠款-{动态值}；如果时间结束未能击杀，则欠款+{动态值},An extra powerful boss appears at the start of the next wave. Defeat it to reduce debt by {动态值}; if it survives the time limit debt increases by {动态值}
 下一波怪物生命+30%，存活后金币+{动态值},下一波怪物生命+30%，存活后金币+{动态值},Next wave's monster health +30%; survive to gain {动态值} gold
 下一波挑战：本金 +%d（当前 %d）,下一波挑战：本金 +%d（当前 %d）,Next-wave challenge: principal +%d (now %d)
@@ -188,7 +197,7 @@ They return on your next visit."
 伤害加成,伤害加成,Damage Bonus
 伤害升级,伤害升级,Damage
 伤害总量,伤害总量,Damage Dealt
-伤害总量占 %d%% 权重，参考 %d 点；只统计实际扣除的血量，溢出伤害不计。,伤害总量占 %d%% 权重，参考 %d 点；只统计实际扣除的血量，溢出伤害不计。,Damage dealt carries %d%% of the budget; reference %d removed hit points. Overkill is ignored.
+伤害总量占 %d%% 权重，参考 %d 点；只统计实际扣除的血量，溢出伤害不计。,总伤害达到 %d 位，基础 %d 点，此后每多一位 ×%s。只统计实际扣除的血量。,"Damage reached %d digits: %d base points, then ×%s per extra digit. Overkill is ignored."
 伤害次数 [color=#7FD88F]+1[/color],伤害次数 [color=#7FD88F]+1[/color],Damage ticks [color=#7FD88F]+1[/color]
 伤害范围,伤害范围,Damage Area
 伤害范围 +15，元素伤害 +1。,伤害范围 +15，元素伤害 +1。,Damage Area +15; Elemental Damage +1.
@@ -200,11 +209,13 @@ They return on your next visit."
 位移,位移,Mobility
 余震沙漏,余震沙漏,Aftershock Hourglass
 你当前使用 WASD 模式；指引不会修改已有设置。,你当前使用 WASD 模式；指引不会修改已有设置。,You currently use WASD. This guide keeps your existing settings.
-你的钱就在这里，我替你保管一会,你的钱就在这里，我替你保管一会,Your money is right here. I'll hold it for a while.
+你的钱就在这里，我替你保管一会,下一波帮我守住这个保险箱。,Protect this vault for me next wave.
 使用方向键 / WASD 移动,使用方向键 / WASD 移动,Move with arrows / WASD
-使用本金升级：%s → Lv.%d，本金 -%d,使用本金升级：%s → Lv.%d，本金 -%d,Principal upgrade: %s → Lv.%d; principal -%d
+使用本金升级：%s → Lv.%d，本金 -%d,使用金币升级：%s → Lv.%d，金币 -%d,Gold upgrade: %s → Lv.%d; gold -%d
+使用金币升级：%s → Lv.%d，金币 -%d,使用金币升级：%s → Lv.%d，金币 -%d,Gold upgrade: %s → Lv.%d; gold -%d
 侵蚀,侵蚀,Corruption
-侵蚀 +20、利率 +1%、本金 +100、幸运 +10。,侵蚀 +20、利率 +1%、本金 +100、幸运 +10。,Corruption +20; Interest Rate +1%; Principal +100; Luck +10.
+侵蚀 +20、利率 +1%、本金 +100、幸运 +10。,侵蚀 +20、金币 +100、幸运 +10。,Corruption +20; Gold +100; Luck +10.
+侵蚀 +20、金币 +100、幸运 +10。,侵蚀 +20、金币 +100、幸运 +10。,Corruption +20; Gold +100; Luck +10.
 侵蚀度,侵蚀度,Corruption
 侵蚀敌人属性压力,侵蚀敌人属性压力,Corruption Enemy Scaling
 保存失败，返回时重试,保存失败，返回时重试,Save failed; retrying when you return
@@ -295,7 +306,7 @@ Shockwave hits [color=#7FD88F]+1[/color]"
 免费刷新（%d）,免费刷新（%d）,Free reroll (%d)
 全屏显示 · 摇杆移动 · 武器自动攻击,全屏显示 · 摇杆移动 · 武器自动攻击,Fullscreen · Joystick movement · Automatic attacks
 全屏：,全屏：,Fullscreen:
-全覆钢甲、持巨盾与单手锤的小Boss，基础生命独立设为600，不再按普通怪生命倍增，护甲2倍。首波不生成；第2波起每波至少1只，基础期望取1与波次/8的较大值，再乘难度倍率；侵蚀最多增加100%，单波最多9只。波初按期望抽取数量，仅前半段生成。与普通怪一起受侵蚀的生命、攻击、护甲加成影响。玩家进入240距离且冷却就绪时蓄力1秒，再用0.16秒冲刺挥锤；无箭头直角矩形预警内部不透明度12%，两侧红色边缘及方粒脉动。遗物选择奖励落地即计入衰减，拾取后通过升级奖励弹窗选择。,全覆钢甲、持巨盾与单手锤的小Boss，基础生命独立设为600，不再按普通怪生命倍增，护甲2倍。首波不生成；第2波起每波至少1只，基础期望取1与波次/8的较大值，再乘难度倍率；侵蚀最多增加100%，单波最多9只。波初按期望抽取数量，仅前半段生成。与普通怪一起受侵蚀的生命、攻击、护甲加成影响。玩家进入240距离且冷却就绪时蓄力1秒，再用0.16秒冲刺挥锤；无箭头直角矩形预警内部不透明度12%，两侧红色边缘及方粒脉动。遗物选择奖励落地即计入衰减，拾取后通过升级奖励弹窗选择。,"A miniboss in full plate with a greatshield and hammer. Base HP is 600 independently of normal-enemy scaling; armor is doubled. Does not spawn in wave 1. From wave 2 onward, at least 1 appears per wave. The base expected count is the larger of 1 and wave/8, multiplied by the difficulty factor, increased by up to 100% through Corruption, and capped at 9 per wave. The count is rolled at wave start; spawns occur in the first half. Corruption also increases its HP, damage, and armor. When the player is within 240 range and its cooldown is ready, it charges for 1 second, then dashes and swings over 0.16 seconds. Its rectangular warning has no arrow, 12% interior opacity, red edges, and pulsing square particles. Relic rewards count toward diminishing drops as soon as they land; collect them to choose through the reward panel."
+全覆钢甲、持巨盾与单手锤的小Boss，基础生命独立设为600，不再按普通怪生命倍增。首波不生成；第2波起每波至少1只，基础期望取1与波次/8的较大值，再乘难度倍率；侵蚀最多增加100%，单波最多9只。波初按期望抽取数量，仅前半段生成。与普通怪一起受侵蚀的生命、攻击加成影响。玩家进入240距离且冷却就绪时蓄力1秒，再用0.16秒冲刺挥锤；无箭头直角矩形预警内部不透明度12%，两侧红色边缘及方粒脉动。遗物选择奖励落地即计入衰减，拾取后通过升级奖励弹窗选择。,全覆钢甲、持巨盾与单手锤的小Boss，基础生命独立设为600，不再按普通怪生命倍增。首波不生成；第2波起每波至少1只，基础期望取1与波次/8的较大值，再乘难度倍率；侵蚀最多增加100%，单波最多9只。波初按期望抽取数量，仅前半段生成。与普通怪一起受侵蚀的生命、攻击加成影响。玩家进入240距离且冷却就绪时蓄力1秒，再用0.16秒冲刺挥锤；无箭头直角矩形预警内部不透明度12%，两侧红色边缘及方粒脉动。遗物选择奖励落地即计入衰减，拾取后通过升级奖励弹窗选择。,"A miniboss in full plate with a greatshield and hammer. Base HP is 600 independently of normal-enemy scaling. Does not spawn in wave 1. From wave 2 onward, at least 1 appears per wave. The base expected count is the larger of 1 and wave/8, multiplied by the difficulty factor, increased by up to 100% through Corruption, and capped at 9 per wave. The count is rolled at wave start; spawns occur in the first half. Corruption also increases its HP and damage. When the player is within 240 range and its cooldown is ready, it charges for 1 second, then dashes and swings over 0.16 seconds. Its rectangular warning has no arrow, 12% interior opacity, red edges, and pulsing square particles. Relic rewards count toward diminishing drops as soon as they land; collect them to choose through the reward panel."
 全部,全部,All
 全部伤害增加20%,全部伤害增加20%,All damage +20%
 共 %d 个,共 %d 个,Total: %d
@@ -314,7 +325,6 @@ Shockwave hits [color=#7FD88F]+1[/color]"
 冷却结束时自动弹开周围敌人，喷出火圈并点燃。投射物数量增加火圈数；分裂在外沿生成小火簇。,冷却结束时自动弹开周围敌人，喷出火圈并点燃。投射物数量增加火圈数；分裂在外沿生成小火簇。,Automatically pushes nearby enemies away and releases burning fire rings when ready. Projectiles add rings; Split creates small flares around the outer edge.
 冻结时间,冻结时间,Freeze Duration
 准备完成后，点击开始下一波。,准备完成后，点击开始下一波。,"When ready, start the next wave."
-凝时琥珀,凝时琥珀,Stilltime Amber
 出售 · %d 金币,出售 · %d 金币,Sell · %d Gold
 出售后，附魔自动归还背包,出售后，附魔自动归还背包,Enchantments return to inventory when sold
 出售失败，物品已恢复。,出售失败，物品已恢复。,Sale failed. The item was restored.
@@ -353,7 +363,7 @@ Base resale value %d; Sanity loss %d."
 利率 + 1.5%,利率 + 1.5%,Interest Rate +1.5%
 利率 + 2 个百分点；每满 5 侵蚀度再提供利率 + 0.2 个百分点；每波开始时侵蚀度 + 3；每局最多持有 1 件,利率 + 2 个百分点；每满 5 侵蚀度再提供利率 + 0.2 个百分点；每波开始时侵蚀度 + 3；每局最多持有 1 件,"Interest Rate +2 percentage points, plus another +0.2 per full 5 Corruption. Corruption +3 at each wave start. Stack limit: 1 per run."
 利率 + 4 个百分点；每波结束理智值 - 1；每局最多持有 1 件,利率 + 4 个百分点；每波结束理智值 - 1；每局最多持有 1 件,Interest Rate +4 percentage points; Sanity −1 at each wave end. Stack limit: 1 per run.
-利率 + 5%；每波开始自动注入你当前持有金币 10% 的免费本金,利率 + 5%；每波开始自动注入你当前持有金币 10% 的免费本金,"Interest Rate +5%. At each wave start, gain free Principal equal to 10% of your current gold."
+利率 + 5%；每波开始自动注入你当前持有金币 10% 的免费本金,每波开始获得当前持有金币的 10%，每件每波最多获得 50 金币,"Gain 10% of carried gold at the start of each wave, capped at 50 gold per copy per wave."
 利率 +1 个百分点；每波最多触发一次，收到正数利息后利率再 +0.2 个百分点（最多持有8本）,利率 +1 个百分点；每波最多触发一次，收到正数利息后利率再 +0.2 个百分点（最多持有8本）,"Interest Rate +1 percentage point. At most once per wave, each positive interest payment grants another +0.2 percentage points. Up to 8 copies."
 利率+3%，每回合理智-1。,利率+3%，每回合理智-1。,Interest Rate +3%. Sanity −1 each wave.
 利率训练,利率训练,Interest Rate Training
@@ -373,12 +383,14 @@ Base resale value %d; Sanity loss %d."
 办理后本金：%d → %d,办理后本金：%d → %d,Principal after transaction: %d → %d
 加入QQ群 1042673422,加入QQ群 1042673422,Join QQ group 1042673422
 医疗削减方案,医疗削减方案,Medical Cutbacks
-升级 · %d本金,升级 · %d本金,Upgrade · %d principal
+升级 · %d本金,升级 · %d金币,Upgrade · %d gold
+升级 · %d金币,升级 · %d金币,Upgrade · %d gold
 升级不增加最大生命值,升级不增加最大生命值,No Max HP from levels
 升级后解锁,升级后解锁,Unlocked after purchase
 升级后：%s,升级后：%s,After upgrade: %s
 升级奖励,升级奖励,Level-Up Reward
-升级完成，本波本金升级次数已使用。,升级完成，本波本金升级次数已使用。,Upgrade complete. This wave's principal upgrade has been used.
+升级完成，本波本金升级次数已使用。,升级完成，本波金币升级次数已使用。,Upgrade complete. This wave's gold upgrade has been used.
+升级完成，本波金币升级次数已使用。,升级完成，本波金币升级次数已使用。,Upgrade complete. This wave's gold upgrade has been used.
 升级属性汇总,升级属性汇总,Permanent bonuses
 升级已生效,升级已生效,Upgrade applied
 升级已重置,升级已重置,Upgrades reset
@@ -427,6 +439,7 @@ This is a static example. Click Next to continue."
 向瞄准方向扇形散射金币，受到远程伤害和本金双加成,向瞄准方向扇形散射金币，受到远程伤害和本金双加成,Scatters coins in a cone toward your aim. Scales with Ranged Damage and Principal.
 否,否,No
 吸取 %d · 税费 %d（%d%%）· 实收 %d,吸取 %d · 税费 %d（%d%%）· 实收 %d,Swept %d · Cut %d (%d%%) · Received %d
+吸取金币,吸取金币,Gold collected
 吸金罗盘,吸金罗盘,Gold Compass
 吸附附近敌人0.85秒，造成一次45%元素伤害并施加2秒致盲,吸附附近敌人0.85秒，造成一次45%元素伤害并施加2秒致盲,"Pulls nearby enemies for 0.85 seconds, deals 45% Elemental Damage once, and blinds them for 2 seconds."
 周期分红钟,周期分红钟,Dividend Clock
@@ -445,6 +458,7 @@ Photosensitivity: the next hit deals 30% more damage, then consumes the effect."
 哥布林交易,哥布林交易,Goblin Bargain
 哥布林交易：理智-%d（本局累计-%d）,哥布林交易：理智-%d（本局累计-%d）,Goblin Bargain: Sanity −%d (−%d total this run)
 哥布林包赚，但不包活哈哈哈！,哥布林包赚，但不包活哈哈哈！,"A goblin guarantees profit, not survival! Hahaha!"
+哥布林收取手续费（%d%%）,哥布林收取手续费（%d%%）,Goblin service fee (%d%%)
 哥布林教你地下城,哥布林教你地下城,Goblin's Guide to Dungeons
 哥布林特许状,哥布林特许状,Goblin Trade Charter
 哥布林贷款,哥布林贷款,Goblin Loan
@@ -459,7 +473,8 @@ Photosensitivity: the next hit deals 30% more damage, then consumes the effect."
 商店折扣 +8%；最多持有3件,商店折扣 +8%；最多持有3件,Shop Discount +8%; Maximum 3 copies
 商店议价,商店议价,Shop bargaining
 商店议价训练,商店议价训练,Shop Bargaining Training
-商店选择数量 +1；利率 +2 个百分点,商店选择数量 +1；利率 +2 个百分点,Shop Choices +1; Interest Rate +2 percentage points
+商店选择数量 +1,商店选择数量 +1,Shop offers +1.
+商店选择数量 +1；利率 +2 个百分点,商店选择数量 +1,Shop offers +1.
 商店选择数量 +1；商店折扣 +5%,商店选择数量 +1；商店折扣 +5%,Shop Choices +1; Shop Discount +5%
 商店选择数量加成,商店选择数量加成,Extra Shop Offers
 商店选项,商店选项,Shop options
@@ -475,10 +490,7 @@ Photosensitivity: the next hit deals 30% more damage, then consumes the effect."
 圣质银杯,圣质银杯,Holy Silver Chalice
 地堡 · %d 米,地堡 · %d 米,BUNKER · %d m
 地堡吸取 %d 金币，收税 %d（%d%%），到手 %d。,地堡吸取 %d 金币，收税 %d（%d%%），到手 %d。,"The bunker swept %d gold, took %d (%d%%) and paid out %d."
-地堡吸取金币,地堡吸取金币,Gold swept up
 地堡扣税后到手 %d 金币,地堡扣税后到手 %d 金币,Received %d gold after the bunker cut
-地堡清点 · 第 %d 波,地堡清点 · 第 %d 波,BUNKER SHAKEDOWN · WAVE %d
-地堡税费（%d%%）,地堡税费（%d%%）,Bunker cut (%d%%)
 地平线星仪,地平线星仪,Horizon Orrery
 场地扩张,场地扩张,Field Expansion
 坤舆秘仪书,坤舆秘仪书,Tome of Earthly Rites
@@ -552,7 +564,8 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 局内商店价格折扣；10 表示商店价格降低 10%，负值表示涨价；多个来源逐层乘算叠加。,局内商店价格折扣；10 表示商店价格降低 10%，负值表示涨价；多个来源逐层乘算叠加。,Shop price discount. 10 means prices are 10% lower; negative values raise prices. Multiple sources multiply sequentially.
 局内掉落概率加成。附魔采用递减收益：正加成最多提高40%，负加成最多降低75%；其余掉落仍按百分比计算。,局内掉落概率加成。附魔采用递减收益：正加成最多提高40%，负加成最多降低75%；其余掉落仍按百分比计算。,Bonus to drop chances. Enchantment drops have diminishing returns: positive bonuses increase the rate by up to 40%; negative bonuses reduce it by up to 75%. Other drops use percentage scaling.
 屏障结晶,屏障结晶,Barrier Crystal
-展开 / 收起本局经济日志；查看战斗收入、结息与存取款,展开 / 收起本局经济日志；查看战斗收入、结息与存取款,"Show / hide this run's economic log: combat income, interest, deposits and withdrawals"
+展开 / 收起本局经济日志；查看战斗收入、结息与存取款,展开 / 收起本局经济日志；查看战斗收入、购买与贷款,"Show / hide this run's economic log: combat income, purchases and loans"
+展开 / 收起本局经济日志；查看战斗收入、购买与贷款,展开 / 收起本局经济日志；查看战斗收入、购买与贷款,"Show / hide this run's economic log: combat income, purchases and loans"
 展开 / 收起玩家属性,展开 / 收起玩家属性,Show / hide character stats
 属性升级  Lv.%d  →  Lv.%d,属性升级  Lv.%d  →  Lv.%d,Stat upgrade  Lv.%d → Lv.%d
 属性总览,属性总览,Stat Overview
@@ -568,7 +581,8 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 已应用的营地成长,已应用的营地成长,Applied camp bonuses
 已拥有此武器,已拥有此武器,Weapon already owned
 已接受,已接受,Accepted
-已支付 %d 本金 · 剩余 %d,已支付 %d 本金 · 剩余 %d,Paid %d principal · Remaining %d
+已支付 %d 本金 · 剩余 %d,已支付 %d 金币 · 剩余 %d,Paid %d gold · Remaining %d
+已支付 %d 金币 · 剩余 %d,已支付 %d 金币 · 剩余 %d,Paid %d gold · Remaining %d
 已有复活次数用尽后自动触发。先消耗%d本金，再按扣款后的最大生命恢复%s%%；不增加随身金币，也不占用银行操作次数。,已有复活次数用尽后自动触发。先消耗%d本金，再按扣款后的最大生命恢复%s%%；不增加随身金币，也不占用银行操作次数。,"Automatically triggers when other revives are exhausted. Costs %d principal, then restores %s%% of max HP calculated after payment. Adds no carried gold and does not use a bank action."
 已有复活次数用尽后，若本金至少1000，致死伤害会消耗500本金并恢复扣款后最大生命的50%；每局仅触发一次，最多持有 1 件,已有复活次数用尽后，若本金至少1000，致死伤害会消耗500本金并恢复扣款后最大生命的50%；每局仅触发一次，最多持有 1 件,"After all other Revives are spent, if Principal is at least 1,000, lethal damage consumes 500 Principal and restores 50% of your Max HP after payment. Triggers once per run. Stack limit: 1."
 已满级,已满级,Max Level
@@ -636,12 +650,13 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 不足不扣款，按合同利率计复利。","Currently due: %d gold. Your wallet is checked after all interest at the end of wave %d.
 No partial payment is taken. Unpaid debt compounds at the contract rate."
 当前有效利率，默认 5；支持小数成长。名义利息为 ceil(本金×利率/100)，再受理智修正；实际利息加入随身金币，不自动增加本金。,当前有效利率，默认 5；支持小数成长。名义利息为 ceil(本金×利率/100)，再受理智修正；实际利息加入随身金币，不自动增加本金。,"Current effective interest rate, starting at 5. Supports fractional growth. Nominal interest is ceil(principal × rate / 100), then adjusted by Sanity. Interest goes to carried gold, not automatically to principal."
-当前本金 %d · 需要 %d · 还差 %d,当前本金 %d · 需要 %d · 还差 %d,Principal %d · Cost %d · Shortfall %d
+当前本金 %d · 需要 %d · 还差 %d,当前金币 %d · 需要 %d · 还差 %d,Gold %d · Cost %d · Shortfall %d
 当前武器没有空槽，可将背包附魔拖到已有槽位进行替换。,当前武器没有空槽，可将背包附魔拖到已有槽位进行替换。,This weapon has no empty slots. Drag an inventory enchantment onto an occupied slot to replace it.
 当前没有可购买的史诗遗物，强力刷新资格已保留。,当前没有可购买的史诗遗物，强力刷新资格已保留。,No Epic relic is currently available. Your Power Reroll has been retained.
 当前没有需要偿还的贷款。,当前没有需要偿还的贷款。,There is no outstanding loan.
 当前生命：%d → %d,当前生命：%d → %d,Current HP: %d → %d
 当前设备使用系统屏幕尺寸。音量修改会自动保存。,当前设备使用系统屏幕尺寸。音量修改会自动保存。,This device uses the system screen size. Volume changes save automatically.
+当前金币 %d · 需要 %d · 还差 %d,当前金币 %d · 需要 %d · 还差 %d,Gold %d · Cost %d · Shortfall %d
 影响怪物的数量和强度,影响怪物的数量和强度,Affects the number and strength of enemies.
 影响武器的攻击距离与索敌距离。,影响武器的攻击距离与索敌距离。,Affects weapon reach and targeting range.
 影响稀有遗物与升级选项；附魔掉率随幸运递减增长，最多相对提高60%。每波每掉1个附魔，普通怪后续掉率乘45%；前5波最多3个，之后4个。连续两次完成且击杀至少8个敌人的战斗未掉附魔，第二次结算补1个。,影响稀有遗物与升级选项；附魔掉率随幸运递减增长，最多相对提高60%。每波每掉1个附魔，普通怪后续掉率乘45%；前5波最多3个，之后4个。连续两次完成且击杀至少8个敌人的战斗未掉附魔，第二次结算补1个。,"Affects rare relics and upgrade offers. Enchantment drop bonuses diminish with Luck, up to a relative +60%. Each enchantment drop multiplies further normal-enemy chances that wave by 45%; the cap is 3 in waves 1–5, then 4. After two completed battles with at least 8 kills each and no enchantment drops, the second settlement grants one."
@@ -658,8 +673,10 @@ No partial payment is taken. Unpaid debt compounds at the contract rate."
 怪物数量增幅 +5%；拾取范围 +15；护甲 +5,怪物数量增幅 +5%；拾取范围 +15；护甲 +5,Enemy Count +5%; Pickup Range +15; Armor +5
 怪物数量增幅 +5%；金币获取 +15%；经验获取 +15%；最大生命值 -2,怪物数量增幅 +5%；金币获取 +15%；经验获取 +15%；最大生命值 -2,Enemy Count +5%; Gold Gain +15%; Experience Gain +15%; Max HP -2
 怪物更多,怪物更多,More enemies
-怪物频率 +20%，存活后本金 +150,怪物频率 +20%，存活后本金 +150,Monster frequency +20%; survive to gain 150 principal.
+怪物频率 +20%，存活后本金 +150,怪物频率 +20%，存活后金币 +150,Enemy spawn rate +20%; survive to gain 150 gold.
+怪物频率 +20%，存活后金币 +150,怪物频率 +20%，存活后金币 +150,Enemy spawn rate +20%; survive to gain 150 gold.
 怪物频率升级,怪物频率升级,Enemy frequency
+总伤害达到 %d 位，基础 %d 点，此后每多一位 ×%s。只统计实际扣除的血量。,总伤害达到 %d 位，基础 %d 点，此后每多一位 ×%s。只统计实际扣除的血量。,"Damage reached %d digits: %d base points, then ×%s per extra digit. Overkill is ignored."
 总杀敌数,总杀敌数,Enemies Defeated
 恶意收购,恶意收购,Hostile Takeover
 成长专精,成长专精,Growth
@@ -671,7 +688,6 @@ No partial payment is taken. Unpaid debt compounds at the contract rate."
 战斗操作,战斗操作,Combat Controls
 战斗获得 %d 金币%s,战斗获得 %d 金币%s,Combat earnings: %d gold%s
 战斗设置,战斗设置,Combat
-所有软控、硬控持续时间乘以（1 + 控制强度 / 100），再受敌人控制抗性修正；保留雷电连锁目标数加成。,所有软控、硬控持续时间乘以（1 + 控制强度 / 100），再受敌人控制抗性修正；保留雷电连锁目标数加成。,"Multiplies all soft and hard crowd-control durations by (1 + Control Strength / 100), before enemy resistance. Retains the bonus to lightning chain targets."
 扇形,扇形,Cone
 手动释放,手动释放,Manual casting
 打开暂停,打开暂停,Pause
@@ -683,7 +699,7 @@ Choose the controls you prefer. This guide does not change your settings."
 打湿传播范围,打湿传播范围,Wet Spread Range
 打湿时间,打湿时间,Wet Duration
 打湿移速倍率,打湿移速倍率,Wet Speed Multiplier
-扣除%d本金，下一波出现保险箱；存活且保险箱未被摧毁，返还%d本金,扣除%d本金，下一波出现保险箱；存活且保险箱未被摧毁，返还%d本金,Deduct %d principal. A vault appears next wave; survive with it intact to receive %d principal.
+扣除%d本金，下一波出现保险箱；存活且保险箱未被摧毁，返还%d本金,下一波出现保险箱；存活且保险箱未被摧毁，获得 150 金币。,A vault appears next wave. Survive and keep it intact to gain 150 gold.
 扩容背包束带,扩容背包束带,Expanded Backpack Straps
 扩散喷口,扩散喷口,Diffusion Nozzle
 把他解决了，我们之间的账就好商量了。,把他解决了，我们之间的账就好商量了。,Deal with him and we can talk about what you owe me.
@@ -752,10 +768,6 @@ Attacks default to auto; mobility skills default to manual. Each skill's setting
 接受下一波挑战：,接受下一波挑战：,Accepted next-wave challenge: 
 接受并开战,接受并开战,Accept & Fight
 接触时每%.2f秒灼击，每球最多5次。,接触时每%.2f秒灼击，每球最多5次。,"Burns enemies on contact every %.2f seconds, up to 5 times per orb."
-控制强度,控制强度,Control Strength
-控制强度 +20；元素伤害 +5；移动速度 -5,控制强度 +20；元素伤害 +5；移动速度 -5,Control Power +20; Elemental Damage +5; Move Speed -5
-控制强度 +4；元素伤害 +2,控制强度 +4；元素伤害 +2,Control Power +4; Elemental Damage +2
-控制强度升级,控制强度升级,Control power
 搜索名称或效果,搜索名称或效果,Search names or effects
 摇杆,摇杆,Joystick
 撤离结算 ×%d%%,撤离结算 ×%d%%,Withdrawal ×%d%%
@@ -829,7 +841,7 @@ Attacks default to auto; mobility skills default to manual. Each skill's setting
 最大生命 +4；护甲 +12；近战伤害 +3,最大生命 +4；护甲 +12；近战伤害 +3,Max HP +4; Armor +12; Melee Damage +3
 最大生命值 + 10；护甲 + 5；理智值 + 3,最大生命值 + 10；护甲 + 5；理智值 + 3,Max HP +10; Armor +5; Sanity +3
 最大生命值 + 3；移动速度 + 10；理智值 - 3,最大生命值 + 3；移动速度 + 10；理智值 - 3,Max HP +3; Movement Speed +10; Sanity −3
-最大生命值 +4；血包恢复量 +1,最大生命值 +4；血包恢复量 +1,Max HP +4; Health Pack Healing +1
+最大生命值 +4,最大生命值 +4,Max HP +4
 最大生命值升级,最大生命值升级,Maximum health
 最大生命训练,最大生命训练,Max HP Training
 最大生命＋5；每3点侵蚀度＋1理智,最大生命＋5；每3点侵蚀度＋1理智,Max HP +5; Sanity +1 per 3 Corruption
@@ -855,7 +867,8 @@ Attacks default to auto; mobility skills default to manual. Each skill's setting
 本次专精报价已失效，请重新选择。,本次专精报价已失效，请重新选择。,This specialization offer has expired. Select again.
 本次已完成 · %s,本次已完成 · %s,Purchased · %s
 本次已购买,本次已购买,Purchased this visit
-本次报价保留，补足本金后可购买。,本次报价保留，补足本金后可购买。,Offer reserved. Add enough principal to purchase.
+本次报价保留，补足本金后可购买。,本次报价保留，补足金币后可购买。,Offer reserved. Add enough gold to purchase.
+本次报价保留，补足金币后可购买。,本次报价保留，补足金币后可购买。,Offer reserved. Add enough gold to purchase.
 本次未击败敌人,本次未击败敌人,No enemies defeated this run
 本次未结息,本次未结息,No interest this time
 本次未选,本次未选,Not chosen
@@ -873,12 +886,12 @@ Bank actions refresh next wave."
 本波没有利息结算记录。,本波没有利息结算记录。,No interest records this wave.
 本金,本金,Principal
 本金 %d,本金 %d,Principal %d
-本金 %d → %d,本金 %d → %d,Principal %d → %d
+本金 %d → %d,金币 %d → %d,Gold %d → %d
 本金 +%d · 幸运 +%d,本金 +%d · 幸运 +%d,Principal +%d · Luck +%d
 本金+%d，直接开始下一波。,本金+%d，直接开始下一波。,Principal +%d. Start the next wave immediately.
 本金不足,本金不足,Not enough principal
 本金不足（需%d）,本金不足（需%d）,Insufficient principal (requires %d)
-本金升级,本金升级,Principal Upgrade
+本金升级,金币升级,Gold Upgrade
 本金赠予,本金赠予,Principal Grant
 本金：%d    ·    当前利率：%.1f%%,本金：%d    ·    当前利率：%.1f%%,Principal: %d    ·    Current rate: %.1f%%
 本金：%s,本金：%s,Principal: %s
@@ -945,7 +958,9 @@ Pellets [color=#7FD88F]+1[/color]"
 每波利息 %d%%,每波利息 %d%%,Interest: %d%% per wave
 每波利息 %s%%,每波利息 %s%%,Interest: %s%% per wave
 每波开始时的初始护盾值；波初读取当前属性，优先承受伤害。,每波开始时的初始护盾值；波初读取当前属性，优先承受伤害。,"Initial Shield at each wave start, read from the current stat. Absorbs damage before health."
-每波开始自动本金 + 15,每波开始自动本金 + 15,Automatically gain +15 Principal at the start of each wave.
+每波开始自动本金 + 15,每波开始获得 15 金币,Gain 15 gold at the start of each wave.
+每波开始获得 15 金币,每波开始获得 15 金币,Gain 15 gold at the start of each wave.
+每波开始获得当前持有金币的 10%，每件每波最多获得 50 金币,每波开始获得当前持有金币的 10%，每件每波最多获得 50 金币,"Gain 10% of carried gold at the start of each wave, capped at 50 gold per copy per wave."
 每波结息次数 +1；每局最多持有1件,每波结息次数 +1；每局最多持有1件,One additional interest settlement per wave; Maximum 1 copy per run
 每波结束理智值 + 2；通用伤害 - 8%；每局最多持有 1 件,每波结束理智值 + 2；通用伤害 - 8%；每局最多持有 1 件,Sanity +2 at each wave end; All Damage −8%. Stack limit: 1 per run.
 每满100本金，最大生命 +1，上限20；本金减少时相应加成消失，增加上限不会恢复当前生命；每局最多持有1件,每满100本金，最大生命 +1，上限20；本金减少时相应加成消失，增加上限不会恢复当前生命；每局最多持有1件,"Max HP +1 per full 100 Principal, up to +20. Losing Principal removes the corresponding bonus; increasing Max HP does not heal. Stack limit: 1 per run."
@@ -957,8 +972,9 @@ Pellets [color=#7FD88F]+1[/color]"
 每秒回血 + 0.1；理智值 + 2,每秒回血 + 0.1；理智值 + 2,HP Regen/s +0.1; Sanity +2
 每秒回血 + 0.25；侵蚀度 + 5,每秒回血 + 0.25；侵蚀度 + 5,HP Regen/s +0.25; Corruption +5
 每秒回血 + 0.4；理智值 - 8,每秒回血 + 0.4；理智值 - 8,HP Regen/s +0.4; Sanity −8
-每秒回血 + 0.75；利率 - 1 个百分点,每秒回血 + 0.75；利率 - 1 个百分点,HP Regen/s +0.75; Interest Rate −1 percentage point
-每秒回血 +0.1；血包恢复量 +1,每秒回血 +0.1；血包恢复量 +1,HP Regen/s +0.1; Health Pickup Recovery +1
+每秒回血 + 0.5,每秒回血 + 0.5,HP Regeneration +0.5 per second.
+每秒回血 + 0.75；利率 - 1 个百分点,每秒回血 + 0.5,HP Regeneration +0.5 per second.
+每秒回血 +0.1,每秒回血 +0.1,HP Regen/s +0.1
 每秒回血 +0.5；元素伤害 +4,每秒回血 +0.5；元素伤害 +4,HP Regen +0.5/s; Elemental Damage +4
 每秒回血 +0.5；额外复活次数 +1，使用后消耗；持有期间每次复活后侵蚀度 +20；最多持有 1 件,每秒回血 +0.5；额外复活次数 +1，使用后消耗；持有期间每次复活后侵蚀度 +20；最多持有 1 件,"HP Regen/s +0.5. Grants 1 extra Revive, consumed on use. While held, every revival adds +20 Corruption. Stack limit: 1."
 每秒回血训练,每秒回血训练,Health Regeneration Training
@@ -981,7 +997,8 @@ Pellets [color=#7FD88F]+1[/color]"
 法术,法术,Spell
 法阵,法阵,Ritual
 波初读取侵蚀度，增强怪物属性并增加精英配额；普通刷怪数量乘以（1 + 非负侵蚀度 / 100），小数余量跨批累计，不改变刷新间隔。,波初读取侵蚀度，增强怪物属性并增加精英配额；普通刷怪数量乘以（1 + 非负侵蚀度 / 100），小数余量跨批累计，不改变刷新间隔。,"Snapshots Corruption at wave start to strengthen enemies and raise the elite quota. Regular spawn counts are multiplied by (1 + nonnegative Corruption / 100), carrying fractional remainders between batches without changing spawn intervals."
-波初读取侵蚀，所有怪物获得独立乘区加成。每点侵蚀增加生命1.8%、伤害0.9%、护甲1.35%；超过30、60的部分各额外增加生命1.8%、伤害0.3%，持续增长，不封顶。,波初读取侵蚀，所有怪物获得独立乘区加成。每点侵蚀增加生命1.8%、伤害0.9%、护甲1.35%；超过30、60的部分各额外增加生命1.8%、伤害0.3%，持续增长，不封顶。,"Corruption is read at wave start and applies a separate multiplier to all enemies. Each point adds 1.8% HP, 0.9% damage, and 1.35% armor. Points above 30 and above 60 each add another 1.8% HP and 0.3% damage. Scaling continues without a cap."
+波初读取侵蚀，所有怪物获得独立乘区加成。每点侵蚀增加生命1.8%、伤害0.9%；超过30、60的部分各额外增加生命1.8%、伤害0.3%，持续增长，不封顶。,波初读取侵蚀，所有怪物获得独立乘区加成。每点侵蚀增加生命1.8%、伤害0.9%；超过30、60的部分各额外增加生命1.8%、伤害0.3%，持续增长，不封顶。,Corruption is read at wave start and applies a separate multiplier to all enemies. Each point adds 1.8% HP and 0.9% damage. Points above 30 and above 60 each add another 1.8% HP and 0.3% damage. Scaling continues without a cap.
+波初遗物获得 %d 金币,波初遗物获得 %d 金币,Wave-start relics granted %d gold
 波末结息,波末结息,Wave-End Interest
 波末结算,波末结算,Wave-End Settlement
 波次,波次,Waves
@@ -993,6 +1010,7 @@ Pellets [color=#7FD88F]+1[/color]"
 消耗1次强力刷新：本次幸运+100，保底一件史诗（紫色）遗物。可跨波保留，直到主动刷新时使用。,消耗1次强力刷新：本次幸运+100，保底一件史诗（紫色）遗物。可跨波保留，直到主动刷新时使用。,Uses one Power Reroll: Luck +100 and at least one Epic (purple) relic guaranteed. Saved across waves until you manually reroll.
 淘金者的手套,淘金者的手套,Prospector's Gloves
 深海回声螺,深海回声螺,Abyssal Echo Shell
+清点 · 第%d波,清点 · 第%d波,TALLY · WAVE %d
 清醒誓言,清醒誓言,Lucid Vow
 清除存档并返还货币,清除存档并返还货币,Clear save data and refund currency
 游戏百科,游戏百科,Encyclopedia
@@ -1013,6 +1031,7 @@ Pellets [color=#7FD88F]+1[/color]"
 点击拖动,点击拖动,Tap and drag
 点击武器下方图标切换自动／手动；附魔请前往理财页面；ESC 返回,点击武器下方图标切换自动／手动；附魔请前往理财页面；ESC 返回,Weapon icons: Auto/Manual · Bank: enchantments · ESC: back
 点击空白处 / 空格快进,点击空白处 / 空格快进,Click an empty area / Space to skip ahead
+点击进入地堡,点击进入地堡,Click to enter the bunker
 点击选择,点击选择,Select
 燃烧伤害,燃烧伤害,Burn Damage
 燃烧引爆,燃烧引爆,Ignite Detonation
@@ -1036,7 +1055,8 @@ Pellets [color=#7FD88F]+1[/color]"
 环绕,环绕,Orbit
 环绕弹体：%d · %.2f 秒/圈 · 半径 %d,环绕弹体：%d · %.2f 秒/圈 · 半径 %d,Orbiting bodies: %d · %.2f s/revolution · Radius %d
 理智,理智,Sanity
-理智 %s：购买价格 +%s%%，出售收益 −%s%%，利息收益 −%s%%。,理智 %s：购买价格 +%s%%，出售收益 −%s%%，利息收益 −%s%%。,"Sanity %s: purchase prices +%s%%, sale proceeds −%s%%, interest income −%s%%."
+理智 %s：购买价格 +%s%%，出售收益 −%s%%。,理智 %s：购买价格 +%s%%，出售收益 −%s%%。,"Sanity %s: purchase prices +%s%%, sale proceeds −%s%%."
+理智 %s：购买价格 +%s%%，出售收益 −%s%%，利息收益 −%s%%。,理智 %s：购买价格 +%s%%，出售收益 −%s%%。,"Sanity %s: purchase prices +%s%%, sale proceeds −%s%%."
 理智+%s，本金-%d,理智+%s，本金-%d,"Sanity +%s, principal -%d."
 理智值,理智值,Sanity
 理智值 + 12；幸运 - 5,理智值 + 12；幸运 - 5,Sanity +12; Luck −5
@@ -1072,7 +1092,8 @@ Pellets [color=#7FD88F]+1[/color]"
 确认取出,确认取出,Confirm Withdrawal
 确认后获得该组全部属性；本次只能购买一组。,确认后获得该组全部属性；本次只能购买一组。,Receive all stats in this group. One purchase per visit.
 确认存入,确认存入,Confirm Deposit
-确认购买 · %d 本金,确认购买 · %d 本金,Confirm purchase · %d principal
+确认购买 · %d 本金,确认购买 · %d 金币,Confirm purchase · %d gold
+确认购买 · %d 金币,确认购买 · %d 金币,Confirm purchase · %d gold
 磨损格斗拳套,磨损格斗拳套,Worn Fighting Gloves
 磨损的止血布条,磨损的止血布条,Worn Hemostatic Cloth
 神射手,神射手,Sharpshooter
@@ -1155,7 +1176,7 @@ Self-service enchanting"
 获得时：本金 +100；利率 +2 个百分点；金币获取 -10%；商店价格 +10%；最多持有1件,获得时：本金 +100；利率 +2 个百分点；金币获取 -10%；商店价格 +10%；最多持有1件,On acquisition: Principal +100. Interest Rate +2 percentage points; Gold Gain −10%; Shop Prices +10%. Stack limit: 1 per run.
 获得时：本金 +100；利率 +2%；攻击速度 -12；最多持有1件,获得时：本金 +100；利率 +2%；攻击速度 -12；最多持有1件,On acquisition: Principal +100. Interest Rate +2%; Attack Speed −12. Stack limit: 1 per run.
 获得时：本金 +150；利率 +2 个百分点；最大生命值 -3；护甲 -5；最多持有1件,获得时：本金 +150；利率 +2 个百分点；最大生命值 -3；护甲 -5；最多持有1件,On acquisition: Principal +150. Interest Rate +2 percentage points; Max HP −3; Armor −5. Stack limit: 1 per run.
-获得时：本金 +150；利率 +2%；回血 -0.25；血包恢复量 -1；最多持有1件,获得时：本金 +150；利率 +2%；回血 -0.25；血包恢复量 -1；最多持有1件,On acquisition: Principal +150. Interest Rate +2%; HP Regen/s −0.25; Health Pickup Recovery −1. Stack limit: 1 per run.
+获得时：本金 +150；利率 +2%；回血 -0.25；最多持有1件,获得时：本金 +150；利率 +2%；回血 -0.25；最多持有1件,On acquisition: Principal +150. Interest Rate +2%; HP Regen/s −0.25. Stack limit: 1 per run.
 获得时：本金 +（20×当前波次）；最多持有 5 件,获得时：本金 +（20×当前波次）；最多持有 5 件,On acquisition: Principal +(20 × current wave). Stack limit: 5.
 获得金币,获得金币,Gold Earned
 营地建筑,营地建筑,Camp Buildings
@@ -1168,8 +1189,6 @@ Self-service enchanting"
 虚空收纳匣,虚空收纳匣,Void Storage Casket
 虚空触手,虚空触手,Void Tentacle
 蚀腐吹管,蚀腐吹管,Corroded Blowpipe
-血包恢复量加成,血包恢复量加成,Health Pickup Bonus
-血包拾取后的固定生命恢复量加成，可为负，不影响血包掉落概率。,血包拾取后的固定生命恢复量加成，可为负，不影响血包掉落概率。,Flat bonus to health restored by pickups. Can be negative; does not affect their drop chance.
 血肉肩甲,血肉肩甲,Flesh Pauldron
 被亵渎的祈福铜钱,被亵渎的祈福铜钱,Defiled Blessing Coin
 裁决之眼吊坠,裁决之眼吊坠,Eye of Judgment Pendant
@@ -1232,8 +1251,10 @@ Self-service enchanting"
 货架已刷新。,货架已刷新。,Shop rerolled.
 购买,购买,Buy
 购买 %d,购买 %d,Buy %d
-购买「%s」：支付 %d 本金，剩余 %d。,购买「%s」：支付 %d 本金，剩余 %d。,Purchased %s for %d principal. Remaining: %d.
-购买价格 + %s%%，出售价格 - %s%%，利息收益 - %s%%,购买价格 + %s%%，出售价格 - %s%%，利息收益 - %s%%,Purchase prices +%s%%; sale proceeds −%s%%; interest income −%s%%
+购买「%s」：支付 %d 本金，剩余 %d。,购买「%s」：支付 %d 金币，剩余 %d。,Purchased %s for %d gold. Remaining: %d.
+购买「%s」：支付 %d 金币，剩余 %d。,购买「%s」：支付 %d 金币，剩余 %d。,Purchased %s for %d gold. Remaining: %d.
+购买价格 + %s%%，出售价格 - %s%%,购买价格 + %s%%，出售价格 - %s%%,Purchase prices +%s%%; sale proceeds −%s%%
+购买价格 + %s%%，出售价格 - %s%%，利息收益 - %s%%,购买价格 + %s%%，出售价格 - %s%%,Purchase prices +%s%%; sale proceeds −%s%%
 "购买价格：%s 金币
 括号为不计理智的价格与理智价差。
 %s","购买价格：%s 金币
@@ -1410,7 +1431,8 @@ Slashes [color=#7FD88F]+1[/color]"
 远程伤害 +1；暴击几率 +3 个百分点,远程伤害 +1；暴击几率 +3 个百分点,Ranged Damage +1; Crit Chance +3 percentage points
 远程伤害 +2；拾取范围 -10,远程伤害 +2；拾取范围 -10,Ranged Damage +2; Pickup Range -10
 远程伤害 +4；每秒回血 -0.1,远程伤害 +4；每秒回血 -0.1,Ranged Damage +4; HP Regen -0.1/s
-远程伤害 +5；每满100本金，攻击距离 +3（上限30）、通用伤害 +1%（上限10%）,远程伤害 +5；每满100本金，攻击距离 +3（上限30）、通用伤害 +1%（上限10%）,Ranged Damage +5; every full 100 Principal grants Attack Range +3 (up to +30) and Damage Bonus +1% (up to +10%).
+远程伤害 +5；攻击距离 +10,远程伤害 +5；攻击距离 +10,Ranged Damage +5; Attack Range +10.
+远程伤害 +5；每满100本金，攻击距离 +3（上限30）、通用伤害 +1%（上限10%）,远程伤害 +5；攻击距离 +10,Ranged Damage +5; Attack Range +10.
 远程伤害 +7；最大生命 -3,远程伤害 +7；最大生命 -3,Ranged Damage +7; Max HP -3
 远程伤害升级,远程伤害升级,Ranged damage
 远程伤害固定数值加成。,远程伤害固定数值加成。,Flat bonus to ranged damage.
@@ -1451,7 +1473,6 @@ Enchantment Slots [color=#7FD88F]+1[/color]"
 额外投射物 [color=#7FD88F]+1[/color]","Base Ranged Damage [color=#7FD88F]+5[/color]
 Base Cooldown [color=#7FD88F]−0.1s[/color]
 Extra projectiles [color=#7FD88F]+1[/color]"
-远程控制训练,远程控制训练,Ranged Control Training
 连续传递,连续传递,Chain Transfers
 连锁范围,连锁范围,Chain Range
 迷途者胫环,迷途者胫环,Lost Wayfarer's Greaves
@@ -1464,7 +1485,8 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 选择一个建筑查看详情,选择一个建筑查看详情,Select a building for details
 选择一张附魔，可装备、转移或出售,选择一张附魔，可装备、转移或出售,"Select an enchantment to equip, transfer or sell"
 选择一张附魔，可装备或转移,选择一张附魔，可装备或转移,Select an enchantment to equip or transfer
-选择一组，直接用本金购买。,选择一组，直接用本金购买。,Select a group to purchase with principal.
+选择一组，直接用本金购买。,选择一组，直接用金币购买。,Select a group to purchase with gold.
+选择一组，直接用金币购买。,选择一组，直接用金币购买。,Select a group to purchase with gold.
 选择要替换的武器,选择要替换的武器,Choose a weapon to replace
 逗留 %ds,逗留 %ds,STAY %ds
 通关！,通关！,Victory!
@@ -1487,8 +1509,10 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 重置属性升级并返还货币,重置属性升级并返还货币,Reset stat upgrades and refund currency
 量化操盘,量化操盘,Quant Trading
 金币,金币,Gold
+金币 %d → %d,金币 %d → %d,Gold %d → %d
 金币 %d　│　本金 %d　│　利率 %.1f%%,金币 %d　│　本金 %d　│　利率 %.1f%%,Gold %d  │  Principal %d  │  Rate %.1f%%
-金币 + %d，本次关闭银行，理智-5，幸运-2,金币 + %d，本次关闭银行，理智-5，幸运-2,"Gold +%d. The bank closes for this visit. Sanity −5, Luck −2."
+金币 + %d，本次关闭银行，理智-5，幸运-2,金币 + %d，理智-5，幸运-2,Gold +%d; Sanity -5; Luck -2.
+金币 + %d，理智-5，幸运-2,金币 + %d，理智-5，幸运-2,Gold +%d; Sanity -5; Luck -2.
 金币+%d，出售%s及其全部附魔,金币+%d，出售%s及其全部附魔,"Gold +%d, sell %s and all its enchantments."
 金币+%d，本次不可存款。,金币+%d，本次不可存款。,Gold +%d. Deposits are unavailable this visit.
 金币不足,金币不足,Not enough gold
@@ -1496,9 +1520,11 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 金币不足，无法刷新。,金币不足，无法刷新。,Not enough gold to reroll.
 金币位数达到 %d 位，基础 %d 点，此后每多一位 ×%s。,金币位数达到 %d 位，基础 %d 点，此后每多一位 ×%s。,"Gold reached %d digits: %d base points, then ×%s per extra digit."
 金币入账失败,金币入账失败,Gold payment failed
+金币升级,金币升级,Gold Upgrade
 金币心脏,金币心脏,Coin Heart
 金币获取,金币获取,Gold gain
-金币获取 + 10；获取时本金 + 20；负载 - 5,金币获取 + 10；获取时本金 + 20；负载 - 5,Gold Gain +10; Principal +20 on acquisition; Load Capacity −5
+金币获取 + 10；获取时本金 + 20；负载 - 5,金币获取 + 10；负载 - 5,Gold Gain +10; Load Capacity -5.
+金币获取 + 10；负载 - 5,金币获取 + 10；负载 - 5,Gold Gain +10; Load Capacity -5.
 金币获取升级,金币获取升级,Gold gain
 金币：%s,金币：%s,Gold: %s
 金币：0,金币：0,Gold: 0
@@ -1514,7 +1540,6 @@ Extra projectiles [color=#7FD88F]+1[/color]"
 长焦目镜,长焦目镜,Long-Focus Eyepiece
 闪现到鼠标位置，震开落点周围敌人并造成伤害。起点留下印记，再次施放返回。,闪现到鼠标位置，震开落点周围敌人并造成伤害。起点留下印记，再次施放返回。,"Blinks to the cursor, damaging and knocking back nearby enemies. Leaves a mark at the origin; cast again to return."
 闪现震开敌人，再次施放返回起点,闪现震开敌人，再次施放返回起点,Blinks and knocks enemies back. Cast again to return.
-阻滞配重石,阻滞配重石,Hindering Counterweight
 附魔,附魔,Enchantment
 附魔卷轴,附魔卷轴,Enchantment Scroll
 附魔基础掉率15%，每次最多1个；白/绿/蓝/紫占比5/45/40/10，档内等权。幸运与掉落加成采用有上界的递减收益；本波每生成1个附魔，普通怪后续概率乘45%。前5波所有来源合计最多3个，之后4个；连续两次完成且击杀至少8个有效敌人的战斗没有附魔，第二次波末补1个。波末自动收取附魔。精英遗物仍使用独立的逐次减半规则。,附魔基础掉率15%，每次最多1个；白/绿/蓝/紫占比5/45/40/10，档内等权。幸运与掉落加成采用有上界的递减收益；本波每生成1个附魔，普通怪后续概率乘45%。前5波所有来源合计最多3个，之后4个；连续两次完成且击杀至少8个有效敌人的战斗没有附魔，第二次波末补1个。波末自动收取附魔。精英遗物仍使用独立的逐次减半规则。,"Base enchantment drop chance: 15%, at most 1 per drop. Common/Uncommon/Rare/Epic weights: 5/45/40/10, equal within each tier. Luck and drop bonuses have capped diminishing returns. Each enchantment generated this wave multiplies subsequent normal-enemy chances by 45%. All sources share a cap of 3 in waves 1–5, then 4. If two completed waves in a row each have at least 8 eligible kills and no enchantment drops, one is granted at the end of the second wave. Enchantments are collected automatically at wave end. Elite relic drops use a separate successive-halving rule."

@@ -179,7 +179,7 @@ func _impact(point: Vector2) -> void:
 			deal_hit(enemy, event, direction)
 			hit_count += 1
 			if shock and segment == 0 and is_instance_valid(enemy) and enemy.is_alive():
-				enemy.apply_knockback(direction, float(weapon.weapon_data.get("shock_speed", 360)), 0.24, weapon.get_stat("control_power"))
+				enemy.apply_knockback(direction, float(weapon.weapon_data.get("shock_speed", 360)), 0.24)
 	AudioManager.end_combat_audio()
 
 func request_return() -> bool:

@@ -43,6 +43,8 @@ func auto_attack() -> void:
 func _auto_attack_body() -> void:
 	# Use the same snapshots, animation and cooldown as a manual cast.
 	for weapon: WeaponInstance in loadout.weapon_instances:
+		if weapon is ProgramBow:
+			continue
 		if weapon.is_furnace():
 			var furnace_started := Time.get_ticks_usec() if loadout_trace != null else 0
 			cast(weapon, loadout.owner_player.global_position, true)
@@ -101,6 +103,8 @@ func _tick_body(delta: float) -> void:
 	if bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
 	for weapon: WeaponInstance in loadout.get_owned_weapons():
+		if weapon is ProgramBow:
+			continue
 		var started := Time.get_ticks_usec() if loadout_trace != null else 0
 		var state := state_for(weapon)
 		# The tome's first cast starts one clock shared by return availability and HUD.
@@ -153,6 +157,8 @@ func interrupt(weapon: WeaponInstance) -> void:
 	_finish(weapon)
 
 func cast(source: WeaponInstance, point: Vector2, automatic: bool = false) -> bool:
+	if source is ProgramBow:
+		return loadout.program_casting.try_fire(loadout, source)
 	var started := Time.get_ticks_usec() if loadout_trace != null and automatic else 0
 	if source.is_furnace() and not automatic: return false
 	if not can_cast(source) or not loadout.weapon_instances.has(source):

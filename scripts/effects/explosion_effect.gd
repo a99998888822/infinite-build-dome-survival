@@ -128,7 +128,7 @@ func _shockwave() -> void:
 		if not enemy.can_be_pushed_by_wind():
 			enemy.show_control_resistance()
 			continue
-		enemy.apply_knockback(offset.normalized() if not offset.is_zero_approx() else fallback, speed, duration, context.get_resolved_parameter("control_power", 0.0))
+		enemy.apply_knockback(offset.normalized() if not offset.is_zero_approx() else fallback, speed, duration)
 	AudioManager.begin_combat_audio(_audio_impact)
 	AudioManager.play_enchantment_sfx("explosion")
 	AudioManager.end_combat_audio()

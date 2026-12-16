@@ -10,6 +10,50 @@ var _untracked := false
 var _order_revision := -1
 var _registry_order: Dictionary = {}
 const CELL_SIZE := 128.0
+const CROWD_CELL_SIZE := 48.0
+const CROWD_RADIUS := 38.0
+const CROWD_NEIGHBOR_LIMIT := 8
+var _crowd_frame := -1
+var _crowd_cells: Dictionary = {}
+
+
+func crowd_separation(enemy: Node2D) -> Vector2:
+	var frame := Engine.get_physics_frames()
+	if _crowd_frame != frame:
+		_crowd_frame = frame
+		_crowd_cells.clear()
+		for member in _registered_enemies:
+			if not member is EnemyController or not member.is_alive():
+				continue
+			var position: Vector2 = member.global_position
+			var key := Vector2i((position / CROWD_CELL_SIZE).floor())
+			# Store positions for a consistent snapshot throughout this step.
+			if not _crowd_cells.has(key):
+				_crowd_cells[key] = []
+			_crowd_cells[key].append([member.get_instance_id(), position])
+	var origin := enemy.global_position
+	var key := Vector2i((origin / CROWD_CELL_SIZE).floor())
+	var separation := Vector2.ZERO
+	var neighbors := 0
+	var id := enemy.get_instance_id()
+	for y in range(key.y - 1, key.y + 2):
+		for x in range(key.x - 1, key.x + 2):
+			for entry in _crowd_cells.get(Vector2i(x, y), []):
+				if entry[0] == id:
+					continue
+				var offset: Vector2 = origin - entry[1]
+				var distance_sq := offset.length_squared()
+				if distance_sq >= CROWD_RADIUS * CROWD_RADIUS:
+					continue
+				if distance_sq < 0.001:
+					offset = Vector2.RIGHT if id > int(entry[0]) else Vector2.LEFT
+					distance_sq = 1.0
+				var distance := sqrt(distance_sq)
+				separation += offset * ((1.0 - distance / CROWD_RADIUS) / distance)
+				neighbors += 1
+				if neighbors >= CROWD_NEIGHBOR_LIMIT:
+					return separation.limit_length()
+	return separation.limit_length()
 
 
 func invalidate_spatial() -> void:
@@ -27,7 +71,7 @@ func sync_spatial_revision() -> int:
 	return spatial_revision
 
 
-func candidates_in_radius(origin: Vector2, radius: float) -> PackedInt32Array:
+func candidates_in_radius(origin: Vector2, radius: float, sort_by_registry := true) -> PackedInt32Array:
 	sync_spatial_revision()
 	if _built_revision != spatial_revision:
 		_cells.clear()
@@ -57,7 +101,8 @@ func candidates_in_radius(origin: Vector2, radius: float) -> PackedInt32Array:
 		for x in range(low.x, high.x + 1):
 			if _cells.has(Vector2i(x, y)): result.append_array(_cells[Vector2i(x, y)])
 	# Exact tests stay in the callers. Sorting preserves registry order, ties and RNG.
-	result.sort()
+	if sort_by_registry:
+		result.sort()
 	return result
 
 

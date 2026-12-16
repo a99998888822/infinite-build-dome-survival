@@ -114,36 +114,12 @@ def twin_magazine():
     return im
 
 
-def stilltime_amber():
-    im, d = canvas()
-    d.polygon([(22, 6), (42, 9), (54, 27), (51, 46), (40, 57),
-               (20, 57), (8, 39), (12, 20)], fill=INK)
-    d.polygon([(23, 10), (39, 12), (50, 28), (47, 44), (38, 52),
-               (22, 53), (12, 38), (16, 22)], fill=GOLD)
-    d.polygon([(23, 10), (29, 18), (19, 35), (13, 36), (17, 22)], fill=GOLD_L)
-    d.polygon([(40, 16), (49, 29), (46, 43), (37, 51), (31, 43), (41, 33)], fill=GOLD_D)
-    d.polygon([(26, 18), (37, 20), (42, 30), (35, 41), (24, 42), (18, 33)], fill=BROWN_L)
-    # A trapped dragonfly silhouette, deliberately sparse at UI size.
-    d.polygon([(29, 29), (19, 24), (18, 29), (27, 34)], fill=BROWN_D)
-    d.polygon([(32, 29), (42, 24), (44, 29), (34, 34)], fill=BROWN_D)
-    d.line([(30, 25), (31, 43)], fill=INK, width=3)
-    d.rectangle((28, 24, 32, 27), fill=INK)
-    d.line([(20, 27), (26, 30)], fill=GOLD, width=2)
-    d.line([(39, 27), (35, 30)], fill=GOLD, width=2)
-    d.polygon([(14, 45), (22, 51), (38, 51), (46, 45), (48, 51),
-               (41, 58), (21, 59), (13, 51)], fill=INK)
-    d.line([(17, 48), (23, 54), (38, 54), (44, 49)], fill=GOLD_D, width=4)
-    d.line([(23, 54), (36, 54)], fill=GOLD_L, width=2)
-    return im
-
-
 FACTORIES = {
     "relic_falcon_sighting_pin": falcon_pin,
     "relic_executioner_whetstone": whetstone,
     "relic_crimson_execution_seal": execution_seal,
     "relic_faded_ward_talisman": ward_talisman,
     "relic_twin_chamber_magazine": twin_magazine,
-    "relic_stilltime_amber": stilltime_amber,
 }
 
 

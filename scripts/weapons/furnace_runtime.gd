@@ -62,7 +62,7 @@ func _push_nearby() -> void:
 	for enemy in _contacts(_disk, Transform2D(0.0, Vector2.ONE * reach, 0.0, global_position)):
 		if not clear_path(self, global_position, enemy.global_position): continue
 		var away := global_position.direction_to(enemy.global_position)
-		enemy.apply_knockback(away if not away.is_zero_approx() else Vector2.RIGHT, 180.0, 0.18, weapon.get_stat("control_power"))
+		enemy.apply_knockback(away if not away.is_zero_approx() else Vector2.RIGHT, 180.0, 0.18)
 		knockback_count += 1
 
 func _physics_process(delta: float) -> void:

@@ -34,29 +34,17 @@ EXTRAS = {
     "effects/lighting_2.wav": ("旧版电音 2", "旧版备用", None, "资源保留，未发现当前玩法引用。"),
     "effects/thunder_1.wav": ("旧版雷声", "旧版备用", None, "资源保留，当前落雷使用战斗音效包中的新雷鸣。"),
 }
-MISSING_LABELS = {
-    "sfx_ui_modal_open.ogg": "通用弹窗 · 打开",
-    "sfx_ui_modal_close.ogg": "通用弹窗 · 关闭",
-    "sfx_ui_confirm.ogg": "通用按钮 · 确认",
-    "sfx_ui_reward_reveal.ogg": "奖励 · 展示",
-    "sfx_interest_settle.ogg": "利息 · 结算",
-    "sfx_ui_purchase_success.ogg": "购买 · 成功",
-    "sfx_ui_purchase_error.ogg": "购买 · 失败",
-    "sfx_exp_orb_collect.ogg": "经验球 · 拾取",
-    "sfx_wave_end_safe.ogg": "波次 · 结束",
-}
+MISSING_LABELS = {}
 NOTES = {
     "lightning": "已接入你确认的“原味提亮”；单次放电，实际连锁按命中分别触发。",
     "spark_charge": "落雷启动时的蓄能声；雷击约在半秒后另行播放。",
     "electric_spark": "真正落雷时的雷击与滚雷尾音；已经下调过播放音量。",
-    "reaction_conduct": "电火花命中湿润目标：确认版电弧与导电元素层。",
     "reaction_thunder_fire": "电火花与火反应：确认版电弧与爆燃元素层。",
-    "reaction_conduct_strike": "落雷命中湿润目标，保留落雷雷鸣。",
     "reaction_thunder_fire_strike": "落雷命中燃烧目标，保留落雷雷鸣与爆燃。",
 }
 
 
-def inventory():
+def inventory(audio_info=None):
     source = (ROOT / "scripts/tools/build_combat_audio.py").read_text(encoding="utf-8")
     specs = next(ast.literal_eval(n.value) for n in ast.parse(source).body
                  if isinstance(n, ast.Assign) and any(isinstance(t, ast.Name) and t.id == "SPECS" for t in n.targets))
@@ -104,9 +92,12 @@ def inventory():
             title, category, gain, description = EXTRAS.get(key, (path.stem, "其他", None, "按现有资源收录，播放用途待核对。"))
             gain = hit_gains.get(rel, gain)
         status = "active" if rel in profiles or (key in EXTRAS and category != "旧版备用") or rel in references else "legacy"
-        with wave.open(str(path)) as stream:
-            duration = stream.getnframes()/stream.getframerate()
-            channels, rate = stream.getnchannels(), stream.getframerate()
+        if audio_info is None:
+            with wave.open(str(path)) as stream:
+                duration = stream.getnframes()/stream.getframerate()
+                channels, rate = stream.getnchannels(), stream.getframerate()
+        else:
+            duration, channels, rate = audio_info(path)
         entries.append({"path": rel, "title": title, "category": category, "gain_db": gain,
                         "description": description, "status": status, "exists": True,
                         "seconds": duration, "channels": channels, "rate": rate, "cue": cue,

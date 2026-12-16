@@ -80,7 +80,7 @@ log.finance.reason.requirements_unmet,条件未满足,Requirement not met
 log.finance.reason.wave_interest,波末结息,Wave-End Interest
 log.finance.revival_cost,%s：复活消耗 %d 本金，剩余 %d,%s: revival cost %d principal; %d remaining
 log.finance.sanity_loss_suffix,；利息因理智减少 %s 金币,; Sanity reduced interest by %s gold
-log.finance.specialization_purchased,购买「%s」：支付 %d 本金，剩余 %d。,Purchased %s for %d principal. Remaining: %d.
+log.finance.specialization_purchased,购买「%s」：支付 %d 金币，剩余 %d。,Purchased %s for %d gold. Remaining: %d.
 log.finance.stat_growth,%s：%s %s%s%s,%s: %s %s%s%s
 log.finance.withdraw,取出 %d 金币，本金 %d → %d,Withdrew %d gold; principal %d → %d
 log.loan.borrowed,哥布林贷款：获得 %d 金币，第%d波结束应还 %d 金币（每波利息 %s%%）,Goblin Loan: received %d gold; repay at the end of wave %d: %d gold (interest %s%% per wave)
@@ -89,3 +89,4 @@ log.loan.repayment.automatic,自动,automatic
 log.loan.repayment.manual,主动,manual
 log.loan.unpaid,贷款未还：金币 %d / 应还 %d；复利 +%d，应还 %d 金币,Loan unpaid: gold %d / due %d; compound interest +%d; now due %d gold
 log.trade.sanity_cost,哥布林交易：理智-%d（本局累计-%d）,Goblin Bargain: Sanity −%d (−%d total this run)
+log.economy.wave_start_relic_gold,波初遗物获得 %d 金币,Wave-start relics granted %d gold

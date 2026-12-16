@@ -1,0 +1,27 @@
+TARGETED CHARACTER REVISION. You get two reference images:
+- IMAGE 1 is the base: the approved composition of a wide 16:9 underground goblin-bank cavern. Its layout, camera, cavern, gate, stone table, lanterns, floor, lighting and its squared-up teller counter are all FINAL and must be kept exactly.
+- IMAGE 2 is the character reference: the goblin banker as he must look, standing behind his teller counter with both hands resting on the counter top.
+
+TASK: reproduce IMAGE 1 at the same canvas, and repaint ONLY the goblin banker so that he matches IMAGE 2. Nothing else changes.
+
+KEEP FROM IMAGE 1, UNCHANGED:
+- canvas 16 by 9, 2560 by 1440, same orthographic camera 41.2 degrees above the ground, same framing and the same dark rock margin on all four sides;
+- the whole cavern: back wall rock planes, vertical crack striations, moss and dirt low down, side walls, boulders at the edges;
+- the floor: the same flagstones, slab seams, small stones and rubble in the same places, the same cool shadow;
+- the central exit gate: stone jambs, chiselled lintel, timber door with rust-iron banding and rivets, octagonal crystal-purple seal ring with four short radial bars;
+- the right-hand stone enchanting table with its stepped base, copper band, purple rune, two rolled scrolls and open tome;
+- both iron wall brackets with lit lanterns and their dim stepped amber pools;
+- THE TELLER COUNTER EXACTLY AS IN IMAGE 1: same position, same size, same depth, same squared-up orientation with its long axis horizontal and level, same shallow top band, same plank seams, same two rust-iron band straps, same plain top, same contact shadow. Do NOT rotate it, do NOT move it, do NOT resize it, do not put it back at an angle, do not change its wood;
+- the palette, the flat solid fills, the two-to-three tone faces, the thin dark contour, the line weight of IMAGE 1.
+
+REPAINT THE GOBLIN BANKER TO MATCH IMAGE 2:
+- same character identity and same rendering as IMAGE 2: olive-green skin, long pointed ears, high cheekbones, sharp jaw, straight long nose, dark eyebrows, a thin sly closed-mouth smile, round wire spectacles with one round monocle over his left eye, eyes on the viewer;
+- tall black top hat with a dark band, black tailcoat with satin lapels over a bone-white shirt and grey waistcoat, small dark bow tie, white pocket square, thin gold watch chain;
+- SIZE AND PRESENCE: he must read as large and present as in IMAGE 2, not small. His head, shoulders and chest rise clearly above the counter top, and the counter top crosses his body at about chest height, so he towers a little over the counter rather than hiding behind it;
+- STANCE: standing behind the counter, torso square to the viewer with a slight confident forward lean toward the counter, shoulders level;
+- ARMS AND HANDS exactly like IMAGE 2: both forearms come forward over the counter top, elbows out and relaxed, both hands resting on the counter's top surface near its front edge with the long green fingers spread and draping just slightly over the front edge, wrists relaxed, the hands clearly ON the counter;
+- He stands behind the counter's back edge, so the counter hides his legs from the chest down; keep his one hard-edged contact shadow on the floor and on the counter top consistent with IMAGE 1's lighting; keep him lit only by the dim cave ambient and the near lantern pool.
+
+DO NOT: add any other character, add objects, move furniture, change the gate or the table, change the counter, change the light pools, add text, letters, numbers, signs, UI, watermark, border, texture noise, gradients, or a pixel grid. Keep IMAGE 1's painted flat-fill style at full resolution - this is a painted master, not pixel art.
+
+OUTPUT: one finished image, 16 by 9, 2560 by 1440 pixels, IMAGE 1 with the goblin banker redrawn to match IMAGE 2.

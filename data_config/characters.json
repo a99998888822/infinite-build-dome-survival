@@ -36,7 +36,7 @@
       "hp_regen": 0,
       "shield": 0,
       "armor": 0,
-      "move_speed": 140,
+      "move_speed": 170,
       "load_capacity": 100,
       "pickup_radius": 180,
       "humanity": 100,
@@ -80,7 +80,7 @@
       "hp_regen": 0,
       "shield": 0,
       "armor": 0,
-      "move_speed": 135,
+      "move_speed": 165,
       "load_capacity": 100,
       "pickup_radius": 180,
       "humanity": 100,
@@ -100,45 +100,5 @@
         "description": "潮湿和结霜不再减速敌人，但每件武器都将追加一次结霜效果。"
       }
     ]
-  },
-  {
-    "id": "character_capitalist",
-    "release_locked": true,
-    "display_name": "资本家",
-    "description": "",
-    "enabled": true,
-    "tags": ["character", "capitalist"],
-    "icon": "res://assets/ui/icons/characters/icon_capitalist.png",
-    "combat_visuals": {
-      "idle": "res://assets/sprites/display_clarity/player/capitalist_idle.png",
-      "walk": "res://assets/sprites/display_clarity/player/capitalist_walk.png",
-      "walk_frames": 7,
-      "walk_fps": 5
-    },
-    "display_stats": ["max_hp", "damage_percent", "currency_gain_percent", "load_capacity", "finance", "interest_rate", "humanity"],
-    "base_stats": {
-      "max_hp": 15,
-      "hp_regen": 0,
-      "shield": 0,
-      "armor": 0,
-      "damage_percent": -30,
-      "attack_speed": 0,
-      "currency_gain_percent": -40,
-      "move_speed": 140,
-      "load_capacity": 80,
-      "pickup_radius": 180,
-      "humanity": 100,
-      "divinity": 0,
-      "luck": 0,
-      "finance": 0,
-      "interest_rate": 5
-    },
-    "start_weapons": ["weapon_rentier_purse"],
-    "max_hp_per_level": 0,
-    "manual_withdrawal_allowed": false,
-    "start_weapon_attachments": [],
-    "passive_modifiers": [],
-    "traits": [],
-    "start_relics": ["relic_medical_cutback", "relic_welfare_cutback", "relic_annual_leave_cutback", "relic_salary_adjustment"]
   }
 ]

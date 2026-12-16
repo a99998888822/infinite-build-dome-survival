@@ -233,30 +233,9 @@ func _capture_popup_pages(game_root: GameRoot) -> void:
 		])
 		finance_popup.call("hide_popup")
 
-	var interest_popup := game_root.get_node_or_null("UiRoot/FinanceUIController/PopupLayer/InterestSettlementPopup") as Control
-	if interest_popup != null:
-		flow.call("_set_state", MainFlowCoordinator.STATE_INTEREST_SETTLEMENT)
-		await _wait_frames(12)
-		interest_popup.call("configure", {
-			"principal": 480,
-			"interest_rate": 12.5,
-			"settlement_results": [
-				{"source": "wave_end", "success": true, "gain": 60, "interest_rate": 12.5},
-				{"source": "annuity_extra", "success": true, "gain": 20, "interest_rate": 12.5},
-			],
-		})
-		interest_popup.call("show_popup")
-		await _wait_frames(72)
-		await _capture("interest_settlement", [
-			_assert_visible_controls_in_viewport("interest_settlement", interest_popup),
-			_assert_drawer_open("interest_drawer", hud),
-		])
-		interest_popup.call("hide_popup")
-
-
 func _build_offer_payload(mode: String) -> Dictionary:
 	var offers: Array[Dictionary] = []
-	var relic_ids := ["relic_piggy_bank", "relic_dividend_check", "relic_compound_interest_tome"]
+	var relic_ids := ["relic_piggy_bank", "relic_holy_silver_cup", "relic_golden_rangefinder"]
 	for relic_id in relic_ids:
 		var relic := DataRegistry.get_record("relics", relic_id)
 		offers.append({

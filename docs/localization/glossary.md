@@ -6,10 +6,8 @@
 | --- | --- | --- |
 | 哥布林教你地下城 | Goblin's Guide to Dungeons | 游戏标题 |
 | 金币 | Gold | 随身可花费余额 |
-| 本金 | Principal | 银行存款 |
 | 理财／银行页面 | Bank | 页面名称 |
 | 利息 | Interest | 实际到账收益 |
-| 利率 | Interest Rate | 利率增量需要区分百分比和百分点 |
 | 理智 | Sanity | 内部字段仍为 humanity |
 | 侵蚀 | Corruption | 内部字段仍为 divinity |
 | 遗物 | Relic | 统一物品类别名 |

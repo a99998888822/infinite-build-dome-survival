@@ -1,6 +1,6 @@
 extends RefCounted
 class_name FinanceSceneLayout
-## Short-scroll bank artwork, with live content and drawer-safe bounds.
+## Preparation shop layout with drawer-safe bounds.
 
 const BANK_FORM_HEIGHT := 200.0
 
@@ -23,8 +23,7 @@ static func arrange(ui) -> void:
 	var phone := MobileProfile.is_mobile()
 	# Retain the PC counter composition with room for the enlarged phone text.
 	if phone: bank_w = maxf(280.0, bank_w) + BattleHud.DRAWER_SKIN.MOBILE_DISPLAY_WIDTH - BattleHud.DRAWER_SKIN.MOBILE_BANK_DISPLAY_WIDTH + 12.0
-	# Give the bank's former 170 pixels to both workspaces; retain the 80px gap.
-	var work_x := roundf(bank_x + bank_w + (28.0 if phone else 80 * sx))
+	var work_x := roundf(bank_x + maxf(bank_w, BankCounterPortrait.FRAME_SIZE) + (16.0 if phone else 24.0))
 	var right := viewport.x - BattleHud.DRAWER_SKIN.MOBILE_BANK_DISPLAY_WIDTH - 30.0 if phone else minf(1580 * sx, minf(viewport.x - 60, ui._safe_rect.end.x))
 	var work_w := maxf(260, right - work_x)
 	var loan_space: float = ui.loan_presentation.reserved_height()
@@ -34,13 +33,9 @@ static func arrange(ui) -> void:
 	var content_bottom := bank_y + bank_h if phone else minf(973 * sy, footer_y - 23)
 	place(ui.main_panel, Rect2(Vector2.ZERO, viewport))
 	ui._compact = false
-	ui._bank_header.hide()
-	var actor_size := Vector2.ONE * BankCounterPortrait.FRAME_SIZE
-	if phone: actor_size *= sy
-	# Align the current portrait's waist with the wooden counter's back edge.
-	# Using its body anchor keeps the torso from floating above the tabletop.
-	var waist := Vector2(326.666667 * sx, 593.333333 * sy)
-	place(ui.portrait, Rect2((waist - BankCounterPortrait.WAIST_CONTACT * (actor_size.x / 128.0)).round(), actor_size))
+	var actor_extent := minf(BankCounterPortrait.FRAME_SIZE, minf(work_x - bank_x - 12.0, content_bottom - 90.0))
+	var actor := Rect2(work_x - actor_extent - 18.0, content_bottom - actor_extent, actor_extent, actor_extent)
+	place(ui.portrait, actor)
 	ui.portrait.show()
 	ui._title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ui._title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -76,10 +71,6 @@ static func arrange(ui) -> void:
 	place(ui._buy_all, Rect2(work_w - action_width * 2 - 12, stock_row_y, action_width, 50))
 	place(ui._refresh, Rect2(work_w - action_width, stock_row_y, action_width, 50))
 	# All left-column frames share one pixel-aligned edge at every resolution.
-	# Amount previews can contain many principal-dependent stat changes. Keep
-	# the frame stable while the existing scroll container reveals that content.
-	place(ui._scene_bank_back, Rect2(bank_x, bank_y, bank_w, bank_h))
-	place(ui._bank, Rect2(bank_x + 12, bank_y + 10, bank_w - 24, maxf(24, bank_h - 20)))
 	place(ui._scene_footer_back, Rect2(bank_x, footer_y, right - bank_x, 67))
 	var feedback_x := bank_x + 127
 	place(ui._feedback, Rect2(feedback_x, footer_y + 13, maxf(100, right - feedback_x - 263), 40))
@@ -88,7 +79,6 @@ static func arrange(ui) -> void:
 	place(ui.economy_log, Rect2(Vector2.ZERO, viewport))
 	ui.economy_log.apply_finance_layout(Rect2(bank_x, 357 * sy, right - bank_x, footer_y - 367 * sy), Rect2(bank_x + 10, footer_y + 10, 93, 47))
 	# A temporary trade sits above the form. Its scrollable terms and choices
-	# never displace the banking or next-wave controls below the counter.
 	if ui.trade_presentation != null and ui.trade_presentation.is_active():
 		var height: float = minf(ui.trade_presentation.get_preferred_height(bank_w), bank_y - 82)
 		ui.trade_presentation.arrange(Rect2(bank_x, bank_y - height - 12, bank_w, height), ui.portrait.get_rect(), Rect2(Vector2.ZERO, viewport))
@@ -98,8 +88,6 @@ static func arrange(ui) -> void:
 			speech.position = Vector2(bank_x, maxf(90.0, bank_y - height - speech.size.y - 20.0))
 	var sale_size := Vector2(minf(560, right - 48), minf(440, viewport.y - 112))
 	place(ui._sale_box, Rect2((viewport - sale_size) * 0.5, sale_size))
-	ui.interest_arrival.arrange(viewport, Vector2(88, 56), Rect2(16, 56, viewport.x - 32, viewport.y - 112))
 	# The loan presenter insets its strip by 20 on each side of the supplied rect.
 	ui.loan_presentation.arrange(Rect2(bank_x - 20, 0, right - bank_x + 40, viewport.y))
-	if ui._active_tab == "bank": ui._active_tab = "shop"
 	ui._select_tab(ui._active_tab)

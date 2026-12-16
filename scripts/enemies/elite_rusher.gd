@@ -34,7 +34,7 @@ func initialize(id: String, player: PlayerController = null, modifiers: Array = 
 	_clear_dash_body_exceptions()
 	_profile = DataRegistry.get_record("enemies", id).get("elite_profile", {})
 	var ranked := modifiers.duplicate(true)
-	var factors := {"armor": float(_profile.get("armor_multiplier", 2)), "melee_damage": float(_profile.get("contact_damage_percent", 115)) / 100.0}
+	var factors := {"melee_damage": float(_profile.get("contact_damage_percent", 115)) / 100.0}
 	for stat in factors:
 		ranked.append({"id": "elite_rank_" + stat, "source_type": "enemy", "source_id": id, "target_scope": "enemy", "stat": stat, "operation": Modifier.OPERATION_MULTIPLY, "value": factors[stat], "duration": -1, "stack_rule": "unique"})
 	if not super.initialize(id, player, ranked):

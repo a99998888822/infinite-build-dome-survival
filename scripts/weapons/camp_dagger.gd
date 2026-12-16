@@ -4,7 +4,7 @@ class_name CampDagger
 signal target_hit(target_id: int, damage: int, child: bool)
 
 const BLADE := preload("res://assets/sprites/weapons/camp_dagger.png")
-const SLASH := preload("res://assets/sprites/weapons/effects/camp_dagger_slash.png")
+const ELEMENT_PALETTES := preload("res://scripts/effects/weapon_element_palettes.gd")
 const EFFECTS := preload("res://scripts/effects/combat_effect_world.gd")
 const GRIP := Vector2(7, 15)
 const BASE_REACH := 40.0
@@ -38,6 +38,7 @@ var _body_scale := Vector2.ONE
 var _arc_half_angle := 0.0
 var _cap_samples := MAX_CAP_SAMPLES
 var _cap_samples_radius := -1.0
+var _slash_texture: Texture2D
 
 
 static func find_target(source: WeaponInstance) -> EnemyController:
@@ -69,6 +70,7 @@ static func find_target(source: WeaponInstance) -> EnemyController:
 
 func initialize(source: WeaponInstance, direction: Vector2) -> void:
 	weapon = source
+	_slash_texture = ELEMENT_PALETTES.dagger_texture(ELEMENT_PALETTES.first_element(weapon.get_attached_item_instances()))
 	heading = direction.normalized() if not direction.is_zero_approx() else Vector2.RIGHT
 	global_position = weapon.get_attack_origin()
 	time_scale = 1.0 if weapon.use_active_range_rules else weapon.get_actual_attack_interval_seconds() / (float(weapon.attack_interval_ms) / 1000.0)
@@ -311,10 +313,6 @@ func _draw() -> void:
 	if _reach <= 0.0:
 		_refresh_geometry()
 	var scale_factor := _segment_scale
-	var tint := Color.WHITE
-	if weapon.has_effect("fire"): tint = Color("ffc38a")
-	elif weapon.has_effect("ice"): tint = Color("b4efff")
-	elif weapon.has_effect("lightning"): tint = Color("dbccff")
 	for cut in cuts:
 		if age < float(cut.start) or age >= cut_end(cut):
 			continue
@@ -329,8 +327,8 @@ func _draw() -> void:
 			var y0 := 0 if float(cut.sign) > 0 else edge_y
 			var height := edge_y if float(cut.sign) > 0 else 64 - edge_y
 			var slash_scale := _reach / 29.0
-			preload("res://scripts/effects/aligned_atlas.gd").draw(self,SLASH,Rect2(Vector2(-22,y0-32)*slash_scale,Vector2(64,height)*slash_scale),
-				Rect2(0,y0,64,height),Color(tint,0.58*fade),AttackFootprint.ground_transform(heading))
+			preload("res://scripts/effects/aligned_atlas.gd").draw(self,_slash_texture,Rect2(Vector2(-22,y0-32)*slash_scale,Vector2(64,height)*slash_scale),
+				Rect2(0,y0,64,height),Color(1.0,1.0,1.0,0.58*fade),AttackFootprint.ground_transform(heading))
 		var screen_radial := AttackFootprint.project(radial).normalized()
 		var grip := AttackFootprint.project(radial * 14.0 * scale_factor)
 		var body_scale := _body_scale
@@ -338,5 +336,5 @@ func _draw() -> void:
 			# Move the fixed-size blade out to the new arc; only the slash trail grows.
 			grip = blade_segment(cut, age)[1] - screen_radial * 22.0 * body_scale.x
 		draw_set_transform(grip.round(), screen_radial.angle(), body_scale)
-		draw_texture(BLADE, -GRIP, Color(tint if bool(cut.child) else Color.WHITE, fade))
+		draw_texture(BLADE, -GRIP, Color(1.0, 1.0, 1.0, fade))
 		draw_set_transform(Vector2.ZERO)

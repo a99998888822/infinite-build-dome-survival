@@ -7,7 +7,7 @@ const ITEMS := ["scroll_multishot", "scroll_domain", "scroll_electric_spark"]
 static func config(combat: bool) -> Dictionary:
 	var result := RecordingSession.default_config()
 	result.merge({"entry": "combat" if combat else "bank", "wave": 4, "countdown": 0, "level": 10,
-		"principal": 1000, "gold": 200,
+		"gold": 200,
 		"weapons": [{"id": TOME, "level": 5, "attachments": ITEMS.duplicate() if combat else []}],
 		"relics": [{"id": "relic_twin_chamber_magazine", "count": 1},
 			{"id": "relic_old_brass_telescope", "count": 3},

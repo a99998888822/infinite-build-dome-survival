@@ -170,7 +170,6 @@ func _build_ui() -> void:
 	fields.character.item_selected.connect(func(_index): _update_summary())
 	_number("level", "角色等级", 1, 200)
 	_number("gold", "随身金币", 0, 10000000)
-	_number("principal", "银行本金", 0, 10000000)
 	_number("sanity_delta", "额外理智", -10000, 10000)
 	_number("erosion_delta", "额外侵蚀", -10000, 10000)
 	_option("entry", "开场位置", [["combat", "直接战斗"], ["bank", "先到银行备战"]])
@@ -180,7 +179,7 @@ func _build_ui() -> void:
 	hud.text = "显示 HUD"
 	form.add_child(hud)
 	fields.hud = hud
-	_label("金币、本金为开波前余额；波初遗物仍正常生效。额外理智和侵蚀叠加在角色、遗物之上。", setup, 13, Color("9bb39f"))
+	_label("金币为开波前余额；波初遗物仍正常生效。额外理智和侵蚀叠加在角色、遗物之上。", setup, 13, Color("9bb39f"))
 	_build_stat_editor(left)
 	var build := _card("02 / 武器与附魔", right)
 	_label("每把武器独立选择等级和附魔；空槽表示不装。", build, 13, Color("9bb39f"))
@@ -264,7 +263,7 @@ func _build_stat_editor(parent: Node) -> void:
 		stat_fields[stat_id] = {"check": check, "spin": spin}
 	_button("清除全部属性覆盖", card, func():
 		for row in stat_fields.values(): row.check.button_pressed = false)
-	_label("受到伤害比例仍由护甲计算；实际本金使用上方“银行本金”。F8 返回可继续修改，F6 重拍和保存方案会保留覆盖值。", card, 13, Color("9bb39f"))
+	_label("受到伤害比例仍由护甲计算；F8 返回可继续修改，F6 重拍和保存方案会保留覆盖值。", card, 13, Color("9bb39f"))
 
 
 func _spin(parent: Node, minimum: int, maximum: int) -> SpinBox:
@@ -417,11 +416,11 @@ func get_config() -> Dictionary:
 
 
 func _update_summary() -> void:
-	if summary == null or not fields.has("principal"): return
+	if summary == null: return
 	var character := DataRegistry.get_record("characters", _selected(fields.character))
-	summary.text = "%s · 第%d波 · 等级%d\n%d 把武器，%d 项额外遗物\n金币 %d / 本金 %d\n附魔兼容性、槽位和负载会在开场前检查。" % [
+	summary.text = "%s · 第%d波 · 等级%d\n%d 把武器，%d 项额外遗物\n金币 %d\n附魔兼容性、槽位和负载会在开场前检查。" % [
 		str(character.get("display_name", "")), fields.wave.value, fields.level.value,
-		weapon_rows.size(), relic_rows.size(), fields.gold.value, fields.principal.value]
+		weapon_rows.size(), relic_rows.size(), fields.gold.value]
 
 
 func _arrange() -> void:

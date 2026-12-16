@@ -1,0 +1,48 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sprites/background/bunker/room_plate_800x450.png" id="1_plate"]
+[ext_resource type="PackedScene" path="res://scenes/player/player_root.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/bunker/finance_safe_room_player.gd" id="3_player"]
+
+[ext_resource type="Script" path="res://scripts/bunker/finance_safe_room.gd" id="4_room"]
+
+[node name="FinanceSafeRoom" type="Node2D"]
+script = ExtResource("4_room")
+
+[node name="Backdrop" type="CanvasLayer" parent="."]
+layer = -64
+
+[node name="Black" type="ColorRect" parent="Backdrop"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="RoomPlate" type="Sprite2D" parent="."]
+z_index = -1
+texture_filter = 1
+scale = Vector2(2, 2)
+texture = ExtResource("1_plate")
+
+[node name="WalkBounds" type="StaticBody2D" parent="."]
+collision_layer = 16
+collision_mask = 0
+
+[node name="FloorBoundary" type="CollisionPolygon2D" parent="WalkBounds"]
+build_mode = 1
+polygon = PackedVector2Array(-630, 190, -594, 138, -548, 130, -496, 108, -432, 96, -372, 80, -314, 68, -254, 58, -176, 56, -98, 52, -50, 48, 66, 48, 122, 58, 210, 60, 284, 70, 346, 80, 432, 90, 510, 110, 570, 134, 624, 162, 668, 210, 670, 248, 628, 286, 558, 320, 492, 346, 388, 370, 250, 376, 100, 390, -46, 382, -162, 376, -258, 372, -376, 346, -458, 308, -544, 268, -596, 244, -634, 220)
+
+[node name="Counter" type="CollisionPolygon2D" parent="WalkBounds"]
+polygon = PackedVector2Array(-554, 108, -382, 66, -304, 54, -302, 154, -472, 224, -490, 226, -552, 198)
+
+[node name="EnchantmentTable" type="CollisionPolygon2D" parent="WalkBounds"]
+polygon = PackedVector2Array(358, 70, 502, 80, 506, 134, 454, 164, 356, 140)
+
+[node name="PlayerRoot" parent="." instance=ExtResource("2_player")]
+position = Vector2(0, 84)
+collision_mask = 16
+motion_mode = 1
+script = ExtResource("3_player")

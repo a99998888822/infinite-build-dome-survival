@@ -15,7 +15,6 @@ const PARTICLE_WORLD_SCRIPT = preload("res://scripts/effects/particle_world.gd")
 const ATTACHABLE_ITEM_CATEGORIES: Array[String] = ["enchantment_scroll", "wizard_scroll"]
 
 var owner_player: PlayerController = null
-var finance_system: BattleFinanceSystem = null
 var weapon_instances: Array[WeaponInstance] = []
 var reserve_weapons: Array[WeaponInstance] = []
 var reserve_capacity := 0
@@ -26,6 +25,10 @@ var _ritual_domains: Dictionary = {}
 var _directed_runtimes: Dictionary = {}
 var active_combat_enabled := false
 var active_casting := ActiveWeaponCasting.new()
+var program_bow_enabled := false
+var program_bow_attributes: Dictionary = {}
+var program_dagger_attributes: Dictionary = {}
+var program_casting := ProgramWeaponCasting.new()
 
 func set_active_combat_enabled(enabled: bool) -> void:
 	active_combat_enabled = enabled
@@ -47,13 +50,12 @@ func _ready() -> void:
 		add_child(targeting_service)
 
 
-func initialize(player: PlayerController, bank: BattleFinanceSystem = null) -> bool:
+func initialize(player: PlayerController, _bank: BattleFinanceSystem = null) -> bool:
 	active_casting.loadout = self
 	for previous in get_owned_weapons():
 		_clear_weapon_runtime(previous)
 	active_casting.states.clear()
 	owner_player = player
-	finance_system = bank
 	weapon_instances.clear()
 	reserve_weapons.clear()
 	reserve_capacity = CampProgression.get_upgrade_option_level("camp_upgrade_reserve_weapons")
@@ -61,6 +63,8 @@ func initialize(player: PlayerController, bank: BattleFinanceSystem = null) -> b
 	if owner_player == null:
 		push_error("[WeaponLoadout] missing owner player.")
 		return false
+	if program_bow_enabled:
+		owner_player.item_inventory.clear()
 
 	var start_slots: Dictionary = owner_player.character_data.get("start_weapon_slots", {})
 	for weapon_id in owner_player.get_start_weapon_ids():
@@ -72,6 +76,9 @@ func initialize(player: PlayerController, bank: BattleFinanceSystem = null) -> b
 				continue
 			return false
 	sanitize_for_platform()
+	if program_bow_enabled:
+		for card in ProgramBow.CARDS:
+			owner_player.item_inventory.add_item_from_definition(card, "program_battle")
 	return true
 
 
@@ -306,7 +313,8 @@ func is_weapon_equipped(weapon_id: String) -> bool:
 
 func can_edit_attachments() -> bool:
 	var state := str(GameGlobal.get_runtime_flag("main_flow_state", ""))
-	return state == MainFlowCoordinator.STATE_FINANCE_POPUP or (state == MainFlowCoordinator.STATE_QUICK_ENCHANTMENT and CampProgression.get_upgrade_option_level("camp_upgrade_quick_shop") > 0)
+	return state == MainFlowCoordinator.STATE_FINANCE_POPUP or (state == MainFlowCoordinator.STATE_QUICK_ENCHANTMENT \
+		and (program_bow_enabled or CampProgression.get_upgrade_option_level("camp_upgrade_quick_shop") > 0))
 
 
 func can_equip_reserve(weapon_id: String, replace_id: String = "") -> bool:
@@ -378,7 +386,11 @@ func get_total_load_cost() -> int:
 
 
 func can_add_weapon(weapon_id: String, variant: Dictionary = {}) -> bool:
+	if program_bow_enabled and weapon_id not in [ProgramBow.ID, ProgramDagger.ID]:
+		return false
 	var cost := int(variant.get("base_load_cost", _get_weapon_load_cost(weapon_id)))
+	if program_bow_enabled and weapon_id == ProgramBow.ID and not variant.has("base_load_cost"):
+		cost = int(program_bow_attributes.get("load", ProgramBow.STANDARD.load))
 	cost += ItemInventory.get_load_cost({"base_item_id": variant.get("initial_attachment_id", "")})
 	if owner_player != null and owner_player.item_inventory != null:
 		for item in owner_player.item_inventory.get_equipped_items_for_weapon(weapon_id):
@@ -418,6 +430,10 @@ func tick(delta: float) -> void:
 		active_casting.finish_loadout_phase("states", started)
 	if active_combat_enabled:
 		if str(GameGlobal.get_runtime_flag("main_flow_state", "")) == MainFlowCoordinator.STATE_WAVE_COMBAT:
+			if program_bow_enabled:
+				program_casting.tick(self, delta)
+				active_casting.auto_attack()
+				return
 			started = Time.get_ticks_usec() if tracing else 0
 			active_casting.auto_attack()
 			if tracing:
@@ -452,6 +468,21 @@ func _equip_weapon_internal(weapon_id: String, action: String, variant: Dictiona
 	if has_weapon(weapon_id):
 		_fail(weapon_id, "weapon_already_owned")
 		return false
+	if program_bow_enabled:
+		if weapon_id not in [ProgramBow.ID, ProgramDagger.ID]:
+			_fail(weapon_id, "weapon_not_migrated")
+			return false
+		variant = {
+			"program_attributes": program_bow_attributes,
+			"base_load_cost": int(program_bow_attributes.get("load", ProgramBow.STANDARD.load)),
+		}
+		if weapon_id == ProgramDagger.ID:
+			if program_dagger_attributes.is_empty():
+				var random := RandomNumberGenerator.new()
+				random.randomize()
+				program_dagger_attributes = ProgramBow.roll(random, ProgramDagger.RANGES)
+			variant = {"program_attributes": program_dagger_attributes,
+				"base_load_cost": program_dagger_attributes.load, "attachment_slots": program_dagger_attributes.slots}
 	if not MobileProfile.weapon_available(weapon_id):
 		_fail(weapon_id, "platform_unavailable")
 		return false
@@ -460,7 +491,11 @@ func _equip_weapon_internal(weapon_id: String, action: String, variant: Dictiona
 		_fail(weapon_id, reason)
 		return false
 
-	var weapon := WeaponInstance.new()
+	var weapon: WeaponInstance
+	if program_bow_enabled:
+		weapon = ProgramBow.new() if weapon_id == ProgramBow.ID else ProgramDagger.new()
+	else:
+		weapon = WeaponInstance.new()
 	if not weapon.initialize(weapon_id, owner_player, variant):
 		_fail(weapon_id, "initialize_failed")
 		return false
@@ -475,7 +510,6 @@ func _equip_weapon_internal(weapon_id: String, action: String, variant: Dictiona
 			_fail(weapon_id, "incompatible_enchantment")
 			return false
 		weapon.attach_item_instance(inventory.add_item_from_base(initial_id, "weapon_offer", weapon_id))
-	weapon.principal_getter = Callable(self, "get_current_principal")
 	weapon.use_active_range_rules = active_combat_enabled
 	for starting_item in starting_items:
 		if not weapon.attach_item_instance(starting_item):
@@ -488,10 +522,6 @@ func _equip_weapon_internal(weapon_id: String, action: String, variant: Dictiona
 	weapon_equipped.emit(weapon_id)
 	_notify_loadout_changed()
 	return true
-
-
-func get_current_principal() -> float:
-	return float(finance_system.principal) if finance_system != null else 0.0
 
 
 func _try_attack_with_weapon(weapon: WeaponInstance) -> bool:
@@ -732,10 +762,17 @@ func _spawn_projectile_from(
 	attack_range: float,
 	start_position: Vector2,
 	ignored_target_ids: Dictionary = {},
-	split_depth: int = 0
+	split_depth: int = 0,
+	program_plan: ProgramPlan = null
 ) -> bool:
 	if owner_player == null:
 		return false
+	if program_plan != null and split_depth > 0:
+		var source := get_weapon_instance(weapon.weapon_id)
+		if not owner_player.alive or source == null or source.instance_id != weapon.source_instance_id or not weapon_instances.has(source):
+			return false
+		if str(GameGlobal.get_runtime_flag("main_flow_state", "")) != MainFlowCoordinator.STATE_WAVE_COMBAT:
+			return false
 	var tracing := active_casting.loadout_trace != null and split_depth == 0
 	var started := Time.get_ticks_usec() if tracing else 0
 	var texture := _load_weapon_texture(weapon, "projectile_texture")
@@ -757,6 +794,9 @@ func _spawn_projectile_from(
 		active_casting.finish_loadout_phase("projectile_root", started, weapon.weapon_id)
 		started = Time.get_ticks_usec()
 	visual_root.add_child(projectile)
+	projectile.program_plan = program_plan
+	if program_plan != null:
+		projectile.add_to_group("program_projectiles")
 	if tracing:
 		active_casting.finish_loadout_phase("projectile_attach", started, weapon.weapon_id)
 		started = Time.get_ticks_usec()

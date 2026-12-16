@@ -2,12 +2,12 @@ extends "res://scripts/tests/lightning_settlement_test.gd"
 
 class WetCallbackEnemy extends EnemyController:
 	var callback := ""
-	func apply_wet(duration: float = 5.0, slow: float = 0.8, power: float = -1.0) -> void:
-		super.apply_wet(duration, slow, power)
+	func apply_wet(duration: float = 5.0, slow: float = 0.8) -> void:
+		super.apply_wet(duration, slow)
 		if callback == "holy": apply_burning(3, 7, "callback", true, false)
 		if callback == "dark": apply_burning(3, 7, "callback", false, true)
 		if callback == "freeze_light":
-			apply_freeze(1, {}, 0)
+			apply_freeze(1)
 			apply_light(5)
 		if callback == "dead": alive = false
 
@@ -24,8 +24,8 @@ func exercise_water(native: bool, actor: String, status: String, duration: float
 	enemy.set_physics_process(false)
 	enemy.current_hp = 10000
 	prepare(enemy, status)
-	if status == "slowed": enemy.apply_slow(3, 0.6, 0)
-	var event := DamageEvent.create({"damage":20,"original_damage":20,"control_power":40,"source_weapon_id":"water_probe"})
+	if status == "slowed": enemy.apply_slow(3, 0.6)
+	var event := DamageEvent.create({"damage":20,"original_damage":20,"source_weapon_id":"water_probe"})
 	var source_player: PlayerController
 	if persistent:
 		source_player = preload("res://scenes/player/player_root.tscn").instantiate() as PlayerController
@@ -67,9 +67,9 @@ func trace_wet_writes(actor: String, skip_writes: bool, persistent: bool) -> Arr
 		var duration := 5.0 if step < 7 else 7.0
 		var slow := 0.8 if step < 8 else 0.5
 		if persistent:
-			enemy.apply_persistent_wet(duration, 40.0)
+			enemy.apply_persistent_wet(duration)
 		else:
-			enemy.apply_wet(duration, slow, 40.0)
+			enemy.apply_wet(duration, slow)
 		var state := state_of(enemy)
 		state["persistent_wet_remaining"] = enemy._persistent_wet_remaining
 		states.append(state)

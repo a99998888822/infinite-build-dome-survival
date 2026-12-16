@@ -63,7 +63,6 @@ content.camp_buildings.camp_relic_archive.name,遗物档案馆,Relic Archives
 content.camp_buildings.camp_relic_archive.role,遗物图鉴解锁、遗物套装预览,Unlock relics and preview synergies
 content.camp_buildings.camp_upgrade_area_size_ranged.name,攻击距离训练,Attack Range Training
 content.camp_buildings.camp_upgrade_armor.name,护甲训练,Armor Training
-content.camp_buildings.camp_upgrade_control_power_ranged.name,远程控制训练,Ranged Control Training
 content.camp_buildings.camp_upgrade_currency_gain_percent.name,货币获取训练,Currency Gain Training
 content.camp_buildings.camp_upgrade_damage_area_size.name,伤害范围训练,Damage Area Training
 content.camp_buildings.camp_upgrade_drop_rate_percent.name,掉落率训练,Drop Rate Training
@@ -103,7 +102,7 @@ content.drop_tables.drop_elite_enemy.description,附魔基础掉率15%，每次�
 content.drop_tables.drop_elite_enemy.display_name,精英怪掉落表,Elite Enemy Loot Table
 content.enemies.enemy_echo_bat.description,保持中距离飞行，靠近时后退、远离时追近。短暂蓄力后显示狭窄音波路径，随后向锁定方向喷吐像素螺旋音波。占普通小怪生成概率的30%。,"Flies at medium range, retreating when you approach and following when you move away. Briefly charges, marks a narrow path, then fires a pixel spiral soundwave in the locked direction. Makes up 30% of normal enemy spawns."
 content.enemies.enemy_echo_bat.display_name,回声蝙蝠,Echo Bat
-content.enemies.enemy_elite_rusher.description,全覆钢甲、持巨盾与单手锤的小Boss，基础生命独立设为600，不再按普通怪生命倍增，护甲2倍。首波不生成；第2波起每波至少1只，基础期望取1与波次/8的较大值，再乘难度倍率；侵蚀最多增加100%，单波最多9只。波初按期望抽取数量，仅前半段生成。与普通怪一起受侵蚀的生命、攻击、护甲加成影响。玩家进入240距离且冷却就绪时蓄力1秒，再用0.16秒冲刺挥锤；无箭头直角矩形预警内部不透明度12%，两侧红色边缘及方粒脉动。遗物选择奖励落地即计入衰减，拾取后通过升级奖励弹窗选择。,"A miniboss in full plate with a greatshield and hammer. Base HP is 600 independently of normal-enemy scaling; armor is doubled. Does not spawn in wave 1. From wave 2 onward, at least 1 appears per wave. The base expected count is the larger of 1 and wave/8, multiplied by the difficulty factor, increased by up to 100% through Corruption, and capped at 9 per wave. The count is rolled at wave start; spawns occur in the first half. Corruption also increases its HP, damage, and armor. When the player is within 240 range and its cooldown is ready, it charges for 1 second, then dashes and swings over 0.16 seconds. Its rectangular warning has no arrow, 12% interior opacity, red edges, and pulsing square particles. Relic rewards count toward diminishing drops as soon as they land; collect them to choose through the reward panel."
+content.enemies.enemy_elite_rusher.description,全覆钢甲、持巨盾与单手锤的小Boss，基础生命独立设为600，不再按普通怪生命倍增。首波不生成；第2波起每波至少1只，基础期望取1与波次/8的较大值，再乘难度倍率；侵蚀最多增加100%，单波最多9只。波初按期望抽取数量，仅前半段生成。与普通怪一起受侵蚀的生命、攻击加成影响。玩家进入240距离且冷却就绪时蓄力1秒，再用0.16秒冲刺挥锤；无箭头直角矩形预警内部不透明度12%，两侧红色边缘及方粒脉动。遗物选择奖励落地即计入衰减，拾取后通过升级奖励弹窗选择。,"A miniboss in full plate with a greatshield and hammer. Base HP is 600 independently of normal-enemy scaling. Does not spawn in wave 1. From wave 2 onward, at least 1 appears per wave. The base expected count is the larger of 1 and wave/8, multiplied by the difficulty factor, increased by up to 100% through Corruption, and capped at 9 per wave. The count is rolled at wave start; spawns occur in the first half. Corruption also increases its HP and damage. When the player is within 240 range and its cooldown is ready, it charges for 1 second, then dashes and swings over 0.16 seconds. Its rectangular warning has no arrow, 12% interior opacity, red edges, and pulsing square particles. Relic rewards count toward diminishing drops as soon as they land; collect them to choose through the reward panel."
 content.enemies.enemy_elite_rusher.display_name,钢甲骑士,Ironclad Knight
 content.enemies.enemy_mutated_grub.description,最基础的近战追踪小怪示例。,A basic melee enemy that pursues the player.
 content.enemies.enemy_mutated_grub.display_name,天外幼体,Otherworld Larva
@@ -111,9 +110,9 @@ content.enemies.enemy_underworld_wolf.description,幽蓝骨纹与尾焰的小Bos
 content.enemies.enemy_underworld_wolf.display_name,幽焰冥狼,Ghostflame Wolf
 content.enemy_adaptation_rules.kill_speed_hp.description,从第4波起，上一波战斗观察至少15秒，且同类敌人中至少80%在首次受伤后1秒内死亡、玩家未明显吃力时，下一波额外加血。小怪至少20个样本，每次加10个百分点、最多60%；小Boss至少1个样本，每次加5个百分点、最多30%。吃力时回退一档，或连续两波秒怪比例低于50%时回退一档。,"From wave 4, the next wave gains HP if the previous combat lasted at least 15 seconds, at least 80% of an enemy type died within 1 second of first damage, and the player was not struggling. Requires 20 normal-enemy samples or 1 miniboss sample. Normal enemies gain 10 percentage points per step, capped at 60%; minibosses gain 5, capped at 30%. Drops one step if the player struggles or rapid kills stay below 50% for two consecutive waves."
 content.enemy_adaptation_rules.kill_speed_hp.display_name,秒怪生命适应,Rapid-Kill HP Adaptation
-content.erosion_pressure_rules.erosion_enemy_stats.description,波初读取侵蚀，所有怪物获得独立乘区加成。每点侵蚀增加生命1.8%、伤害0.9%、护甲1.35%；超过30、60的部分各额外增加生命1.8%、伤害0.3%，持续增长，不封顶。,"Corruption is read at wave start and applies a separate multiplier to all enemies. Each point adds 1.8% HP, 0.9% damage, and 1.35% armor. Points above 30 and above 60 each add another 1.8% HP and 0.3% damage. Scaling continues without a cap."
+content.erosion_pressure_rules.erosion_enemy_stats.description,波初读取侵蚀，所有怪物获得独立乘区加成。每点侵蚀增加生命1.8%、伤害0.9%；超过30、60的部分各额外增加生命1.8%、伤害0.3%，持续增长，不封顶。,"Corruption is read at wave start and applies a separate multiplier to all enemies. Each point adds 1.8% HP and 0.9% damage. Points above 30 and above 60 each add another 1.8% HP and 0.3% damage. Scaling continues without a cap."
 content.erosion_pressure_rules.erosion_enemy_stats.display_name,侵蚀敌人属性压力,Corruption Enemy Scaling
-content.goblin_trades.cash_price.body,金币 + %d，本次关闭银行，理智-5，幸运-2,"Gold +%d. The bank closes for this visit. Sanity −5, Luck −2."
+content.goblin_trades.cash_price.body,金币 + %d，理智-5，幸运-2,Gold +%d; Sanity -5; Luck -2.
 content.goblin_trades.cash_price.speech,钱不够？没关系。总有可以交易的东西。,Short on gold? No problem. There's always something to trade.
 content.goblin_trades.interest_pact.body,利率+3%，每回合理智-1。,Interest Rate +3%. Sanity −1 each wave.
 content.goblin_trades.interest_pact.speech,有我帮你理财，不用担心！只是得付出一点小小的代价。,Let me manage your money. Nothing to worry about! Just one tiny price to pay.
@@ -140,8 +139,6 @@ content.relics.relic_berserker_copper_badge.description,近战伤害 +8；护甲
 content.relics.relic_berserker_copper_badge.display_name,狂战士铜质徽章,Berserker's Copper Badge
 content.relics.relic_black_spot_eagle_eye.description,暴击几率 +7 个百分点；远程伤害 +2,Crit Chance +7 percentage points; Ranged Damage +2
 content.relics.relic_black_spot_eagle_eye.display_name,黑斑鹰眼水晶,Spotted Hawkeye Crystal
-content.relics.relic_blocking_counterweight.description,控制强度 +4；元素伤害 +2,Control Power +4; Elemental Damage +2
-content.relics.relic_blocking_counterweight.display_name,阻滞配重石,Hindering Counterweight
 content.relics.relic_bloodstained_belt.description,近战伤害 +5；每秒回血 -0.1,Melee Damage +5; HP Regen -0.1/s
 content.relics.relic_bloodstained_belt.display_name,嗜血皮带,Bloodthirsty Belt
 content.relics.relic_brass_pocket_watch.description,护甲 + 8；理智值 + 3,Armor +8; Sanity +3
@@ -162,7 +159,7 @@ content.relics.relic_cracked_bronze_bell.description,伤害范围 +15，元素�
 content.relics.relic_cracked_bronze_bell.display_name,裂纹铜铃,Cracked Bronze Bell
 content.relics.relic_cracked_stone_bullet.description,远程伤害 +2；拾取范围 -10,Ranged Damage +2; Pickup Range -10
 content.relics.relic_cracked_stone_bullet.display_name,裂痕石子弹,Cracked Stone Bullet
-content.relics.relic_crimson_coagulation_vial.description,每秒回血 +0.1；血包恢复量 +1,HP Regen/s +0.1; Health Pickup Recovery +1
+content.relics.relic_crimson_coagulation_vial.description,每秒回血 +0.1,HP Regen/s +0.1
 content.relics.relic_crimson_coagulation_vial.display_name,绯红凝血瓶,Crimson Coagulation Vial
 content.relics.relic_crimson_execution_seal.description,暴击伤害加成 +30 个百分点；通用伤害 +10%；最大生命值 -3,Critical Damage +30 percentage points; Damage +10%; Max HP -3
 content.relics.relic_crimson_execution_seal.display_name,猩红断头印,Crimson Execution Seal
@@ -205,7 +202,7 @@ content.relics.relic_gift_mark.description,幸运 + 64；侵蚀度 + 12,Luck +64
 content.relics.relic_gift_mark.display_name,馈赠印记,Mark of Bounty
 content.relics.relic_gilded_trigger.description,通用伤害 + 25%；理智值 - 8；每局最多持有 1 件,All Damage +25%; Sanity −8. Stack limit: 1 per run.
 content.relics.relic_gilded_trigger.display_name,镀金扳机,Gilded Trigger
-content.relics.relic_goblin_central_bank_printer.description,利率 + 5%；每波开始自动注入你当前持有金币 10% 的免费本金,"Interest Rate +5%. At each wave start, gain free Principal equal to 10% of your current gold."
+content.relics.relic_goblin_central_bank_printer.description,每波开始获得当前持有金币的 10%，每件每波最多获得 50 金币,"Gain 10% of carried gold at the start of each wave, capped at 50 gold per copy per wave."
 content.relics.relic_goblin_central_bank_printer.display_name,哥布林金币铸造机,Goblin Coin Mint
 content.relics.relic_goblin_trade_charter.description,商店选择数量 +1；商店折扣 +5%,Shop Choices +1; Shop Discount +5%
 content.relics.relic_goblin_trade_charter.display_name,哥布林特许状,Goblin Trade Charter
@@ -213,7 +210,7 @@ content.relics.relic_gold_compass.description,拾取范围 +10；金币获取 +8
 content.relics.relic_gold_compass.display_name,吸金罗盘,Gold Compass
 content.relics.relic_gold_digger_gloves.description,拾取范围 + 10；经验获取 + 8,Pickup Range +10; Experience Gain +8
 content.relics.relic_gold_digger_gloves.display_name,淘金者的手套,Prospector's Gloves
-content.relics.relic_golden_rangefinder.description,远程伤害 +5；每满100本金，攻击距离 +3（上限30）、通用伤害 +1%（上限10%）,Ranged Damage +5; every full 100 Principal grants Attack Range +3 (up to +30) and Damage Bonus +1% (up to +10%).
+content.relics.relic_golden_rangefinder.description,远程伤害 +5；攻击距离 +10,Ranged Damage +5; Attack Range +10.
 content.relics.relic_golden_rangefinder.display_name,黄金测距仪,Golden Rangefinder
 content.relics.relic_golden_sarcophagus.description,已有复活次数用尽后，若本金至少1000，致死伤害会消耗500本金并恢复扣款后最大生命的50%；每局仅触发一次，最多持有 1 件,"After all other Revives are spent, if Principal is at least 1,000, lethal damage consumes 500 Principal and restores 50% of your Max HP after payment. Triggers once per run. Stack limit: 1."
 content.relics.relic_golden_sarcophagus.display_name,黄金棺椁,Golden Sarcophagus
@@ -227,7 +224,7 @@ content.relics.relic_high_yield_contract.description,本波开战前手动存入
 content.relics.relic_high_yield_contract.display_name,高利契约,High-Yield Contract
 content.relics.relic_hoarders_ring.description,每满500本金，金币获取 +10%，理智 -2，最多5档（金币获取上限 +50%，理智最多 -10）；取出本金会撤销对应加成与代价，理智回升仍受轮回业火之烛限制；每局最多持有1件,"For each full 500 Principal: Coin Gain +10% and Sanity -2, up to 5 tiers (+50% Coin Gain and -10 Sanity). Withdrawing Principal removes the corresponding bonus and cost; sanity recovery is still blocked by the Candle of Rebirth's Hellfire. Stack limit: 1 per run."
 content.relics.relic_hoarders_ring.display_name,囤积者戒指,Hoarder's Ring
-content.relics.relic_holy_silver_cup.description,每秒回血 + 0.75；利率 - 1 个百分点,HP Regen/s +0.75; Interest Rate −1 percentage point
+content.relics.relic_holy_silver_cup.description,每秒回血 + 0.5,HP Regeneration +0.5 per second.
 content.relics.relic_holy_silver_cup.display_name,圣质银杯,Holy Silver Chalice
 content.relics.relic_horizon_orrery.description,攻击距离 +40，伤害加成 +30；每满10点正攻击距离加成，额外伤害范围 +5。,Attack Range +40; Damage Bonus +30. Every full 10 points of positive Attack Range bonus grants another +5 Damage Area.
 content.relics.relic_horizon_orrery.display_name,地平线星仪,Horizon Orrery
@@ -249,7 +246,7 @@ content.relics.relic_lost_wayfarer_greave.description,护甲 +12；移动速度 
 content.relics.relic_lost_wayfarer_greave.display_name,迷途者胫环,Lost Wayfarer's Greaves
 content.relics.relic_lucid_vow.description,每波结束理智值 + 2；通用伤害 - 8%；每局最多持有 1 件,Sanity +2 at each wave end; All Damage −8%. Stack limit: 1 per run.
 content.relics.relic_lucid_vow.display_name,清醒誓言,Lucid Vow
-content.relics.relic_medical_cutback.description,获得时：本金 +150；利率 +2%；回血 -0.25；血包恢复量 -1；最多持有1件,On acquisition: Principal +150. Interest Rate +2%; HP Regen/s −0.25; Health Pickup Recovery −1. Stack limit: 1 per run.
+content.relics.relic_medical_cutback.description,获得时：本金 +150；利率 +2%；回血 -0.25；最多持有1件,On acquisition: Principal +150. Interest Rate +2%; HP Regen/s −0.25. Stack limit: 1 per run.
 content.relics.relic_medical_cutback.display_name,医疗削减方案,Medical Cutbacks
 content.relics.relic_merger_reorg.description,负载上限 +10；当前本金每满 500，额外 +5 负载上限，上限20,"Load Capacity +10. Every full 500 Principal grants another +5 Load Capacity, up to +20 extra."
 content.relics.relic_merger_reorg.display_name,并购重组,Merger & Restructuring
@@ -262,7 +259,7 @@ content.relics.relic_pain_vessel.display_name,苦痛祭皿,Vessel of Pain
 content.relics.relic_periodic_dividend_clock.description,每经过 3 波，额外触发一次利息结算,"Every 3 waves, trigger one extra interest settlement."
 content.relics.relic_perpetual_annuity_scroll.description,每波结息次数 +1；每局最多持有1件,One additional interest settlement per wave; Maximum 1 copy per run
 content.relics.relic_perpetual_annuity_scroll.display_name,永续年金卷轴,Perpetual Annuity Scroll
-content.relics.relic_piggy_bank.description,每波开始自动本金 + 15,Automatically gain +15 Principal at the start of each wave.
+content.relics.relic_piggy_bank.description,每波开始获得 15 金币,Gain 15 gold at the start of each wave.
 content.relics.relic_piggy_bank.display_name,猪猪存钱罐,Piggy Bank
 content.relics.relic_poison_mist_pouch.description,远程伤害 +4；每秒回血 -0.1,Ranged Damage +4; HP Regen -0.1/s
 content.relics.relic_poison_mist_pouch.display_name,毒雾投囊,Poison Mist Pouch
@@ -294,13 +291,11 @@ content.relics.relic_stargazers_lens.description,幸运 + 36；经验获取 + 12
 content.relics.relic_stargazers_lens.display_name,观星者的镜片,Stargazer's Lens
 content.relics.relic_steel_vault.description,每满50本金，护甲 +1，上限40；最多持有1件,"Armor +1 per full 50 Principal, up to +40. Stack limit: 1 per run."
 content.relics.relic_steel_vault.display_name,钢铁保险柜,Steel Vault
-content.relics.relic_stilltime_amber.description,控制强度 +20；元素伤害 +5；移动速度 -5,Control Power +20; Elemental Damage +5; Move Speed -5
-content.relics.relic_stilltime_amber.display_name,凝时琥珀,Stilltime Amber
 content.relics.relic_suffering_carapace.description,护甲 +20；最大生命 +4；近战伤害 +5,Armor +20; Max HP +4; Melee Damage +5
 content.relics.relic_suffering_carapace.display_name,受难甲壳,Carapace of Suffering
 content.relics.relic_tip_tray.description,击杀敌人时10%概率额外掉落1经验球，拾取获得基础经验2和基础金币2,Kills have a 10% chance to drop an extra experience orb worth 2 base XP and 2 base gold.
 content.relics.relic_tip_tray.display_name,小费托盘,Tip Tray
-content.relics.relic_travelers_ledger.description,金币获取 + 10；获取时本金 + 20；负载 - 5,Gold Gain +10; Principal +20 on acquisition; Load Capacity −5
+content.relics.relic_travelers_ledger.description,金币获取 + 10；负载 - 5,Gold Gain +10; Load Capacity -5.
 content.relics.relic_travelers_ledger.display_name,商旅账本,Merchant's Ledger
 content.relics.relic_tremor_grip.description,攻击速度 +10；通用伤害 -3%,Attack Speed +10; Damage Bonus -3%
 content.relics.relic_tremor_grip.display_name,震颤握柄,Tremor Grip
@@ -312,7 +307,7 @@ content.relics.relic_twin_chamber_magazine.description,投射物数量 +1；攻�
 content.relics.relic_twin_chamber_magazine.display_name,双腔弹匣,Twin-Chamber Magazine
 content.relics.relic_vitality_potion.description,每秒回血 + 0.25；侵蚀度 + 5,HP Regen/s +0.25; Corruption +5
 content.relics.relic_vitality_potion.display_name,生命力药瓶,Vitality Vial
-content.relics.relic_void_market_key.description,商店选择数量 +1；利率 +2 个百分点,Shop Choices +1; Interest Rate +2 percentage points
+content.relics.relic_void_market_key.description,商店选择数量 +1,Shop offers +1.
 content.relics.relic_void_market_key.display_name,虚市通行钥匙,Void Market Key
 content.relics.relic_void_storage_casket.description,幸运 + 36；负载 + 10；拾取范围 + 10；侵蚀度 + 25,Luck +36; Load Capacity +10; Pickup Range +10; Corruption +25
 content.relics.relic_void_storage_casket.display_name,虚空收纳匣,Void Storage Casket
@@ -322,7 +317,7 @@ content.relics.relic_welfare_cutback.description,获得时：本金 +150；利�
 content.relics.relic_welfare_cutback.display_name,福利削减方案,Welfare Cutbacks
 content.relics.relic_worn_fighting_gloves.description,近战伤害 +2；护甲 -3,Melee Damage +2; Armor -3
 content.relics.relic_worn_fighting_gloves.display_name,磨损格斗拳套,Worn Fighting Gloves
-content.relics.relic_worn_hemostatic_cloth.description,最大生命值 +4；血包恢复量 +1,Max HP +4; Health Pack Healing +1
+content.relics.relic_worn_hemostatic_cloth.description,最大生命值 +4,Max HP +4
 content.relics.relic_worn_hemostatic_cloth.display_name,磨损的止血布条,Worn Hemostatic Cloth
 content.run_settlement.reactions.death_followed.speech,哥布林包赚，但不包活哈哈哈！,"A goblin guarantees profit, not survival! Hahaha!"
 content.run_settlement.reactions.death_refused.speech,嘬嘬嘬，不听哥布林，吃亏在眼前！,"Tsk, tsk. Ignore a goblin's advice and see what happens!"
@@ -334,7 +329,7 @@ Gain an extra +100 Principal and +10 Luck."
 content.wave_challenges.all_in.speech,请放心交给我理财吧,Rest assured. Let me manage your money.
 content.wave_challenges.extra_elites.body,下一波额外出现 2 个精英怪。,2 additional elite enemies appear next wave.
 content.wave_challenges.extra_elites.speech,多来几个大家伙而已，你不会连这点钱都不敢赚吧？,Just a few more big ones. Surely you're not afraid of easy money?
-content.wave_challenges.rising_tide.body,侵蚀 +20、利率 +1%、本金 +100、幸运 +10。,Corruption +20; Interest Rate +1%; Principal +100; Luck +10.
+content.wave_challenges.rising_tide.body,侵蚀 +20、金币 +100、幸运 +10。,Corruption +20; Gold +100; Luck +10.
 content.wave_challenges.rising_tide.speech,风浪越大，鱼越贵！,"Rougher seas, richer catches!"
 content.weapons.weapon_camp_dagger.display_name,营地短刀,Camp Dagger
 content.weapons.weapon_camp_dagger.level_2.description,伤害次数 [color=#7FD88F]+1[/color],Damage ticks [color=#7FD88F]+1[/color]

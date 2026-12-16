@@ -26,7 +26,7 @@ const NATIVE_RELIC_ICONS := [
 	"relic_suffering_carapace", "relic_costly_seed_of_life", "relic_shadowless_greave",
 	"relic_chain_of_hardship", "relic_void_tentacle", "relic_worn_fighting_gloves",
 	"relic_cracked_stone_bullet", "relic_hasty_spring_trigger", "relic_rough_grinding_lens",
-	"relic_blocking_counterweight", "relic_bloodstained_belt", "relic_poison_mist_pouch",
+	"relic_bloodstained_belt", "relic_poison_mist_pouch",
 	"relic_tremor_grip", "relic_black_spot_eagle_eye", "relic_berserker_copper_badge",
 	"relic_corroded_blowpipe", "relic_gale_roulette", "relic_executioner_bracer",
 	"relic_judgment_eye_pendant", "relic_split_crystal_warhead", "relic_gold_digger_gloves",
@@ -47,7 +47,7 @@ const NATIVE_RELIC_ICONS := [
 	"relic_void_market_key", "relic_hunting_bone_whistle", "relic_hungry_tide_bell",
 	"relic_falcon_sighting_pin",
 	"relic_executioner_whetstone", "relic_crimson_execution_seal",
-	"relic_faded_ward_talisman", "relic_twin_chamber_magazine", "relic_stilltime_amber",
+	"relic_faded_ward_talisman", "relic_twin_chamber_magazine",
 ]
 
 
@@ -96,16 +96,6 @@ static func set_item_icon(control: TextureRect, texture: Texture2D, native_scale
 		control.custom_minimum_size = previous[2]
 		control.remove_meta("legacy_icon_layout")
 	ItemIconArt.bind_texture(control, texture)
-
-
-static func principal_revive_status(state: Dictionary) -> String:
-	if state.is_empty():
-		return L10n.text("ui.bank.revival.not_owned")
-	if int(state.get("remaining_uses", 0)) <= 0:
-		return L10n.text("ui.bank.revival.used")
-	if bool(state.get("available", false)):
-		return L10n.text("ui.bank.revival.ready") % int(state.get("principal_cost", 0))
-	return L10n.text("ui.bank.revival.insufficient_principal") % int(state.get("minimum_principal", 0))
 
 
 static func box(fill: String = "232a21", edge: String = "576048", margin: int = 8) -> StyleBoxFlat:
@@ -203,10 +193,9 @@ static func reason(code: String) -> String:
 		"loan_dialog_open": L10n.text("error.bank.loan_terms_open"),
 		"specialization_expired": L10n.text("error.bank.specialization_expired"),
 		"specialization_effect_blocked": L10n.text("error.bank.specialization_effect_blocked"),
-		"insufficient_principal": L10n.text("error.bank.insufficient_principal"),
-		"principal_upgrade_max_level": L10n.text("ui.enchantment.upgrade_max_level"),
-		"principal_upgrade_used": L10n.text("ui.enchantment.upgrade_used"),
-		"principal_upgrade_luck": L10n.text("ui.enchantment.upgrade_luck_required"),
+		"gold_upgrade_max_level": L10n.text("ui.enchantment.upgrade_max_level"),
+		"gold_upgrade_used": L10n.text("ui.enchantment.upgrade_used"),
+		"gold_upgrade_luck": L10n.text("ui.enchantment.upgrade_luck_required"),
 		"loan_expired": L10n.text("error.bank.loan_terms_expired"),
 		"loan_not_active": L10n.text("error.bank.no_loan"),
 		"loan_insufficient_gold": L10n.text("error.bank.repayment_insufficient_gold"),
@@ -218,7 +207,6 @@ static func reason(code: String) -> String:
 		"strong_refresh_unavailable": L10n.text("error.bank.no_epic_relic"),
 		"amount_must_be_positive": L10n.text("error.bank.invalid_amount"),
 		"amount_exceeds_gold": L10n.text("error.bank.deposit_exceeds_gold"),
-		"amount_exceeds_principal": L10n.text("error.bank.withdraw_exceeds_principal"),
 		"invalid_action": L10n.text("error.bank.select_transaction"),
 		"insufficient_gold": L10n.text("error.bank.insufficient_gold"),
 		"insufficient_gold_for_refresh": L10n.text("error.bank.reroll_insufficient_gold"),

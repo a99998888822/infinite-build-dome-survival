@@ -24,7 +24,6 @@ static func build(source: Dictionary) -> Dictionary:
 		"total": net,
 		"combat": absorbed,
 		"special": false,
-		"auto_deposit": false,
 		"heading_key": "ui.bunker.tax.title",
 		"heading_key_args": [wave],
 		"caption_key": "",

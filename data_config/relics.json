@@ -2,7 +2,7 @@
   {
     "id": "relic_piggy_bank",
     "display_name": "猪猪存钱罐",
-    "description": "每波开始自动本金 + 15",
+    "description": "每波开始获得 15 金币",
     "icon": "res://assets/ui/icons/relics/relic_piggy_bank.png",
     "rarity": "common",
     "max_stack": 0,
@@ -10,78 +10,7 @@
       "finance"
     ],
     "effects": [],
-    "runtime_effects": [
-      {
-        "trigger": "wave_start",
-        "effect": "add_principal_flat",
-        "value": 15,
-        "free_principal": true
-      }
-    ]
-  },
-  {
-    "id": "relic_finance_manager",
-    "display_name": "理财经理",
-    "description": "利率 + 1.5%",
-    "icon": "res://assets/ui/icons/relics/relic_finance_manager.png",
-    "rarity": "common",
-    "max_stack": 0,
-    "tags": [
-      "stat_gate",
-      "finance"
-    ],
-    "effects": [
-      {
-        "id": "mod_relic_finance_manager_interest_rate",
-        "source_type": "relic",
-        "source_id": "relic_finance_manager",
-        "target_scope": "player",
-        "stat": "interest_rate",
-        "operation": "add_flat",
-        "value": 1.5,
-        "duration": -1
-      }
-    ],
-    "runtime_effects": []
-  },
-  {
-    "id": "relic_dividend_check",
-    "display_name": "分红支票",
-    "description": "每次结算利息时，每张支票独立有10%的概率让这次结算翻倍（命中几次多翻几倍），最多持有8张",
-    "icon": "res://assets/ui/icons/relics/relic_dividend_check.png",
-    "rarity": "uncommon",
-    "max_stack": 8,
-    "tags": [
-      "finance"
-    ],
-    "effects": [],
-    "runtime_effects": [
-      {
-        "trigger": "interest_settle",
-        "effect": "dividend_double",
-        "double_chance_percent": 10
-      }
-    ]
-  },
-  {
-    "id": "relic_fixed_deposit_certificate",
-    "display_name": "定期存单",
-    "description": "获得时：本金 +（20×当前波次）；最多持有 5 件",
-    "icon": "res://assets/ui/icons/relics/relic_fixed_deposit_certificate.png",
-    "rarity": "uncommon",
-    "max_stack": 5,
-    "tags": [
-      "finance"
-    ],
-    "effects": [],
-    "runtime_effects": [
-      {
-        "trigger": "on_acquire",
-        "effect": "add_principal_per_wave",
-        "value_per_wave": 20,
-        "free_principal": true
-      }
-    ]
+    "runtime_effects": [{"trigger": "wave_start", "effect": "grant_gold", "value": 15}]
   },
   {
     "id": "relic_flyer_ad",
@@ -106,72 +35,6 @@
       }
     ],
     "runtime_effects": []
-  },
-  {
-    "id": "relic_steel_vault",
-    "display_name": "钢铁保险柜",
-    "description": "每满50本金，护甲 +1，上限40；最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_steel_vault.png",
-    "rarity": "rare",
-    "max_stack": 1,
-    "tags": [
-      "finance"
-    ],
-    "effects": [],
-    "runtime_effects": [
-      {
-        "trigger": "derived",
-        "effect": "derived_stat_from_principal",
-        "stat": "armor",
-        "divisor": 50,
-        "per_unit": 1,
-        "max_bonus": 40
-      }
-    ]
-  },
-  {
-    "id": "relic_quant_trading",
-    "display_name": "量化操盘",
-    "description": "每满50本金，攻击速度 +1，上限40；最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_quant_trading.png",
-    "rarity": "rare",
-    "max_stack": 1,
-    "tags": [
-      "finance"
-    ],
-    "effects": [],
-    "runtime_effects": [
-      {
-        "trigger": "derived",
-        "effect": "derived_stat_from_principal",
-        "stat": "attack_speed",
-        "divisor": 50,
-        "per_unit": 1,
-        "max_bonus": 40
-      }
-    ]
-  },
-  {
-    "id": "relic_hostile_takeover",
-    "display_name": "恶意收购",
-    "description": "每满100本金，通用伤害 +1%，上限30%；最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_hostile_takeover.png",
-    "rarity": "rare",
-    "max_stack": 1,
-    "tags": [
-      "finance"
-    ],
-    "effects": [],
-    "runtime_effects": [
-      {
-        "trigger": "derived",
-        "effect": "derived_stat_from_principal",
-        "stat": "damage_percent",
-        "divisor": 100,
-        "per_unit": 1,
-        "max_bonus": 30
-      }
-    ]
   },
   {
     "id": "relic_gold_compass",
@@ -211,343 +74,9 @@
     ]
   },
   {
-    "id": "relic_compound_interest_tome",
-    "display_name": "复利宝典",
-    "description": "利率 +1 个百分点；每波最多触发一次，收到正数利息后利率再 +0.2 个百分点（最多持有8本）",
-    "icon": "res://assets/ui/icons/relics/relic_compound_interest_tome.png",
-    "rarity": "epic",
-    "max_stack": 8,
-    "tags": [
-      "stat_gate",
-      "finance"
-    ],
-    "effects": [
-      {
-        "id": "mod_relic_compound_interest_tome_interest_rate",
-        "source_type": "relic",
-        "source_id": "relic_compound_interest_tome",
-        "target_scope": "player",
-        "stat": "interest_rate",
-        "operation": "add_flat",
-        "value": 1,
-        "duration": -1
-      }
-    ],
-    "runtime_effects": [
-      {
-        "trigger": "interest_success",
-        "effect": "add_interest_rate_bonus",
-        "value": 0.2
-      }
-    ]
-  },
-  {
-    "id": "relic_high_yield_contract",
-    "display_name": "高利契约",
-    "description": "本波开战前手动存入至少50金币，本波利率 +6 个百分点；未达标仍按原利率结息；最多持有 1 件",
-    "icon": "res://assets/ui/icons/relics/relic_high_yield_contract.png",
-    "rarity": "epic",
-    "max_stack": 1,
-    "tags": [
-      "finance"
-    ],
-    "effects": [],
-    "runtime_effects": [
-      {
-        "trigger": "derived",
-        "effect": "interest_rate_on_wave_deposit",
-        "minimum_deposit": 50,
-        "value": 6
-      }
-    ]
-  },
-  {
-    "id": "relic_merger_reorg",
-    "display_name": "并购重组",
-    "description": "负载上限 +10；当前本金每满 500，额外 +5 负载上限，上限20",
-    "icon": "res://assets/ui/icons/relics/relic_merger_reorg.png",
-    "rarity": "epic",
-    "max_stack": 1,
-    "tags": [
-      "stat_gate",
-      "finance"
-    ],
-    "effects": [
-      {
-        "id": "mod_relic_merger_reorg_load_capacity",
-        "source_type": "relic",
-        "source_id": "relic_merger_reorg",
-        "target_scope": "player",
-        "stat": "load_capacity",
-        "operation": "add_flat",
-        "value": 10,
-        "duration": -1
-      }
-    ],
-    "runtime_effects": [
-      {
-        "trigger": "derived",
-        "effect": "derived_stat_from_principal",
-        "stat": "load_capacity",
-        "divisor": 500,
-        "per_unit": 5,
-        "max_bonus": 20
-      }
-    ]
-  },
-  {
-    "id": "relic_periodic_dividend_clock",
-    "display_name": "周期分红钟",
-    "description": "每经过 3 波，额外触发一次利息结算",
-    "icon": "res://assets/ui/icons/relics/relic_periodic_dividend_clock.png",
-    "rarity": "epic",
-    "max_stack": 0,
-    "tags": [
-      "finance"
-    ],
-    "effects": [],
-    "runtime_effects": [
-      {
-        "trigger": "wave_end",
-        "effect": "settle_interest_every_n_waves",
-        "interval_waves": 3
-      }
-    ]
-  },
-  {
-    "id": "relic_medical_cutback",
-    "display_name": "医疗削减方案",
-    "description": "获得时：本金 +150；利率 +2%；回血 -0.25；血包恢复量 -0.5；最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_medical_cutback.png",
-    "rarity": "epic",
-    "max_stack": 1,
-    "tags": [
-      "stat_gate",
-      "finance",
-      "surplus_value"
-    ],
-    "effects": [
-      {
-        "id": "mod_relic_medical_cutback_interest_rate",
-        "source_type": "relic",
-        "source_id": "relic_medical_cutback",
-        "target_scope": "player",
-        "stat": "interest_rate",
-        "operation": "add_flat",
-        "value": 2,
-        "duration": -1
-      },
-      {
-        "id": "mod_relic_medical_cutback_hp_regen",
-        "source_type": "relic",
-        "source_id": "relic_medical_cutback",
-        "target_scope": "player",
-        "stat": "hp_regen",
-        "operation": "add_flat",
-        "value": -0.25,
-        "duration": -1
-      },
-      {
-        "id": "mod_relic_medical_cutback_health_pack_heal_plus",
-        "source_type": "relic",
-        "source_id": "relic_medical_cutback",
-        "target_scope": "player",
-        "stat": "health_pack_heal_plus",
-        "operation": "add_flat",
-        "value": -0.5,
-        "duration": -1
-      }
-    ],
-    "runtime_effects": [
-      {
-        "trigger": "on_acquire",
-        "effect": "add_principal_flat",
-        "value": 150,
-        "free_principal": true
-      }
-    ]
-  },
-  {
-    "id": "relic_welfare_cutback",
-    "display_name": "福利削减方案",
-    "description": "获得时：本金 +150；利率 +2 个百分点；最大生命值 -3；护甲 -5；最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_welfare_cutback.png",
-    "rarity": "epic",
-    "max_stack": 1,
-    "tags": [
-      "stat_gate",
-      "finance",
-      "surplus_value"
-    ],
-    "effects": [
-      {
-        "id": "mod_relic_welfare_cutback_interest_rate",
-        "source_type": "relic",
-        "source_id": "relic_welfare_cutback",
-        "target_scope": "player",
-        "stat": "interest_rate",
-        "operation": "add_flat",
-        "value": 2,
-        "duration": -1
-      },
-      {
-        "id": "mod_relic_welfare_cutback_max_hp",
-        "source_type": "relic",
-        "source_id": "relic_welfare_cutback",
-        "target_scope": "player",
-        "stat": "max_hp",
-        "operation": "add_flat",
-        "value": -3,
-        "duration": -1
-      },
-      {
-        "id": "mod_relic_welfare_cutback_armor",
-        "source_type": "relic",
-        "source_id": "relic_welfare_cutback",
-        "target_scope": "player",
-        "stat": "armor",
-        "operation": "add_flat",
-        "value": -5,
-        "duration": -1
-      }
-    ],
-    "runtime_effects": [
-      {
-        "trigger": "on_acquire",
-        "effect": "add_principal_flat",
-        "value": 150,
-        "free_principal": true
-      }
-    ]
-  },
-  {
-    "id": "relic_annual_leave_cutback",
-    "display_name": "年假削减方案",
-    "description": "获得时：本金 +100；利率 +2%；攻击速度 -12；最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_annual_leave_cutback.png",
-    "rarity": "epic",
-    "max_stack": 1,
-    "tags": [
-      "stat_gate",
-      "finance",
-      "surplus_value"
-    ],
-    "effects": [
-      {
-        "id": "mod_relic_annual_leave_cutback_interest_rate",
-        "source_type": "relic",
-        "source_id": "relic_annual_leave_cutback",
-        "target_scope": "player",
-        "stat": "interest_rate",
-        "operation": "add_flat",
-        "value": 2,
-        "duration": -1
-      },
-      {
-        "id": "mod_relic_annual_leave_cutback_attack_speed",
-        "source_type": "relic",
-        "source_id": "relic_annual_leave_cutback",
-        "target_scope": "player",
-        "stat": "attack_speed",
-        "operation": "add_flat",
-        "value": -12,
-        "duration": -1
-      }
-    ],
-    "runtime_effects": [
-      {
-        "trigger": "on_acquire",
-        "effect": "add_principal_flat",
-        "value": 100,
-        "free_principal": true
-      }
-    ]
-  },
-  {
-    "id": "relic_salary_adjustment",
-    "display_name": "薪酬调整方案",
-    "description": "获得时：本金 +100；利率 +2 个百分点；金币获取 -10%；商店价格 +10%；最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_salary_adjustment.png",
-    "rarity": "epic",
-    "max_stack": 1,
-    "tags": [
-      "stat_gate",
-      "finance",
-      "surplus_value"
-    ],
-    "effects": [
-      {
-        "id": "mod_relic_salary_adjustment_interest_rate",
-        "source_type": "relic",
-        "source_id": "relic_salary_adjustment",
-        "target_scope": "player",
-        "stat": "interest_rate",
-        "operation": "add_flat",
-        "value": 2,
-        "duration": -1
-      },
-      {
-        "id": "mod_relic_salary_adjustment_currency_gain_percent",
-        "source_type": "relic",
-        "source_id": "relic_salary_adjustment",
-        "target_scope": "player",
-        "stat": "currency_gain_percent",
-        "operation": "add_flat",
-        "value": -10,
-        "duration": -1
-      },
-      {
-        "id": "mod_relic_salary_adjustment_shop_price_percent",
-        "source_type": "relic",
-        "source_id": "relic_salary_adjustment",
-        "target_scope": "player",
-        "stat": "shop_price_percent",
-        "operation": "add_flat",
-        "value": -10,
-        "duration": -1
-      }
-    ],
-    "runtime_effects": [
-      {
-        "trigger": "on_acquire",
-        "effect": "add_principal_flat",
-        "value": 100,
-        "free_principal": true
-      }
-    ]
-  },
-  {
-    "id": "relic_divine_fusion",
-    "display_name": "神性融合",
-    "description": "利率 + 2 个百分点；每满 5 侵蚀度再提供利率 + 0.2 个百分点；每波开始时侵蚀度 + 3；每局最多持有 1 件",
-    "icon": "res://assets/ui/icons/relics/relic_divine_fusion.png",
-    "rarity": "mythic",
-    "max_stack": 1,
-    "tags": [
-      "stat_gate",
-      "finance"
-    ],
-    "effects": [
-      {"id": "mod_relic_divine_fusion_interest_rate", "source_type": "relic", "source_id": "relic_divine_fusion", "target_scope": "player", "stat": "interest_rate", "operation": "add_flat", "value": 2, "duration": -1}
-    ],
-    "runtime_effects": [
-      {
-        "trigger": "wave_start",
-        "effect": "add_erosion",
-        "value": 3
-      },
-      {
-        "trigger": "derived",
-        "effect": "derived_interest_from_erosion",
-        "divisor": 5,
-        "per_unit": 0.2
-      }
-    ]
-  },
-  {
     "id": "relic_goblin_central_bank_printer",
     "display_name": "哥布林金币铸造机",
-    "description": "利率 + 5%；每波开始自动注入你当前持有金币 10% 的免费本金",
+    "description": "每波开始获得当前持有金币的 10%，每件每波最多获得 50 金币",
     "icon": "res://assets/ui/icons/relics/relic_goblin_central_bank_printer.png",
     "rarity": "mythic",
     "max_stack": 1,
@@ -555,75 +84,19 @@
       "stat_gate",
       "finance"
     ],
-    "effects": [
-      {
-        "id": "mod_relic_goblin_central_bank_printer_interest_rate",
-        "source_type": "relic",
-        "source_id": "relic_goblin_central_bank_printer",
-        "target_scope": "player",
-        "stat": "interest_rate",
-        "operation": "add_flat",
-        "value": 5,
-        "duration": -1
-      }
-    ],
-    "runtime_effects": [
-      {
-        "trigger": "wave_start",
-        "effect": "add_principal_from_gold_percent",
-        "value_percent": 10,
-        "free_principal": true
-      }
-    ]
-  },
-  {
-    "id": "relic_perpetual_annuity_scroll",
-    "display_name": "永续年金卷轴",
-    "description": "每波结息次数 +1；每局最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_perpetual_annuity_scroll.png",
-    "rarity": "mythic",
-    "max_stack": 1,
-    "tags": [
-      "finance"
-    ],
     "effects": [],
-    "runtime_effects": [
-      {
-        "trigger": "wave_end",
-        "effect": "extra_settlement_per_wave"
-      }
-    ]
-  },
-  {
-    "id": "relic_bankruptcy_reorg",
-    "display_name": "破产重组",
-    "description": "操作将使本金归零时，先获得操作前随身金币×2的本金及复活次数 +1，再按原金额执行操作；本次取出的金币不参与奖励计算；每局触发一次，最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_bankruptcy_reorg.png",
-    "rarity": "legendary",
-    "max_stack": 1,
-    "tags": [
-      "finance"
-    ],
-    "effects": [],
-    "runtime_effects": [
-      {
-        "trigger": "principal_zero",
-        "effect": "bankruptcy_recovery",
-        "gold_multiplier": 2
-      }
-    ]
+    "runtime_effects": [{"trigger": "wave_start", "effect": "grant_gold_from_wallet", "value_percent": 10, "amount": 50}]
   },
   {
     "id": "relic_worn_hemostatic_cloth",
     "display_name": "磨损的止血布条",
-    "description": "最大生命值 +4；血包恢复量 +0.5",
+    "description": "最大生命值 +4",
     "icon": "res://assets/ui/icons/relics/relic_worn_hemostatic_cloth.png",
     "rarity": "common",
     "max_stack": 0,
     "tags": ["survival"],
     "effects": [
-      {"id": "mod_relic_worn_hemostatic_cloth_max_hp", "source_type": "relic", "source_id": "relic_worn_hemostatic_cloth", "target_scope": "player", "stat": "max_hp", "operation": "add_flat", "value": 4, "duration": -1},
-      {"id": "mod_relic_worn_hemostatic_cloth_health_pack_heal_plus", "source_type": "relic", "source_id": "relic_worn_hemostatic_cloth", "target_scope": "player", "stat": "health_pack_heal_plus", "operation": "add_flat", "value": 0.5, "duration": -1}
+      {"id": "mod_relic_worn_hemostatic_cloth_max_hp", "source_type": "relic", "source_id": "relic_worn_hemostatic_cloth", "target_scope": "player", "stat": "max_hp", "operation": "add_flat", "value": 4, "duration": -1}
     ],
     "runtime_effects": []
   },
@@ -891,15 +364,12 @@
   {
     "id": "relic_holy_silver_cup",
     "display_name": "圣质银杯",
-    "description": "每秒回血 + 0.75；利率 - 1 个百分点",
+    "description": "每秒回血 + 0.5",
     "icon": "res://assets/ui/icons/relics/relic_holy_silver_cup.png",
     "rarity": "epic",
     "max_stack": 0,
     "tags": ["survival", "finance"],
-    "effects": [
-      {"id": "mod_relic_holy_silver_cup_hp_regen", "source_type": "relic", "source_id": "relic_holy_silver_cup", "target_scope": "player", "stat": "hp_regen", "operation": "add_flat", "value": 0.75, "duration": -1},
-      {"id": "mod_relic_holy_silver_cup_interest_rate", "source_type": "relic", "source_id": "relic_holy_silver_cup", "target_scope": "player", "stat": "interest_rate", "operation": "add_flat", "value": -1, "duration": -1}
-    ],
+    "effects": [{"id": "mod_relic_holy_silver_cup_hp_regen", "source_type": "relic", "source_id": "relic_holy_silver_cup", "target_scope": "player", "stat": "hp_regen", "operation": "add_flat", "value": 0.5, "duration": -1}],
     "runtime_effects": []
   },
   {
@@ -1058,20 +528,6 @@
     "effects": [
       {"id": "mod_relic_rough_grinding_lens_ranged_damage", "source_type": "relic", "source_id": "relic_rough_grinding_lens", "target_scope": "player", "stat": "ranged_damage", "operation": "add_flat", "value": 1, "duration": -1},
       {"id": "mod_relic_rough_grinding_lens_crit_chance", "source_type": "relic", "source_id": "relic_rough_grinding_lens", "target_scope": "player", "stat": "crit_chance", "operation": "add_flat", "value": 3, "duration": -1}
-    ],
-    "runtime_effects": []
-  },
-  {
-    "id": "relic_blocking_counterweight",
-    "display_name": "阻滞配重石",
-    "description": "控制强度 +4；元素伤害 +2",
-    "icon": "res://assets/ui/icons/relics/relic_blocking_counterweight.png",
-    "rarity": "common",
-    "max_stack": 0,
-    "tags": ["combat"],
-    "effects": [
-      {"id": "mod_relic_blocking_counterweight_control_power", "source_type": "relic", "source_id": "relic_blocking_counterweight", "target_scope": "player", "stat": "control_power", "operation": "add_flat", "value": 4, "duration": -1},
-      {"id": "mod_relic_blocking_counterweight_element_damage", "source_type": "relic", "source_id": "relic_blocking_counterweight", "target_scope": "player", "stat": "element_damage", "operation": "add_flat", "value": 2, "duration": -1}
     ],
     "runtime_effects": []
   },
@@ -1291,7 +747,7 @@
   {
     "id": "relic_travelers_ledger",
     "display_name": "商旅账本",
-    "description": "金币获取 + 10；获取时本金 + 20；负载 - 5",
+    "description": "金币获取 + 10；负载 - 5",
     "icon": "res://assets/ui/icons/relics/relic_travelers_ledger.png",
     "rarity": "uncommon",
     "max_stack": 0,
@@ -1300,9 +756,7 @@
       {"id": "mod_relic_travelers_ledger_currency_gain_percent", "source_type": "relic", "source_id": "relic_travelers_ledger", "target_scope": "player", "stat": "currency_gain_percent", "operation": "add_flat", "value": 10, "duration": -1},
       {"id": "mod_relic_travelers_ledger_load_capacity", "source_type": "relic", "source_id": "relic_travelers_ledger", "target_scope": "player", "stat": "load_capacity", "operation": "add_flat", "value": -5, "duration": -1}
     ],
-    "runtime_effects": [
-      {"trigger": "on_acquire", "effect": "add_principal_flat", "value": 20, "free_principal": true}
-    ]
+    "runtime_effects": []
   },
   {
     "id": "relic_defiled_blessing_coin",
@@ -1483,35 +937,6 @@
     ]
   },
   {
-    "id": "relic_sleepless_ledger",
-    "display_name": "无眠账簿",
-    "description": "利率 + 4 个百分点；每波结束理智值 - 1；每局最多持有 1 件",
-    "icon": "res://assets/ui/icons/relics/relic_sleepless_ledger.png",
-    "rarity": "rare",
-    "max_stack": 1,
-    "tags": ["finance", "eldritch", "stat_gate"],
-    "effects": [
-      {"id": "mod_relic_sleepless_ledger_interest_rate", "source_type": "relic", "source_id": "relic_sleepless_ledger", "target_scope": "player", "stat": "interest_rate", "operation": "add_flat", "value": 4, "duration": -1}
-    ],
-    "runtime_effects": [
-      {"trigger": "wave_end", "effect": "add_stat", "stat": "humanity", "value": -1}
-    ]
-  },
-  {
-    "id": "relic_frenzied_dividend",
-    "display_name": "狂热分红",
-    "description": "每次成功收到利息后，通用伤害 + 2%，理智值 - 1；每局最多持有 1 件",
-    "icon": "res://assets/ui/icons/relics/relic_frenzied_dividend.png",
-    "rarity": "epic",
-    "max_stack": 1,
-    "tags": ["finance", "offense", "eldritch"],
-    "effects": [],
-    "runtime_effects": [
-      {"trigger": "interest_success", "effect": "add_stat", "stat": "damage_percent", "value": 2},
-      {"trigger": "interest_success", "effect": "add_stat", "stat": "humanity", "value": -1}
-    ]
-  },
-  {
     "id": "relic_gilded_trigger",
     "display_name": "镀金扳机",
     "description": "通用伤害 + 25%；理智值 - 8；每局最多持有 1 件",
@@ -1553,46 +978,6 @@
     ],
     "runtime_effects": [
       {"trigger": "wave_end", "effect": "add_stat", "stat": "humanity", "value": 2}
-    ]
-  },
-  {
-    "id": "relic_coin_heart",
-    "display_name": "金币心脏",
-    "description": "每满100本金，最大生命 +1，上限20；本金减少时相应加成消失，增加上限不会恢复当前生命；每局最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_coin_heart.png",
-    "rarity": "rare",
-    "max_stack": 1,
-    "tags": ["finance", "survival"],
-    "effects": [],
-    "runtime_effects": [
-      {"trigger": "derived", "effect": "derived_stat_from_principal", "stat": "max_hp", "divisor": 100, "per_unit": 1, "max_bonus": 20}
-    ]
-  },
-  {
-    "id": "relic_hoarders_ring",
-    "display_name": "囤积者戒指",
-    "description": "每满500本金，金币获取 +10%，理智 -2，最多5档（金币获取上限 +50%，理智最多 -10）；取出本金会撤销对应加成与代价，理智回升仍受轮回业火之烛限制；每局最多持有1件",
-    "icon": "res://assets/ui/icons/relics/relic_hoarders_ring.png",
-    "rarity": "epic",
-    "max_stack": 1,
-    "tags": ["finance", "reward", "eldritch"],
-    "effects": [],
-    "runtime_effects": [
-      {"trigger": "derived", "effect": "derived_stat_from_principal", "stat": "currency_gain_percent", "divisor": 500, "per_unit": 10, "max_bonus": 50},
-      {"trigger": "derived", "effect": "derived_stat_from_principal", "stat": "humanity", "divisor": 500, "per_unit": -2, "max_bonus": 10}
-    ]
-  },
-  {
-    "id": "relic_golden_sarcophagus",
-    "display_name": "黄金棺椁",
-    "description": "已有复活次数用尽后，若本金至少1000，致死伤害会消耗500本金并恢复扣款后最大生命的50%；每局仅触发一次，最多持有 1 件",
-    "icon": "res://assets/ui/icons/relics/relic_golden_sarcophagus.png",
-    "rarity": "mythic",
-    "max_stack": 1,
-    "tags": ["finance", "survival", "eldritch"],
-    "effects": [],
-    "runtime_effects": [
-      {"trigger": "lethal_damage", "effect": "principal_revive", "minimum_principal": 1000, "principal_cost": 500, "health_percent": 50, "max_uses": 1}
     ]
   },
   {
@@ -1798,7 +1183,7 @@
   {
     "id": "relic_golden_rangefinder",
     "display_name": "黄金测距仪",
-    "description": "远程伤害 +5；每满100本金，攻击距离 +3（上限30）、通用伤害 +1%（上限10%）",
+    "description": "远程伤害 +5；攻击距离 +10",
     "icon": "res://assets/ui/icons/relics/relic_golden_rangefinder.png",
     "rarity": "epic",
     "max_stack": 1,
@@ -1807,13 +1192,8 @@
       "build",
       "finance"
     ],
-    "effects": [
-      {"id": "mod_relic_golden_rangefinder_ranged_damage", "source_type": "relic", "source_id": "relic_golden_rangefinder", "target_scope": "player", "stat": "ranged_damage", "operation": "add_flat", "value": 5, "duration": -1}
-    ],
-    "runtime_effects": [
-      {"trigger": "derived", "effect": "derived_stat_from_principal", "stat": "area_size", "divisor": 100, "per_unit": 3, "max_bonus": 30},
-      {"trigger": "derived", "effect": "derived_stat_from_principal", "stat": "damage_percent", "divisor": 100, "per_unit": 1, "max_bonus": 10}
-    ]
+    "effects": [{"id": "mod_relic_golden_rangefinder_ranged_damage", "source_type": "relic", "source_id": "relic_golden_rangefinder", "target_scope": "player", "stat": "ranged_damage", "operation": "add_flat", "value": 5, "duration": -1}, {"id": "mod_relic_golden_rangefinder_range", "source_type": "relic", "source_id": "relic_golden_rangefinder", "target_scope": "player", "stat": "area_size", "operation": "add_flat", "value": 10, "duration": -1}],
+    "runtime_effects": []
   },
   {
     "id": "relic_abyssal_echo_shell",
@@ -1939,14 +1319,13 @@
   {
     "id": "relic_crimson_coagulation_vial",
     "display_name": "绯红凝血瓶",
-    "description": "每秒回血 +0.1；血包恢复量 +0.5",
+    "description": "每秒回血 +0.1",
     "icon": "res://assets/ui/icons/relics/relic_crimson_coagulation_vial.png",
     "rarity": "rare",
     "max_stack": 0,
     "tags": ["survival", "reward"],
     "effects": [
-      {"id": "mod_relic_crimson_coagulation_vial_hp_regen", "source_type": "relic", "source_id": "relic_crimson_coagulation_vial", "target_scope": "player", "stat": "hp_regen", "operation": "add_flat", "value": 0.1, "duration": -1},
-      {"id": "mod_relic_crimson_coagulation_vial_health_pack_heal_plus", "source_type": "relic", "source_id": "relic_crimson_coagulation_vial", "target_scope": "player", "stat": "health_pack_heal_plus", "operation": "add_flat", "value": 0.5, "duration": -1}
+      {"id": "mod_relic_crimson_coagulation_vial_hp_regen", "source_type": "relic", "source_id": "relic_crimson_coagulation_vial", "target_scope": "player", "stat": "hp_regen", "operation": "add_flat", "value": 0.1, "duration": -1}
     ],
     "runtime_effects": []
   },
@@ -1967,15 +1346,12 @@
   {
     "id": "relic_void_market_key",
     "display_name": "虚市通行钥匙",
-    "description": "商店选择数量 +1；利率 +2 个百分点",
+    "description": "商店选择数量 +1",
     "icon": "res://assets/ui/icons/relics/relic_void_market_key.png",
     "rarity": "legendary",
     "max_stack": 2,
     "tags": ["finance", "reward", "eldritch", "stat_gate"],
-    "effects": [
-      {"id": "mod_relic_void_market_key_shop_offer_count_bonus", "source_type": "relic", "source_id": "relic_void_market_key", "target_scope": "player", "stat": "shop_offer_count_bonus", "operation": "add_flat", "value": 1, "duration": -1},
-      {"id": "mod_relic_void_market_key_interest_rate", "source_type": "relic", "source_id": "relic_void_market_key", "target_scope": "player", "stat": "interest_rate", "operation": "add_flat", "value": 2, "duration": -1}
-    ],
+    "effects": [{"id": "mod_relic_void_market_key_shop_offer_count_bonus", "source_type": "relic", "source_id": "relic_void_market_key", "target_scope": "player", "stat": "shop_offer_count_bonus", "operation": "add_flat", "value": 1, "duration": -1}],
     "runtime_effects": []
   },
   {
@@ -2075,21 +1451,6 @@
     "effects": [
       {"id": "mod_relic_twin_chamber_magazine_projectile_count", "source_type": "relic", "source_id": "relic_twin_chamber_magazine", "target_scope": "player", "stat": "projectile_count", "operation": "add_flat", "value": 1, "duration": -1},
       {"id": "mod_relic_twin_chamber_magazine_attack_speed", "source_type": "relic", "source_id": "relic_twin_chamber_magazine", "target_scope": "player", "stat": "attack_speed", "operation": "add_flat", "value": -15, "duration": -1}
-    ],
-    "runtime_effects": []
-  },
-  {
-    "id": "relic_stilltime_amber",
-    "display_name": "凝时琥珀",
-    "description": "控制强度 +20；元素伤害 +5；移动速度 -5",
-    "icon": "res://assets/ui/icons/relics/relic_stilltime_amber.png",
-    "rarity": "epic",
-    "max_stack": 0,
-    "tags": ["control", "eldritch", "stat_gate"],
-    "effects": [
-      {"id": "mod_relic_stilltime_amber_control_power", "source_type": "relic", "source_id": "relic_stilltime_amber", "target_scope": "player", "stat": "control_power", "operation": "add_flat", "value": 20, "duration": -1},
-      {"id": "mod_relic_stilltime_amber_element_damage", "source_type": "relic", "source_id": "relic_stilltime_amber", "target_scope": "player", "stat": "element_damage", "operation": "add_flat", "value": 5, "duration": -1},
-      {"id": "mod_relic_stilltime_amber_move_speed", "source_type": "relic", "source_id": "relic_stilltime_amber", "target_scope": "player", "stat": "move_speed", "operation": "add_flat", "value": -5, "duration": -1}
     ],
     "runtime_effects": []
   }

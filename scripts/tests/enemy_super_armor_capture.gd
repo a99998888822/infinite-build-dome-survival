@@ -46,11 +46,11 @@ func _run() -> void:
 	# Controlled real battle: only placement and time are scripted for review.
 	# Use the production three-control threshold, then advance its gameplay clock.
 	for unit in [knight, wolf]:
-		unit.apply_freeze(1.0, {}, 0.0)
+		unit.apply_freeze(1.0, {})
 		unit._tick_super_armor(0.31)
-		unit.apply_freeze(1.0, {}, 0.0)
+		unit.apply_freeze(1.0, {})
 		unit._tick_super_armor(0.31)
-		unit.apply_knockback(Vector2.RIGHT, 450.0, 0.3, 0.0)
+		unit.apply_knockback(Vector2.RIGHT, 450.0, 0.3)
 	for unit in [knight, wolf]: unit._super_armor_visual.set_process(false)
 	var samples: Array = []
 	for index in 25:

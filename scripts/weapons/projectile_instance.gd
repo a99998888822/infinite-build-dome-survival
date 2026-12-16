@@ -21,12 +21,14 @@ const EFFECT_PARAMETER_RESOLVER_SCRIPT = preload("res://scripts/effects/effect_p
 const COMBAT_EFFECT_WORLD_SCRIPT = preload("res://scripts/effects/combat_effect_world.gd")
 const PLASMA_VISUAL_SCRIPT = preload("res://scripts/effects/plasma_ball_visual.gd")
 const DIAGNOSTICS = preload("res://scripts/battle/combat_diagnostics.gd")
+const ELEMENT_PALETTES = preload("res://scripts/effects/weapon_element_palettes.gd")
 
 static var skip_empty_plasma_impacts := OS.get_cmdline_user_args().has("--skip-empty-plasma-impacts")
 
 var projectile_id: String = ""
 var weapon: WeaponInstance = null
 var damage_event: DamageEvent = null
+var program_plan: ProgramPlan
 var direction: Vector2 = Vector2.RIGHT
 var speed: float = 0.0
 var remaining_distance: float = 0.0
@@ -73,12 +75,17 @@ func initialize(
 	CombatRenderWorld.set_world_layer(self, CombatRenderWorld.ATTACK_Z)
 	weapon = source_weapon
 	damage_event = source_damage_event.duplicate_event()
-	if split_depth == 0 and not source_weapon.is_bounce_attack: damage_event.proc_budget = {}
-	if split_depth > 0 and damage_event.split_child: damage_event.mark_projectile_split()
+	if program_plan == null:
+		if split_depth == 0 and not source_weapon.is_bounce_attack: damage_event.proc_budget = {}
+		if split_depth > 0 and damage_event.split_child: damage_event.mark_projectile_split()
 	projectile_id = source_projectile_id.strip_edges()
 	global_position = start_position
 	direction = flight_direction.normalized() if not flight_direction.is_zero_approx() else Vector2.RIGHT
 	speed = maxf(weapon.get_projectile_speed(), 1.0)
+	var program_size := 1.0
+	if program_plan != null:
+		speed += program_plan.speed_bonus
+		program_size = pow(ProgramPlan.SPLIT_SCALE, split_depth)
 	remaining_distance = maxf(max_distance, 1.0)
 	remaining_target_hits = _get_target_hit_limit()
 	hit_targets = ignored_target_ids.duplicate()
@@ -101,6 +108,7 @@ func initialize(
 
 	var shape := CircleShape2D.new()
 	shape.radius = weapon.get_hit_radius() if _is_plasma_projectile() else maxf(weapon.get_hit_radius(), DEFAULT_HIT_RADIUS)
+	shape.radius *= program_size
 	_hit_shape = shape
 	var collision_shape := CollisionShape2D.new()
 	collision_shape.shape = shape
@@ -124,8 +132,13 @@ func initialize(
 			trace.call("plasma_visual_initialize", visual_started, weapon.weapon_id)
 	elif weapon.weapon_id == "weapon_void_blade":
 		_wood_arrow_visual = preload("res://scripts/effects/wood_arrow_visual.gd").new()
+		var element := program_plan.main_element if program_plan != null else ELEMENT_PALETTES.first_element(weapon.get_attached_item_instances())
+		if not element.is_empty():
+			_wood_arrow_visual.set_element(element)
+			if program_plan != null and not damage_event.tags.has(element):
+				damage_event.tags.append(element)
 		_wood_arrow_visual.rotation = direction.angle()
-		_wood_arrow_visual.scale = Vector2.ONE * visual_scale * weapon.get_projectile_visual_scale()
+		_wood_arrow_visual.scale = Vector2.ONE * visual_scale * weapon.get_projectile_visual_scale() * program_size
 		add_child(_wood_arrow_visual)
 		_wood_arrow_visual.advance(0.0)
 	elif texture != null:
@@ -188,8 +201,11 @@ func _physics_process_body(delta: float) -> void:
 	var step := minf(speed * delta, maxf(remaining_distance, 0.0))
 	# Sweeping also advances the body and resolves ordered contacts. Never gate
 	# it on visual quality: at 30 Hz, skipping every other tick makes flight 15 Hz.
+	var flight_start := global_position
 	_sweep_flight(step)
 	if not active: return
+	if _wood_arrow_visual != null:
+		_wood_arrow_visual.sample_trail(flight_start, global_position)
 	if remaining_distance <= 0.0:
 		_destroy()
 
@@ -260,7 +276,8 @@ func _on_body_entered(body: Node) -> void:
 		damage_event.hit_position = global_position
 		if bool(body.call("destroy_point", global_position)):
 			_spawn_terrain_sparks(global_position, direction)
-		COMBAT_EFFECT_WORLD_SCRIPT.trigger_weapon_impact(get_parent(), weapon, damage_event, global_position, direction, body)
+		if program_plan == null:
+			COMBAT_EFFECT_WORLD_SCRIPT.trigger_weapon_impact(get_parent(), weapon, damage_event, global_position, direction, body)
 		_destroy()
 		return
 	var enemy := body as EnemyController
@@ -279,10 +296,13 @@ func _on_body_entered(body: Node) -> void:
 	if split_root:
 		_has_split = true
 	AudioManager.begin_combat_audio()
-	COMBAT_EFFECT_WORLD_SCRIPT.trigger_weapon_impact(get_parent(), weapon, damage_event, enemy_hit_position, direction, enemy, split_root)
-	if split_root:
-		_spawn_split_projectiles(enemy_hit_position)
-	enemy.take_attack_damage(damage_event.damage, damage_event, damage_event.is_critical, direction)
+	if program_plan != null:
+		program_plan.resolve_hit(self, enemy)
+	else:
+		COMBAT_EFFECT_WORLD_SCRIPT.trigger_weapon_impact(get_parent(), weapon, damage_event, enemy_hit_position, direction, enemy, split_root)
+		if split_root:
+			_spawn_split_projectiles(enemy_hit_position)
+		enemy.take_attack_damage(damage_event.damage, damage_event, damage_event.is_critical, direction)
 	if weapon != null:
 		if ENABLE_ENEMY_HIT_GREEN_PARTICLES and weapon.register_hit_feedback_frame(true):
 			_spawn_hit_sparks(enemy_hit_position, direction)
@@ -291,6 +311,22 @@ func _on_body_entered(body: Node) -> void:
 	remaining_target_hits -= 1
 	if remaining_target_hits <= 0:
 		_destroy()
+
+
+func spawn_program_children(child_plan: ProgramPlan) -> void:
+	if not _spawn_projectile_callback.is_valid():
+		return
+	var child_distance := weapon.get_attack_range() * pow(ProgramPlan.SPLIT_SCALE, _split_depth + 1)
+	var half_angle := deg_to_rad(maxf(0.0, ProgramPlan.SPLIT_HALF_ANGLE - child_plan.spread_reduction * 0.5))
+	for side in [-1.0, 1.0]:
+		var child_direction := direction.rotated(side * half_angle)
+		var child_event := damage_event.duplicate_event()
+		child_event.damage = maxi(1, roundi(damage_event.damage * ProgramPlan.SPLIT_SCALE))
+		child_event.original_damage = maxi(1, roundi(damage_event.original_damage * ProgramPlan.SPLIT_SCALE))
+		child_event.element_damage_bonus = roundi(damage_event.element_damage_bonus * ProgramPlan.SPLIT_SCALE)
+		child_event.split_child = true
+		_spawn_projectile_callback.call_deferred(weapon, child_event, child_direction, child_distance,
+			global_position, hit_targets.duplicate(), _split_depth + 1, child_plan)
 
 
 func _is_plasma_projectile() -> bool:

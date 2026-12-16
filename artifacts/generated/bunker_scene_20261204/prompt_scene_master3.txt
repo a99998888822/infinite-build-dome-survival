@@ -1,0 +1,34 @@
+One illustration: the interior of a very large underground goblin bank cavern, a wide establishing shot, drawn as a single finished game scene at the game's camera. High resolution master, 16 by 9.
+
+CAMERA AND TILT - match the game exactly: orthographic, the camera sits 41.2 degrees above the ground and looks straight ahead horizontally, no left or right turn. Consequences that must be visible:
+- the open floor reads as a wide shallow band: its depth in the picture is about two thirds of the room's width, never a tall deep well;
+- every upright object shows its FRONT face plus its TOP face, the front foreshortened vertically to about 0.75 and the top foreshortened to about 0.66, drawn above the front as a shallow band leaning back;
+- LEFT and RIGHT side faces are never visible on any object;
+- round flat things (a lantern cap, a coin, a table top) are wide ellipses of 1.52 to 1, never circles;
+- vertical edges stay vertical; no vanishing point, no perspective convergence, no horizon line.
+
+FRAMING - pull the camera back so the WHOLE cavern is visible: the chamber fits inside the frame with a margin of dark rock on all four sides, the full back wall from floor to its rock top is visible, and both side walls are visible. Nothing is cropped by the frame.
+The chamber is about 40 metres wide, 22 metres deep and 4 metres tall. The floor is a vast expanse of irregular grey-green flagstones and packed dirt filling the lower half of the picture, open and empty across the middle and the foreground. The back wall runs the full width, low in the frame: cold grey-teal rock, big flat planes, deep cracks, moss and dirt low down, small rubble at its base. The outer border is dark ragged rock with a few large boulders intruding from the left and right edges. No ceiling dome, no brick courses, no straight architectural wall band.
+
+SCALE: because the cavern is so big, the furniture is SMALL - each piece is under one tenth of the frame width, placed low along the back wall, with enormous empty floor in front of it. Do not enlarge furniture to fill space.
+
+FURNITURE, small and far apart, none touching or overlapping:
+1. FAR LEFT: a long LOW teller counter, twice as long as it is tall - a low dark timber counter only 0.8 metres tall and 2.8 metres long, with two rust-iron band straps, four short legs, and a thick plain plank top with seams. The top is completely plain: no slot, no opening, no hole, no dark rectangle, no drawer, no handle. It is a low counter, not a chest and not a desk.
+2. DIRECTLY BEHIND THAT COUNTER, facing the viewer, a SHORT goblin banker - short and neat, only about 1.1 metres tall, so the counter top reaches his CHEST and only his head, shoulders, upper chest and both forearms show above it. He is small in the frame. Pose follows his portrait: shoulders squared to the viewer, both forearms forward, BOTH HANDS RESTING FLAT APART ON THE COUNTER TOP, fingers spread, chin slightly lowered, a thin sly smile, eyes on the viewer.
+   He is an elegant villainous banker: olive-green skin with clean shading, long pointed ears, a straight long nose, high cheekbones, sharp jaw, round wire spectacles with one round monocle, a tall black top hat with a dark band, a black tailcoat with satin lapels over a bone-white shirt and waistcoat, a small dark bow tie, a thin gold watch chain, a slim leather ledger tucked under one arm. Slim, poised, well dressed, never squat or cartoonish.
+3. CENTRE, set into the far wall: a closed exit gate 2.4 m wide by 2.9 m tall - two thick rough cut stone jambs, a chiselled lintel, one thick timber slab door banded with rust iron carrying an octagonal seal ring of crystal-purple inlay with four short radial bars.
+4. RIGHT: a squat stone enchanting table 1.5 m wide by 1.5 m tall, one chunky carved stone block on a stepped base, its top holding two rolled scrolls and one open tome with blank bone-coloured pages, its front cut with a shallow crystal-purple rune inlay, one rust-copper band across the middle.
+Two iron wall brackets hold lit lanterns, one on each side wall, high up and far from the furniture.
+
+LIGHT - dark, small and irregular; this is the weakest part and must be fixed.
+- Each lantern throws only a SMALL, DIM, IRREGULAR STEPPED POOL of amber light, no more than a quarter of the height of the wall, with a ragged many-sided outline that follows the bumps, cracks and ledges of the rock. The pool's edge staggers in and out, breaks into thin slivers inside cracks, and never runs a straight edge in any direction.
+- The lanterns themselves are dim small flames; the pools are low in brightness - a smoky amber, not a bright flat yellow fill. Three dim steps at most: a small pale core, one mid step, one deep step.
+- Absolutely NO rectangle, square, trapezoid, band, strip, box or straight-sided shape of light anywhere; NO bright flat colour field; NO glow halo.
+- The rest of the enormous cavern is in cool shadow: the floor mostly dark grey-green with the light only nibbling at its edge near the walls. The outer rock and the foreground edge are darker still.
+- Each object casts one broad hard-edged contact shadow. Flat steps, hard edges, no smooth airbrush gradient, no soft blur, no bloom.
+
+COLOUR: cold grey-teal rock in four steps from #3d3e44 to #8fb0a6; dark weathered timber in three rust-brown steps around #6b4a3a, #8a5f3f, #a87850; warm lantern light in two amber steps #c49360 and #e0b57e used sparingly; crystal purple #713b8f and #b574c2 only inside the seal ring and the rune; near-black contours #111018. Tight, limited palette like a painted pixel-art background.
+
+STYLE: flat solid fills, crisp hard edges, two to three tones per face, six to ten large planes per object, one thin dark contour. No gradients, no airbrush, no soft focus, no depth of field, no speckle, no noise, no dithering, no pixel grid, no text, no letters, no numbers, no written signs, no UI, no watermark.
+
+COMPOSITION: a wide establishing shot of a whole cavern. The empty dark floor dominates; the small furniture and the short goblin sit along the low back wall, the goblin's position behind the low left counter unmistakable, hands on its top.

@@ -3,6 +3,9 @@ class_name PlayerActionAnimator
 ## Visual-only actions. Movement and collision remain on PlayerController.
 const PIXEL_MINIFY = preload("res://shaders/player/pixel_minify.gdshader")
 const DISPLAY_SCALE := 1.5
+## Effective on-screen scale. Rooms that show the same 72px sheet at 2x (the bunker
+## safe room) raise this before/after setup; the battle keeps the default.
+var display_scale := DISPLAY_SCALE
 const GROUND_ANCHOR := Vector2(0.0, 41.0)
 
 var enabled := false
@@ -38,7 +41,7 @@ func configure(sprite: Sprite2D, visuals: Dictionary) -> void:
 		return
 	if sprite.material == _minify_material:
 		sprite.material = null
-	sprite.scale = Vector2.ONE * DISPLAY_SCALE
+	sprite.scale = Vector2.ONE * display_scale
 	sprite.position = Vector2.ZERO
 	_base_position = Vector2.ZERO
 	var clips: Dictionary
@@ -300,4 +303,15 @@ func _show(clip: String, frame: int) -> void:
 	var offset: Array = _clips[clip].get("offset", [0.0, 0.0])
 	var authored_position := _base_position + Vector2(float(offset[0]), float(offset[1]))
 	var authored_scale := maxf(0.01, _authored_scale * float(_clips[clip].get("scale_multiplier", 1.0)))
-	_sprite.position = GROUND_ANCHOR + (authored_position - GROUND_ANCHOR) * (DISPLAY_SCALE / authored_scale)
+	_sprite.position = GROUND_ANCHOR + (authored_position - GROUND_ANCHOR) * (display_scale / authored_scale)
+
+
+## Switch the on-screen scale at runtime (e.g. the bunker room shows the 72px sheet at
+## 2x). The sprite scale and the ground anchor are both re-applied, so the feet stay put.
+func apply_display_scale(scale: float) -> void:
+	display_scale = maxf(0.01, scale)
+	if _sprite == null:
+		return
+	_sprite.scale = Vector2.ONE * display_scale
+	if _clips.has(current_clip):
+		_show(current_clip, current_frame)

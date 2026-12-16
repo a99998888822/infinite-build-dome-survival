@@ -77,7 +77,7 @@ func _test_elements(bow: WeaponInstance, player: PlayerController) -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var event := DamageEvent.create({
-		"damage": 20, "original_damage": 20, "control_power": 0,
+		"damage": 20, "original_damage": 20,
 		"source_weapon_id": BOW, "source_player": player,
 	})
 	# Wet keeps reacting and stays visible, but never slows.
@@ -104,7 +104,7 @@ func _test_elements(bow: WeaponInstance, player: PlayerController) -> void:
 	await get_tree().process_frame
 	AudioManager.stop_combat_sfx()
 	# The same requests from a source without the trait keep the normal slow.
-	var plain_event := DamageEvent.create({"damage": 20, "original_damage": 20, "control_power": 0, "source_weapon_id": BOW})
+	var plain_event := DamageEvent.create({"damage": 20, "original_damage": 20, "source_weapon_id": BOW})
 	_clear_status(enemy)
 	REACTIONS.apply_element(enemy, "water", {"damage_event": plain_event, "wet_duration": 5.0, "wet_slow_multiplier": 0.8})
 	check(is_equal_approx(enemy._wet_slow_multiplier, 0.8), "ordinary Wet still slows")

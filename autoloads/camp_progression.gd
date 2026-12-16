@@ -869,7 +869,17 @@ func _sanitize_state(raw_state: Dictionary) -> Dictionary:
 	legacy_camp += _refund_retired_upgrade_options(result)
 	legacy_camp += _refund_reduced_upgrade_levels(result)
 	_convert_legacy_camp_currency(result, legacy_camp)
+	_refund_bank_talents(result)
 	return result
+
+
+func _refund_bank_talents(migrated: Dictionary) -> void:
+	var levels: Dictionary = migrated.upgrade_levels
+	var costs := {"camp_upgrade_initial_principal": 10, "camp_upgrade_interest_rate": 12}
+	for talent_id: String in costs:
+		for level in range(1, clampi(int(levels.get(talent_id, 0)), 0, 5) + 1):
+			migrated.currencies.talent_points += int(costs[talent_id]) * level
+		levels.erase(talent_id)
 
 
 func _refund_reduced_upgrade_levels(migrated: Dictionary) -> int:

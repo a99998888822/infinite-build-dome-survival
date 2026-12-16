@@ -14,9 +14,9 @@ var failures := 0
 class CallbackEnemy extends EnemyController:
 	var on_stun: Callable
 	var calls := 0
-	func apply_lightning_stun(duration: float = 0.65, control_power: float = -1.0) -> void:
+	func apply_lightning_stun(duration: float = 0.65) -> void:
 		calls += 1
-		super.apply_lightning_stun(duration, control_power)
+		super.apply_lightning_stun(duration)
 		if on_stun.is_valid(): on_stun.call()
 
 func _ready() -> void:
@@ -29,9 +29,9 @@ func check(ok: bool, label: String) -> void:
 		push_error("FAIL " + label)
 
 func prepare(enemy: EnemyController, state: String) -> void:
-	if state.contains("wet"): enemy.apply_wet(5, 0.8, 0)
+	if state.contains("wet"): enemy.apply_wet(5, 0.8)
 	if state.contains("light"): enemy.apply_light(5)
-	if state.contains("frozen"): enemy.apply_freeze(1, {}, 0)
+	if state.contains("frozen"): enemy.apply_freeze(1, {})
 	if state.contains("burn"):
 		enemy.apply_burning(3, 7, "source_a", state.contains("holy"), state.contains("dark"))
 		enemy.apply_burning(2, 5, "source_b", state.contains("holy"), state.contains("dark"))
@@ -55,7 +55,7 @@ func state_of(enemy: EnemyController) -> Dictionary:
 # Each oracle/candidate contact runs on a fresh real actor and audio scope.
 # No frames elapse between steps; explicit armor clock advances are identical.
 func exercise(old: bool, generic: bool, actor: String, status: String, detonate: float,
-		duration: float, power: float, callback: String = "") -> Dictionary:
+		duration: float, callback: String = "") -> Dictionary:
 	seed(20261021)
 	var host := Node2D.new()
 	add_child(host)
@@ -68,14 +68,14 @@ func exercise(old: bool, generic: bool, actor: String, status: String, detonate:
 	if enemy.sprite != null: enemy.sprite.show()
 	prepare(enemy, status)
 	var data := {"parent": host, "hit_position": Vector2.ZERO, "source_id": "electric_probe",
-		"stun_duration": duration, "control_power": power, "detonate_burning": detonate}
+		"stun_duration": duration, "detonate_burning": detonate}
 	if generic: data.damage_event = DamageEvent.create({"damage": 10, "original_damage": 10})
 	if enemy is CallbackEnemy:
 		enemy.on_stun = func():
 			if callback == "payload": data.detonate_burning = 1.0
 			if callback == "holy": enemy.apply_burning(3, 7, "callback", true, false)
 			if callback == "dark": enemy.apply_burning(3, 7, "callback", false, true)
-			if callback == "wet": enemy.apply_wet(5, 0.8, 0)
+			if callback == "wet": enemy.apply_wet(5, 0.8)
 			if callback == "clear": enemy.clear_burning()
 			if callback == "dead": enemy.alive = false
 	if callback == "unused_payload": data.detonate_burning = Vector2.ZERO
@@ -90,7 +90,7 @@ func exercise(old: bool, generic: bool, actor: String, status: String, detonate:
 			var result: Dictionary = BEFORE.apply_element(enemy, "electric", data) if old else AFTER.apply_element(enemy, "electric", data)
 			outcome = result if generic else (int(result.burning_detonated) | (int(result.extra_trigger) << 1))
 		else:
-			outcome = AFTER.apply_electric_contact(enemy, host, Vector2.ZERO, duration, power, detonate)
+			outcome = AFTER.apply_electric_contact(enemy, host, Vector2.ZERO, duration, detonate)
 		rows.append({"result": outcome, "state": state_of(enemy)})
 		check(AudioManager.current_combat_audio() == impact, "contact retains enclosing audio scope")
 	var result := {"rows": rows, "requests": impact.requests.duplicate(true),
@@ -109,17 +109,17 @@ func run() -> void:
 		for actor in ["mutated_grub", "elite_rusher", "underworld_wolf"]:
 			for status in ["plain", "wet", "burn", "wet_burn", "holy_burn", "dark_burn", "frozen", "light_frozen", "dead"]:
 				for detonate in [-1.0, 0.0, 1.0]:
-					for pair in [[-1.0, -1.0], [0.5, 0.0], [5.0, 100.0]]:
-						var a := exercise(true, generic, actor, status, detonate, pair[0], pair[1])
-						var b := exercise(false, generic, actor, status, detonate, pair[0], pair[1])
-						check(a == b, "oracle equivalence %s %s %s %s %s" % [generic, actor, status, detonate, pair])
+					for duration in [-1.0, 0.5, 5.0]:
+						var a := exercise(true, generic, actor, status, detonate, duration)
+						var b := exercise(false, generic, actor, status, detonate, duration)
+						check(a == b, "oracle equivalence %s %s %s %s %s" % [generic, actor, status, detonate, duration])
 		for callback in ["payload", "holy", "dark", "wet", "clear", "dead", "unused_payload"]:
 			if not generic and callback in ["payload", "unused_payload"]: continue
 			var status := "plain" if callback == "unused_payload" else "burn"
-			var a := exercise(true, generic, "callback", status, 0.0, 0.5, 0.0, callback)
-			var b := exercise(false, generic, "callback", status, 0.0, 0.5, 0.0, callback)
+			var a := exercise(true, generic, "callback", status, 0.0, 0.5, callback)
+			var b := exercise(false, generic, "callback", status, 0.0, 0.5, callback)
 			check(a == b, "callback equivalence %s %s" % [generic, callback])
-	check(AFTER.apply_electric_contact(null, self, Vector2.ZERO, 0.5, 0, 1) == 0, "null target")
+	check(AFTER.apply_electric_contact(null, self, Vector2.ZERO, 0.5, 1) == 0, "null target")
 	AudioManager.stop_combat_sfx()
 	await get_tree().process_frame
 	CampProgression.end_transient_session()

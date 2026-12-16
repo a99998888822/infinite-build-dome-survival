@@ -3,10 +3,9 @@ class_name DropRewardSystem
 signal relic_choice_collected(reward_id: String)
 
 const EXP_ORB_SCENE: PackedScene = preload("res://scenes/pickups/exp_orb.tscn")
-const HEALTH_PACK_SCENE: PackedScene = preload("res://scenes/pickups/health_pack.tscn")
 const AUGMENTATION_PICKUP_SCENE: PackedScene = preload("res://scenes/pickups/augmentation_pickup.tscn")
 const RELIC_PICKUP_SCENE: PackedScene = preload("res://scenes/pickups/relic_pickup.tscn")
-const VALID_DROP_TYPES: Array[String] = ["exp_orb", "health_pack", "relic", "augmentation"]
+const VALID_DROP_TYPES: Array[String] = ["exp_orb", "relic", "augmentation"]
 const DEFAULT_ELITE_RELIC_DECAY_FACTOR: float = 0.5
 const AUGMENTATION_WAVE_DECAY: float = 0.45
 const AUGMENTATION_PITY_MIN_KILLS: int = 8
@@ -24,6 +23,7 @@ var _augmentation_wave_number: int = 1
 var _augmentations_dropped_this_wave: int = 0
 var _augmentation_dry_waves: int = 0
 var _augmentation_wave_finished := false
+var augmentation_drops_enabled := true
 var gold_terms: Dictionary = {}
 var _prepared_rewards: Dictionary = {}
 var _next_prepared_id := 0
@@ -101,7 +101,6 @@ func build_drop_actions(drop_table_id: String, player: PlayerController = null) 
 
 		var base_chance := clampf(float(entry.get("chance_percent", 100.0)), 0.0, 100.0)
 		var adjusted_chance := clampf(base_chance * (1.0 + drop_rate_bonus / 100.0), 0.0, 100.0)
-		if drop_type == "health_pack": adjusted_chance = base_chance
 		var is_elite_relic := is_elite_table and drop_type == "relic"
 		if adjusted_chance <= 0.0 or (not is_elite_relic and not _roll_drop_chance(adjusted_chance)):
 			continue
@@ -156,7 +155,7 @@ func get_augmentation_snapshot() -> Dictionary:
 
 func finish_wave(valid_kills: int, player: PlayerController, snapshot: RewardSnapshot = null) -> bool:
 	# Called only on successful completion, never on death/abort. Idempotent.
-	if _augmentation_wave_finished or not is_instance_valid(player) or not player.is_alive() or player.item_inventory == null:
+	if not augmentation_drops_enabled or _augmentation_wave_finished or not is_instance_valid(player) or not player.is_alive() or player.item_inventory == null:
 		return false
 	_augmentation_wave_finished = true
 	if _augmentations_dropped_this_wave > 0:
@@ -186,7 +185,7 @@ func finish_wave(valid_kills: int, player: PlayerController, snapshot: RewardSna
 
 
 func _build_augmentation_action(table: Dictionary, drop_rate_bonus: float, luck: float = 0.0) -> Dictionary:
-	if _augmentation_wave_finished or _augmentations_dropped_this_wave >= get_augmentation_wave_limit():
+	if not augmentation_drops_enabled or _augmentation_wave_finished or _augmentations_dropped_this_wave >= get_augmentation_wave_limit():
 		return {}
 	var chance := calculate_augmentation_chance(float(table.get("augmentation_chance_percent", 0.0)), drop_rate_bonus, luck)
 	if not _roll_drop_chance(chance):
@@ -255,14 +254,13 @@ func spawn_drop_actions(
 	pickup_root: Node,
 	player: PlayerController,
 	snapshot: RewardSnapshot = null,
-	on_exp_collected: Callable = Callable(),
-	on_health_collected: Callable = Callable()
+	on_exp_collected: Callable = Callable()
 ) -> Array[Node]:
 	var spawned_nodes: Array[Node] = []
 	for action in actions:
 		if not (action is Dictionary):
 			continue
-		var spawned := spawn_action(action, position, pickup_root, player, snapshot, on_exp_collected, on_health_collected)
+		var spawned := spawn_action(action, position, pickup_root, player, snapshot, on_exp_collected)
 		if spawned != null:
 			spawned_nodes.append(spawned)
 	return spawned_nodes
@@ -274,10 +272,9 @@ func spawn_drop_table(
 	pickup_root: Node,
 	player: PlayerController,
 	snapshot: RewardSnapshot = null,
-	on_exp_collected: Callable = Callable(),
-	on_health_collected: Callable = Callable()
+	on_exp_collected: Callable = Callable()
 ) -> Array[Node]:
-	return spawn_drop_actions(build_drop_actions(drop_table_id, player), position, pickup_root, player, snapshot, on_exp_collected, on_health_collected)
+	return spawn_drop_actions(build_drop_actions(drop_table_id, player), position, pickup_root, player, snapshot, on_exp_collected)
 
 
 func spawn_action(
@@ -286,8 +283,7 @@ func spawn_action(
 	pickup_root: Node,
 	player: PlayerController,
 	snapshot: RewardSnapshot = null,
-	on_exp_collected: Callable = Callable(),
-	on_health_collected: Callable = Callable()
+	on_exp_collected: Callable = Callable()
 ) -> Node:
 	if action.is_empty():
 		return null
@@ -316,8 +312,6 @@ func spawn_action(
 				orb.configure_gold(action_terms)
 				orb.advance_gold_clock(float(action.get("pending_age", 0.0)))
 			return orb
-		"health_pack":
-			return spawn_health_pack(amount, position, pickup_root, player, snapshot, on_health_collected)
 		"augmentation":
 			var entry: Dictionary = action.get("entry", {})
 			var augmentation_id := str(action.get("item_id", entry.get("item_id", entry.get("augmentation_id", ""))))
@@ -438,30 +432,6 @@ func _attach_exp_callback(orb: ExpOrb, on_collected: Callable) -> void:
 		return
 	if not orb.collected.is_connected(on_collected):
 		orb.collected.connect(on_collected)
-
-
-func spawn_health_pack(
-	amount: int,
-	position: Vector2,
-	pickup_root: Node,
-	player: PlayerController,
-	snapshot: RewardSnapshot = null,
-	on_collected: Callable = Callable()
-) -> HealthPack:
-	if pickup_root == null or player == null:
-		return null
-	var pack := HEALTH_PACK_SCENE.instantiate() as HealthPack
-	if pack == null:
-		return null
-	pickup_root.add_child(pack)
-	pack.global_position = position
-	pack.initialize(amount)
-	pack.set_target_player(player)
-	if snapshot != null:
-		snapshot.record_spawned_drop("health_pack", 1)
-	if on_collected.is_valid():
-		pack.collected.connect(on_collected)
-	return pack
 
 
 func spawn_augmentation(

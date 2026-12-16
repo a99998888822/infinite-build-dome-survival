@@ -67,10 +67,10 @@ func _test_selection_and_slots() -> void:
 		# Wave one pays the reduced opening damage defined by the difficulty curve.
 		var early := BattleDifficulty.early_damage_scale(0)
 		check(before - player.current_hp == [roundi(4.05 * early), roundi(4.86 * early), roundi(5.265 * early)][index], "actual rounded contact damage in tier " + id)
-		for stat in ["melee_damage", "ranged_damage", "element_damage", "armor"]:
+		for stat in ["melee_damage", "ranged_damage", "element_damage"]:
 			enemy.modifier_stack.set_base_stat(stat, 100.0)
-			var base := 100.0 if stat == "armor" else 45.0
-			var scale := 1.0 if stat == "armor" else early
+			var base := 45.0
+			var scale := early
 			check(enemy.get_stat(stat) == roundi(base * [1.0, 1.2, 1.3][index] * scale), "actual enemy multiplier: " + id + " " + stat)
 		enemy.free()
 		check(manager.calculate_enemy_spawn_count(6) == [1, 2, 2][index] and manager.calculate_enemy_spawn_count(4) == [1, 1, 2][index], "active combat smaller groups: " + id)

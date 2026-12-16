@@ -242,7 +242,7 @@ func initialize_from_character(target_character_id: String, outgame_modifiers: A
 
 func grant_starting_relics() -> bool:
 	# Call only after the run's bank and relic_added listener are ready.
-	# Track successful grants so repeated calls cannot award principal twice.
+	# Track successful grants so repeated calls cannot award the same relic twice.
 	var ids: Array = character_data.get("start_relics", [])
 	while _starting_relics_granted < ids.size():
 		if not add_relic(str(ids[_starting_relics_granted]), true):

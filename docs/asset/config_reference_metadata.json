@@ -28,7 +28,6 @@
     "relic_cracked_stone_bullet": "边角破损的灰色卵石弹药",
     "relic_hasty_spring_trigger": "小型金属弹簧零件",
     "relic_rough_grinding_lens": "磨得凹凸不平的玻璃镜片",
-    "relic_blocking_counterweight": "掌心大小的沉重鹅卵石",
     "relic_bloodstained_belt": "沾染少量干涸血迹的皮质腰带",
     "relic_poison_mist_pouch": "密封的褐色胶质小包",
     "relic_tremor_grip": "包裹防滑橡胶的武器把手",
@@ -78,8 +77,7 @@
     "relic_executioner_whetstone": "倾斜的灰青磨石，宽红磨痕，棕色皮带包角",
     "relic_crimson_execution_seal": "暗红方形古印，金色刀刃纹样，黑色手柄与垂落红绶带",
     "relic_faded_ward_talisman": "褪色青绿布制护身符，象牙色盾纹，棕色系绳",
-    "relic_twin_chamber_magazine": "并排两枚铜色弹头，深青双腔弹匣，宽铜箍连接",
-    "relic_stilltime_amber": "不规则金棕琥珀封住深色蜻蜓，大片切面，古铜底托"
+    "relic_twin_chamber_magazine": "并排两枚铜色弹头，深青双腔弹匣，宽铜箍连接"
   },
   "camp_building_roles": {
     "camp_armory_workshop": "武器基础强化",

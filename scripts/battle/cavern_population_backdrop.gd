@@ -43,6 +43,7 @@ var occluding_rocks: Array[Sprite2D] = []
 var shadow_enabled := true
 var shadow_active_count := 0
 var enemy_shadow_active_count := 0
+var use_enemy_occlusion_grid := false
 var scenery_bounds: Dictionary = {}
 var _bounds_to_warm: Array[String] = []
 var _obstacle_weights := PackedFloat32Array()
@@ -595,7 +596,7 @@ func _update_player_shadow() -> void:
 		material.set_shader_parameter("player_frame_origin",Vector2(source.frame_coords)/Vector2(source.hframes,source.vframes))
 		material.set_shader_parameter("player_frame_size",Vector2.ONE/Vector2(source.hframes,source.vframes))
 		material.set_shader_parameter("player_pixel",Vector2.ONE/player_rect.size)
-	enemy_shadow_active_count = ENEMY_OCCLUSION.update(occluding_rocks, shadow_enabled, horizon)
+	enemy_shadow_active_count = ENEMY_OCCLUSION.update(occluding_rocks, shadow_enabled, horizon, use_enemy_occlusion_grid)
 
 func population_stats() -> Dictionary:
 	var area: Rect2 = get_viewport().get_canvas_transform().affine_inverse()*get_viewport_rect()

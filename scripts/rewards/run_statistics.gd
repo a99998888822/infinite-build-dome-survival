@@ -6,7 +6,6 @@ var run_id := ""
 var frozen := false
 var kills := 0
 var combat_gold := 0
-var interest := 0
 var completed_waves := 0
 ## Hit points actually removed from enemies this run; overkill is excluded.
 var damage_dealt := 0
@@ -17,7 +16,6 @@ var max_hit := 0
 var survived_seconds := 0.0
 var monsters: Dictionary = {}
 var _enemies: Dictionary = {}
-var _interest_events: Dictionary = {}
 var _waves: Dictionary = {}
 var _advice: Dictionary = {}
 var _advice_offer_ids: Dictionary = {}
@@ -34,14 +32,12 @@ func reset() -> void:
 	frozen = false
 	kills = 0
 	combat_gold = 0
-	interest = 0
 	completed_waves = 0
 	damage_dealt = 0
 	max_hit = 0
 	survived_seconds = 0.0
 	monsters.clear()
 	_enemies.clear()
-	_interest_events.clear()
 	_waves.clear()
 	_advice.clear()
 	_advice_offer_ids.clear()
@@ -68,14 +64,6 @@ func record_damage(amount: int) -> void:
 
 func record_survival(delta: float) -> void:
 	if not frozen and delta > 0.0: survived_seconds += delta
-
-
-func record_interest(result: Dictionary) -> void:
-	# settlement_id groups a wave's receipt; event_id identifies each actual payment.
-	var event_id := str(result.get("event_id", ""))
-	if frozen or event_id.is_empty() or _interest_events.has(event_id) or not bool(result.get("success", false)): return
-	_interest_events[event_id] = true
-	interest += maxi(0, int(result.get("gain", 0)))
 
 
 func complete_wave(wave_number: int) -> void:
@@ -106,7 +94,7 @@ func snapshot() -> Dictionary:
 	for decision in _advice.values():
 		if int(decision) == 1: accepted += 1
 		elif int(decision) == 0: refused += 1
-	return {"run_id": run_id, "kills": kills, "gold": combat_gold, "waves": completed_waves, "interest": interest,
+	return {"run_id": run_id, "kills": kills, "gold": combat_gold, "waves": completed_waves,
 		"damage": damage_dealt, "max_hit": max_hit, "seconds": survived_seconds,
 		"monsters": monsters.duplicate(true), "accepted": accepted, "refused": refused,
 		"has_advice": accepted + refused > 0, "followed": accepted > refused or (accepted == refused and _last_accepted)}

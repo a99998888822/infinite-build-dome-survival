@@ -21,11 +21,11 @@
 | 文件 | 用途 | 记录示例 |
 | ---- | ---- | ---- |
 | `weapons.json` | 武器静态配置 | `weapon_void_blade` |
-| `relics.json` | 遗物静态配置 | `relic_piggy_bank` / `relic_finance_manager` / `relic_dividend_check` |
+| `relics.json` | 遗物静态配置 | `relic_piggy_bank` / `relic_holy_silver_cup` / `relic_golden_rangefinder` |
 | `bonds.json` | 羁绊阈值与额外效果配置 | 当前为空；不再保留无来源或空奖励分组 |
 | `characters.json` | 角色基础属性、开局武器 | `character_void_hunter` |
 | `enemies.json` | 敌人基础属性、行为场景、掉落表引用 | `enemy_mutated_grub` |
-| `erosion_pressure_rules.json` | 波初侵蚀对所有怪物生命、攻击、护甲的独立乘区；每100侵蚀增加 +180% / +90% / +135%，超过100继续线性增长 | `erosion_enemy_stats` |
+| `erosion_pressure_rules.json` | 波初侵蚀对所有怪物生命、攻击的独立乘区；每100侵蚀的基础加成是 +180% / +90%，超过100继续线性增长 | `erosion_enemy_stats` |
 | `enemy_adaptation_rules.json` | 击杀速度驱动的后续波次生命加成 | `kill_speed_hp` |
 | `camp_buildings.json` | 营地建筑等级效果与升级选项配置 | `camp_armory_workshop` / `camp_relic_archive` / `camp_dome_shelter` |
 | `waves.json` | 波次刷怪配置 | `wave_stage_01` |
@@ -146,7 +146,6 @@
 1. `exp_orb.amount` 表示经验球基础经验值；敌人死亡后会掉落经验球。
 2. 经验与金币各自独立受到加成影响：经验读取 `exp_gain_percent`，金币读取 `currency_gain_percent`。
 3. 百分比掉落物使用 `chance_percent`，受到 `drop_rate_percent` 影响，最终概率 = 基础概率 * (1 + drop_rate_percent / 100)。
-4. 血包的 `amount` 表示基础恢复量（小怪包 2、精英包 1）；拾取后的最终恢复量 = 向下取整（基础恢复量 + `health_pack_heal_plus`），该属性精确到 0.5，且不影响血包掉落概率。
 5. 最终概率必须限制在0到100之间；遗物掉落使用 `type = relic`。当前正式表只有普通和精英两种，没有单独的 Boss 表。
 6. 拾取经验球时同时获得经验和等额基础金币；波次结束后统一吸取并结算场上所有经验球。配置中不使用 `sync_gold_on_pickup`、`max_drops`、`guaranteed` 等可由规则推导的字段。
 

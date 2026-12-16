@@ -194,9 +194,9 @@ def synthesize(key, variant):
         return synthesize_round2(key)
     seed = int.from_bytes(hashlib.sha256(f"{key}:{variant}:v1".encode()).digest()[:4], "little")
     duration = {"wood_arrow":.19, "spark_charge":.48,
-                "electric_spark":1.72, "reaction_conduct_strike":1.72,
+                "electric_spark":1.72,
                 "reaction_thunder_fire_strike":1.88, "reaction_thunder_fire":.65,
-                "reaction_conduct":.39, "black_hole":.76, "light_sword":.48,
+                "black_hole":.76, "light_sword":.48,
                 "reaction_dark_flame":.62, "reaction_reflection":.53,
                 "reaction_cancel":.43}.get(key, .39)
     s = Synth(duration, seed)
@@ -220,10 +220,7 @@ def synthesize(key, variant):
         s.x += .04*s.noise(700, 3200)*ramp*(.5+.5*np.sin(2*np.pi*47*s.t))**3
     elif key in THUNDER_CUES:
         s.thunder()
-        if key == "reaction_conduct_strike":
-            s.crackle(.40, start=.035)
-            s.grit(1800, 6000, .08, .10, start=.09)
-        elif key == "reaction_thunder_fire_strike":
+        if key == "reaction_thunder_fire_strike":
             s.grit(90, 1600, .24, .27, start=.06, attack=.018)
             s.crackle(.25, start=.11)
     elif key == "reaction_thunder_fire":
@@ -273,8 +270,6 @@ def synthesize(key, variant):
         s.grit(280,2400,.062,.18,attack=.03)
         s.tone(720,.065,.26,end=65,glide=.06)
         s.grit(1400,4500,.012,.15,start=.088)
-    elif key == "reaction_conduct":
-        s.grit(450, 2400, .055, .12, start=.025)
     else:
         raise ValueError(key)
     # DC rejection, soft transient saturation, bounded peak and click-free endpoints.
@@ -283,12 +278,12 @@ def synthesize(key, variant):
     x[:24] *= np.linspace(0,1,24)
     fade = min(960,len(x)//4)
     x[-fade:] *= np.linspace(1,0,fade)**2
-    if key in {"reaction_conduct", "reaction_thunder_fire"}:
+    if key == "reaction_thunder_fire":
         # Keep the approved arc's texture intact: process the element layer
         # first, then combine linearly without another saturation stage.
         arc = approved_lightning()
-        x *= .65 if key == "reaction_thunder_fire" else 1.0
-        x[:len(arc)] += arc * (.85 if key == "reaction_thunder_fire" else 1.0)
+        x *= .65
+        x[:len(arc)] += arc * .85
     x *= (10**(-5/20))/max(np.max(np.abs(x)),1e-6)
     return x
 

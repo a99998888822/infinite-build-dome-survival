@@ -1,8 +1,7 @@
 extends CanvasLayer
 class_name MainMenuUIController
 
-const MAIN_MENU_BACKGROUND_TEXTURE_PATH: String = "res://assets/ui/main_menu/bg_main_menu.png"
-const CANDLE_FLAME_ORIGIN := Vector2(470, 114)
+const MAIN_MENU_BACKGROUND_TEXTURE_PATH: String = "res://assets/ui/main_menu/bg_main_menu_animated.png"
 const MAIN_MENU_TITLE_TEXTURE_PATH: String = "res://assets/ui/main_menu/title_main_menu.png"
 const MAIN_MENU_TITLE_SCALES := {
 	MAIN_MENU_TITLE_TEXTURE_PATH: 2.0,
@@ -40,7 +39,6 @@ var _language_option: OptionButton
 
 @onready var start_page: Control = get_node_or_null("StartPage")
 @onready var start_page_background: TextureRect = get_node_or_null("StartPage/Background")
-@onready var candle_flame: AnimatedSprite2D = get_node_or_null("StartPage/Background/CandleFlame")
 @onready var title_art: TextureRect = get_node_or_null("StartPage/ContentMargin/ContentColumn/TitleArea/TitleCenter/TitleStack/TitleArt")
 @onready var start_battle_button: Button = get_node_or_null("StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow/StartBattleShell/StartBattleButton")
 @onready var camp_entry_button: Button = get_node_or_null("StartPage/ContentMargin/ContentColumn/ButtonArea/ButtonCenter/ButtonRow/CampEntryShell/CampEntryButton")
@@ -192,17 +190,6 @@ func _process(_delta: float) -> void:
 
 func _setup_menu_atmosphere() -> void:
 	_layout_title_art()
-	if candle_flame != null:
-		start_page_background.resized.connect(_layout_candle_flame)
-		_layout_candle_flame()
-
-
-func _layout_candle_flame() -> void:
-	if start_page_background.texture == null:
-		return
-	var background_scale := start_page_background.size / start_page_background.texture.get_size()
-	candle_flame.position = CANDLE_FLAME_ORIGIN * background_scale
-	candle_flame.scale = background_scale
 
 
 func _on_viewport_resized() -> void:
@@ -236,7 +223,7 @@ func _apply_mobile_menu_metrics() -> void:
 func _apply_mobile_background() -> void:
 	if not MobileProfile.is_mobile() or start_page_background == null:
 		return
-	var source := Vector2(1024.0, 572.0)
+	var source := Vector2(960.0, 540.0)
 	if start_page_background.texture != null:
 		source = start_page_background.texture.get_size()
 	var viewport_size := get_viewport().get_visible_rect().size
@@ -244,10 +231,10 @@ func _apply_mobile_background() -> void:
 	# cropped the goblin's raised arm and the ledger; covering the width keeps
 	# the whole 16:9 scene and only trims the cave ceiling.
 	var cover := maxf(viewport_size.x / source.x, viewport_size.y / source.y)
-	var art_size := (source * cover).round()
+	var art_size := (source * cover).ceil()
 	start_page_background.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	start_page_background.size = art_size
-	start_page_background.position = (viewport_size - art_size).round()
+	start_page_background.position = (viewport_size - art_size).ceil()
 
 
 func _layout_title_art() -> void:
@@ -472,7 +459,6 @@ func _on_settings_pressed() -> void:
 	_settings_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_settings_tween.tween_property(_settings_panel, "modulate:a", 1.0, 0.20)
 	_settings_tween.tween_property(_settings_panel, "scale", Vector2.ONE, 0.26)
-	AudioManager.play_ui_sfx("modal_open")
 
 func _close_settings() -> void:
 	if _settings_panel == null:
@@ -490,7 +476,6 @@ func _close_settings() -> void:
 		overlay.visible = false
 		_settings_panel.scale = Vector2.ONE
 	)
-	AudioManager.play_ui_sfx("modal_close")
 
 func _on_quit_pressed() -> void:
 	if get_tree() != null:
@@ -600,15 +585,10 @@ func _get_character_starting_stats(record: Dictionary) -> Dictionary:
 	if not preview.initialize_from_character(str(record.get("id", ""))):
 		preview.free()
 		return {}
-	var bank := BattleFinanceSystem.new()
-	bank.initialize(preview, func(): return 0, func(_delta, _reason): return true)
-	preview.relic_added.connect(bank.on_relic_added)
 	preview.grant_starting_relics()
 	var result: Dictionary = {}
 	for stat_id in StatDefinitions.get_all_stat_ids():
 		result[stat_id] = preview.get_stat(stat_id)
-	result["finance"] = bank.principal
-	result["interest_rate"] = bank.get_interest_rate()
 	preview.free()
 	return result
 

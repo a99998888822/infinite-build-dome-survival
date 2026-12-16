@@ -38,23 +38,6 @@ static func best_weapon_quotes(loadout: WeaponLoadout, player: PlayerController,
 	return quotes
 
 
-static func sanity_quote(player: PlayerController, finance: BattleFinanceSystem, definition: Dictionary) -> Dictionary:
-	if player == null or finance == null: return {}
-	var before := player.get_stat("humanity")
-	var cost := ceili(finance.principal * float(definition.principal_cost_ratio))
-	if cost <= 0 or cost >= finance.principal: return {}
-	var preview_player := player.create_stat_preview_copy()
-	var preview := finance.create_preview_copy(preview_player)
-	preview.consume_trade_principal(cost)
-	var recovery := maxf(0, float(definition.target_sanity) - preview_player.get_stat("humanity")) * 0.5
-	preview_player.restore_sanity_from_goblin_trade(recovery)
-	var gain := preview_player.get_stat("humanity") - before
-	preview_player.free()
-	if gain <= 0: return {}
-	return {"principal_before": finance.principal, "sanity_before": before, "cost": cost,
-		"recovery": recovery, "gain": gain}
-
-
 static func accept_weapon(offer: Dictionary, player: PlayerController, finance: BattleFinanceSystem, loadout: WeaponLoadout) -> bool:
 	if loadout == null or loadout.get_weapon_instances().size() < 2: return false
 	var weapon := loadout.get_weapon_instance(str(offer.weapon_id))
@@ -72,12 +55,4 @@ static func accept_weapon(offer: Dictionary, player: PlayerController, finance: 
 		return false
 	loadout.finish_weapon_removal(weapon)
 	player.item_inventory.items_changed.emit()
-	return true
-
-
-static func accept_sanity(offer: Dictionary, player: PlayerController, finance: BattleFinanceSystem) -> bool:
-	var current := sanity_quote(player, finance, offer)
-	if current.is_empty() or current != offer.sanity_quote: return false
-	if not finance.consume_trade_principal(int(current.cost)): return false
-	player.restore_sanity_from_goblin_trade(float(current.recovery))
 	return true

@@ -5,7 +5,6 @@ signal mode_changed(previous_mode: String, current_mode: String)
 signal state_changed(previous_state: String, current_state: String)
 signal modal_requested(modal_state: String, payload: Dictionary)
 signal modal_closed(modal_state: String)
-signal interest_notice_requested(payload: Dictionary)
 signal battle_result_changed(victory: bool, summary: Dictionary)
 signal flow_reset
 signal preparation_changed(payload: Dictionary)
@@ -25,7 +24,6 @@ const STATE_WAVE_COMBAT: String = "wave_combat"
 const STATE_SHARED_REWARD_SHOP_POPUP: String = "shared_reward_shop_popup"
 const STATE_WAVE_END_ABSORB: String = "wave_end_absorb"
 const STATE_BUNKER_SETTLEMENT: String = "bunker_settlement"
-const STATE_INTEREST_SETTLEMENT: String = "interest_settlement"
 const STATE_SHOP_POPUP: String = "shop_popup"
 const STATE_ESC_OVERLAY: String = "esc_overlay"
 const STATE_BATTLE_UTILITY: String = "battle_utility"
@@ -66,10 +64,9 @@ var _pending_relic_choices: Array[String] = []
 var _active_relic_choice: String = ""
 var _relic_choice_selected: bool = false
 var _weapon_upgrade_miss_count: int = 0
-var _principal_weapon_upgrade_wave := -1
+var _gold_weapon_upgrade_wave := -1
 var _early_wave_weapon_offered: Dictionary = {}
 var _wave_end_ready: bool = false
-var _pending_interest_payload: Dictionary = {}
 var _pending_finance_payload: Dictionary = {}
 var _pending_wave_start_after_finance: bool = false
 var _stat_preview: Dictionary = {}
@@ -123,10 +120,9 @@ func reset_flow() -> void:
 	_active_relic_choice = ""
 	_relic_choice_selected = false
 	_weapon_upgrade_miss_count = 0
-	_principal_weapon_upgrade_wave = -1
+	_gold_weapon_upgrade_wave = -1
 	_early_wave_weapon_offered.clear()
 	_wave_end_ready = false
-	_pending_interest_payload.clear()
 	_pending_finance_payload.clear()
 	_pending_wave_start_after_finance = false
 	_stat_preview.clear()
@@ -172,6 +168,8 @@ func confirm_character_selection(defer_start: bool = false) -> bool:
 	var character := DataRegistry.get_record("characters", current_character_id)
 	if character.is_empty() or not character.get("enabled", true) or character.get("release_locked", false):
 		return false
+	if _bound_loadout.program_bow_enabled:
+		current_start_weapon_ids.assign([ProgramBow.ID, ProgramDagger.ID])
 
 	var player_ok := _bound_player.initialize_from_character(current_character_id, current_outgame_modifiers, current_start_weapon_ids)
 	var loadout_ok: bool = _bound_loadout.initialize(_bound_player, _bound_wave_manager.finance_system if _bound_wave_manager != null else null)
@@ -185,7 +183,7 @@ func confirm_character_selection(defer_start: bool = false) -> bool:
 	current_victory = false
 	_pending_death_run_id = ""
 	current_battle_summary.clear()
-	_principal_weapon_upgrade_wave = -1
+	_gold_weapon_upgrade_wave = -1
 	_paid_purchase_count = 0
 	_early_wave_weapon_offered.clear()
 	_active_level_up_level = 0
@@ -396,24 +394,6 @@ func _finish_wave_rewards() -> void:
 	modal_requested.emit(STATE_BUNKER_SETTLEMENT, bunker)
 
 
-func submit_finance_operation(action: String, amount: int) -> Dictionary:
-	if is_loan_dialog_open(): return {"success":false,"reason":"loan_dialog_open"}
-	if current_state != STATE_FINANCE_POPUP or _bound_wave_manager == null:
-		return {"success": false, "reason": "finance_popup_not_active"}
-	if _transaction_busy:
-		return {"success": false, "reason": "transaction_busy"}
-	if action not in ["deposit", "withdraw"]:
-		return {"success": false, "reason": "invalid_action"}
-	_transaction_busy = true
-	var before := _bound_wave_manager.get_finance_popup_payload()
-	var result := _bound_wave_manager.apply_finance_operation(action, amount)
-	_transaction_busy = false
-	result["source_balance_before"] = int(before.get("gold" if action == "deposit" else "principal", 0))
-	if bool(result.get("success", false)): cancel_goblin_trade()
-	_notify_preparation_changed()
-	return result
-
-
 func purchase_battle_specialization(token: String, choice_id: String) -> Dictionary:
 	if is_loan_dialog_open(): return {"success": false, "reason": "loan_dialog_open"}
 	if current_state != STATE_FINANCE_POPUP or _bound_wave_manager == null or battle_resolved or not _has_next_wave():
@@ -439,7 +419,7 @@ func close_finance_popup() -> void:
 	if _bound_wave_manager != null and _has_next_wave():
 		var challenges := _bound_wave_manager.wave_challenges
 		var proposal := challenges.prepare(_get_next_wave_number(), WaveChallengeSystem.combat_snapshot(_bound_player, _bound_loadout),
-			{"principal": _bound_wave_manager.finance_system.principal, "remaining_waves": DataRegistry.get_table("waves").size() - _get_next_wave_number() + 1,
+			{"remaining_waves": DataRegistry.get_table("waves").size() - _get_next_wave_number() + 1,
 			"debt_due": int(_bound_wave_manager.goblin_loans.debt.get("due", 0)), "debt_id": _bound_wave_manager.goblin_loans.debt_identity()})
 		if not proposal.is_empty():
 			_bound_wave_manager.run_statistics.show_advice("challenge", str(proposal.token), str(proposal.id))
@@ -475,13 +455,6 @@ func return_from_wave_challenge() -> void:
 	modal_requested.emit(STATE_FINANCE_POPUP, get_preparation_payload())
 
 
-func close_interest_settlement() -> void:
-	if current_state != STATE_INTEREST_SETTLEMENT:
-		return
-	modal_closed.emit(STATE_INTEREST_SETTLEMENT)
-	_request_wave_end_finance()
-
-
 func close_bunker_settlement() -> void:
 	if current_state != STATE_BUNKER_SETTLEMENT:
 		return
@@ -502,7 +475,8 @@ func close_shop_popup() -> void:
 func can_open_quick_enchantment() -> bool:
 	return current_mode == MODE_BATTLE and not battle_resolved and not _transaction_busy \
 		and current_state in [STATE_WAVE_COMBAT, STATE_BATTLE_PREPARE] \
-		and CampProgression.get_upgrade_option_level("camp_upgrade_quick_shop") > 0
+		and ((_bound_loadout != null and _bound_loadout.program_bow_enabled) \
+			or CampProgression.get_upgrade_option_level("camp_upgrade_quick_shop") > 0)
 
 
 func request_quick_enchantment() -> bool:
@@ -710,9 +684,6 @@ func submit_shop_purchase(offer: Dictionary, mode: String) -> Dictionary:
 
 func mark_wave_end_ready() -> void:
 	_wave_end_ready = true
-	_pending_interest_payload = _bound_wave_manager.get_finance_snapshot() if _bound_wave_manager != null else {}
-	_pending_interest_payload["settlement_results"] = _pending_interest_payload.get("last_settlement_results", [])
-	_pending_interest_payload["combat_gold_earned"] = _bound_wave_manager.collected_gold_this_wave if _bound_wave_manager != null else 0
 	if current_state == STATE_SHARED_REWARD_SHOP_POPUP:
 		_resume_state_after_modal = STATE_SHOP_POPUP
 		return
@@ -733,10 +704,6 @@ func mark_wave_end_ready() -> void:
 func advance_wave_end_phase() -> void:
 	if current_state == STATE_BUNKER_SETTLEMENT:
 		close_bunker_settlement()
-		return
-	if current_state == STATE_INTEREST_SETTLEMENT:
-		modal_closed.emit(STATE_INTEREST_SETTLEMENT)
-		_request_wave_end_finance()
 		return
 	if current_state == STATE_SHOP_POPUP:
 		close_shop_popup()
@@ -759,7 +726,7 @@ func present_battle_result(victory: bool, summary: Dictionary = {}) -> void:
 		_bound_wave_manager.running = false
 		_bound_wave_manager.clear_battle_entities()
 	current_victory = victory
-	for modal in [STATE_BATTLE_UTILITY, STATE_SHARED_REWARD_SHOP_POPUP, STATE_SHOP_POPUP, STATE_FINANCE_POPUP, STATE_QUICK_ENCHANTMENT, STATE_BUNKER_SETTLEMENT, STATE_INTEREST_SETTLEMENT, STATE_ESC_OVERLAY, STATE_WAVE_CHALLENGE]:
+	for modal in [STATE_BATTLE_UTILITY, STATE_SHARED_REWARD_SHOP_POPUP, STATE_SHOP_POPUP, STATE_FINANCE_POPUP, STATE_QUICK_ENCHANTMENT, STATE_BUNKER_SETTLEMENT, STATE_ESC_OVERLAY, STATE_WAVE_CHALLENGE]:
 		modal_closed.emit(modal)
 	_pending_level_up_levels.clear()
 	_pending_relic_choices.clear()
@@ -896,7 +863,6 @@ func get_state_snapshot() -> Dictionary:
 		"active_shared_reward_shop_level": _active_level_up_level,
 		"pending_shared_reward_shop_levels": _pending_level_up_levels.duplicate(),
 		"weapon_upgrade_miss_count": _weapon_upgrade_miss_count,
-		"pending_interest_payload": _pending_interest_payload.duplicate(true),
 		"pending_finance_payload": _pending_finance_payload.duplicate(true),
 		"pending_wave_start_after_finance": _pending_wave_start_after_finance,
 		"finance_state": _bound_wave_manager.get_finance_snapshot() if _bound_wave_manager != null else {},
@@ -1248,7 +1214,6 @@ func _build_shop_context() -> Dictionary:
 		"max_hp": _get_shop_stat("max_hp"),
 		"projectile_count": _get_shop_stat("projectile_count"),
 		"shop_offer_count_bonus": _get_shop_stat("shop_offer_count_bonus"),
-		"interest_rate": _get_shop_stat("interest_rate"),
 		"shield_regen": _get_shop_stat("shield_regen"),
 	}
 
@@ -1303,20 +1268,14 @@ func get_preparation_payload() -> Dictionary:
 	payload["offer_generation"] = _shop_generation
 	payload["refresh_cost"] = get_shop_refresh_cost()
 	payload["free_refreshes_remaining"] = get_free_shop_refreshes_remaining()
-	payload["settlement_results"] = _pending_interest_payload.get("settlement_results", [])
-	payload["combat_gold_earned"] = _pending_interest_payload.get("combat_gold_earned", 0)
 	if _bound_wave_manager != null:
 		payload["goblin_trade"] = _bound_wave_manager.goblin_trades.offer.duplicate(true)
 		var specialization := _bound_wave_manager.battle_specialization
 		if current_state == STATE_FINANCE_POPUP and not battle_resolved:
-			specialization.prepare(_get_next_wave_number(), int(payload.get("principal", 0)), _has_next_wave())
+			specialization.prepare(_get_next_wave_number(), _has_next_wave())
 		payload["battle_specialization"] = specialization.offer.duplicate(true)
-		if not specialization.offer.is_empty() and not bool(specialization.offer.purchased):
-			payload["battle_specialization"]["principal_after_payment"] = _bound_wave_manager.finance_system.project_specialization_principal(int(specialization.offer.price))
 		payload["goblin_loan"] = _bound_wave_manager.goblin_loans.snapshot(get_current_gold())
 		payload["strong_refresh"] = has_strong_refresh()
-		payload["interest_pact"] = _bound_wave_manager.goblin_trades.interest_pact
-		payload["interest_pact_terms"] = _bound_wave_manager.goblin_trades.get_interest_pact_terms()
 	return payload
 
 
@@ -1365,8 +1324,8 @@ func _prepare_goblin_trade() -> void:
 	var finance := _bound_wave_manager.finance_system
 	var trades := _bound_wave_manager.goblin_trades
 	var context := {"wave": current_wave_index + 1, "earned": _bound_wave_manager.collected_gold_this_wave,
-		"has_next_wave": _has_next_wave(), "gold": get_current_gold(), "principal": finance.principal,
-		"sanity": _bound_player.get_stat("humanity"), "can_bank": not finance.manual_operation_used,
+		"has_next_wave": _has_next_wave(), "gold": get_current_gold(),
+		"sanity": _bound_player.get_stat("humanity"),
 		"epic_available": _has_epic_trade_candidate(),
 		"struggling": bool(trades.pressure_snapshot.get("trade_struggling", false))}
 	var pressure: Dictionary = _bound_wave_manager.wave_challenges.pressure
@@ -1386,16 +1345,6 @@ func _prepare_goblin_trade() -> void:
 	var buyout := trades.definition("weapon_buyout")
 	if not buyout.is_empty():
 		context["weapon_quotes"] = GoblinSpecialTrades.best_weapon_quotes(_bound_loadout, _bound_player, _bound_wave_manager.weapon_damage_this_wave, float(buyout.price_multiplier))
-	var sanity := trades.definition("sanity_buyback")
-	if not sanity.is_empty() and float(context.sanity) <= float(sanity.maximum_sanity) and finance.principal >= int(sanity.minimum_principal):
-		context["sanity_quote"] = GoblinSpecialTrades.sanity_quote(_bound_player, finance, sanity)
-	var loss := 0.0
-	var nominal := 0.0
-	for settlement in finance.last_settlement_results:
-		loss += float(settlement.get("humanity_loss", 0))
-		nominal += float(settlement.get("gain", 0)) + float(settlement.get("humanity_loss", 0))
-	context["interest_loss"] = loss
-	context["interest_loss_ratio"] = loss / nominal if nominal > 0 else 0.0
 	trades.prepare(context)
 
 
@@ -1439,37 +1388,6 @@ func _limit_current_shop_to_one() -> void:
 	_shop_generation += 1
 
 
-func get_bank_stat_preview(action: String, amount: int) -> String:
-	if _bound_player == null or _bound_wave_manager == null or _bound_wave_manager.finance_system == null:
-		return ""
-	var preview_player := _bound_player.create_stat_preview_copy()
-	var finance := _bound_wave_manager.finance_system
-	var preview := finance.create_preview_copy(preview_player)
-	var result := preview.apply_finance_operation(action, amount)
-	var lines: Array[String] = []
-	if bool(result.get("success", false)):
-		lines.append(L10n.text("ui.trade.preview.principal") % [finance.principal, preview.principal])
-		if not is_equal_approx(finance.get_interest_rate(), preview.get_interest_rate()):
-			lines.append(L10n.text("ui.trade.preview.interest_rate") % [HumanityEconomy.number(finance.get_interest_rate()), HumanityEconomy.number(preview.get_interest_rate())])
-		for stat_id in ["max_hp", "armor", "attack_speed", "damage_percent", "area_size", "damage_area_size", "load_capacity", "currency_gain_percent", "humanity"]:
-			var before := _bound_player.get_stat(stat_id)
-			var after := preview_player.get_stat(stat_id)
-			if not is_equal_approx(before, after):
-				var name := StatDefinitions.get_display_name(stat_id)
-				var unit := "%" if stat_id in ["damage_percent", "currency_gain_percent"] else ""
-				lines.append("%s：%s%s → %s%s" % [name, HumanityEconomy.number(before), unit, HumanityEconomy.number(after), unit])
-		if _bound_player.current_hp != preview_player.current_hp:
-			lines.append(L10n.text("ui.trade.preview.health") % [_bound_player.current_hp, preview_player.current_hp])
-		if not is_equal_approx(_bound_player.get_stat("humanity"), preview_player.get_stat("humanity")):
-			lines.append(L10n.text("ui.trade.preview.after") + HumanityEconomy.describe(preview_player.get_stat("humanity")))
-		var protection_before := finance.get_principal_revive_state()
-		var protection_after := preview.get_principal_revive_state()
-		if not protection_before.is_empty() and protection_before.available != protection_after.get("available", false):
-			lines.append("%s：%s → %s" % [L10n.source(protection_before.display_name), FinanceUIStyle.principal_revive_status(protection_before), FinanceUIStyle.principal_revive_status(protection_after)])
-	preview_player.free()
-	return "\n".join(lines)
-
-
 func is_loan_dialog_open() -> bool:
 	return _bound_wave_manager != null and _bound_wave_manager.goblin_loans.dialog_open
 
@@ -1482,7 +1400,7 @@ func record_loan_purchase_attempt(offer: Dictionary) -> bool:
 	ShopPricing.apply(canonical,_build_shop_context())
 	if get_offer_unavailable_reason(canonical) != "insufficient_gold": return false
 	_transaction_busy = true
-	var opened := _bound_wave_manager.goblin_loans.record_attempt(_bound_wave_manager.finance_system,_bound_wave_manager.run_statistics)
+	var opened := _bound_wave_manager.goblin_loans.record_attempt(_bound_wave_manager.run_statistics)
 	_transaction_busy = false
 	if opened:
 		clear_stat_preview()
@@ -1556,7 +1474,7 @@ func get_offer_unavailable_reason(offer: Dictionary, check_gold: bool = true) ->
 	return ""
 
 
-func get_principal_weapon_upgrade_quote(weapon_id: String) -> Dictionary:
+func get_gold_weapon_upgrade_quote(weapon_id: String) -> Dictionary:
 	if _bound_loadout == null or _bound_wave_manager == null or _bound_player == null:
 		return {"success": false, "reason": "enchantment_page_required"}
 	var weapon := _bound_loadout.get_weapon_instance(weapon_id)
@@ -1564,7 +1482,7 @@ func get_principal_weapon_upgrade_quote(weapon_id: String) -> Dictionary:
 	var finance := _bound_wave_manager.finance_system
 	var target_level := weapon.level + 1
 	var entry: Dictionary = weapon.weapon_data.get("level_upgrades", {}).get(str(target_level), {})
-	var price := WeaponUpgradeRules.principal_cost(target_level)
+	var price := maxi(1, ceili(float(WeaponUpgradeRules.gold_cost(entry)) * StatDefinitions.calculate_shop_price_multiplier(_get_shop_discount_layers()) * float(HumanityEconomy.get_multipliers(_bound_player.get_stat("humanity")).purchase)))
 	var quote := {"success": false, "reason": "", "weapon_id": weapon_id, "instance_id": weapon.instance_id,
 		"from_level": weapon.level, "to_level": target_level, "price": price, "wave": finance.current_wave_number,
 		"description": str(entry.get("description", ""))}
@@ -1574,19 +1492,19 @@ func get_principal_weapon_upgrade_quote(weapon_id: String) -> Dictionary:
 	elif is_loan_dialog_open(): quote.reason = "loan_dialog_open"
 	elif _transaction_busy: quote.reason = "transaction_busy"
 	elif weapon.level >= int(weapon.weapon_data.get("max_level", 1)):
-		quote.reason = "principal_upgrade_max_level"
+		quote.reason = "gold_upgrade_max_level"
 	elif entry.is_empty() or price <= 0: quote.reason = "upgrade_no_longer_available"
-	elif _principal_weapon_upgrade_wave == finance.current_wave_number:
-		quote.reason = "principal_upgrade_used"
+	elif _gold_weapon_upgrade_wave == finance.current_wave_number:
+		quote.reason = "gold_upgrade_used"
 	elif _get_shop_stat("luck") < ShopOfferGenerator.new().get_rarity_luck_requirement(str(entry.get("rarity", "common"))):
-		quote.reason = "principal_upgrade_luck"
-	elif finance.principal < price: quote.reason = "insufficient_principal"
+		quote.reason = "gold_upgrade_luck"
+	elif get_current_gold() < price: quote.reason = "insufficient_gold"
 	else: quote.success = true
 	return quote
 
 
-func purchase_principal_weapon_upgrade(weapon_id: String, quote_token: String) -> Dictionary:
-	var quote := get_principal_weapon_upgrade_quote(weapon_id)
+func purchase_gold_weapon_upgrade(weapon_id: String, quote_token: String) -> Dictionary:
+	var quote := get_gold_weapon_upgrade_quote(weapon_id)
 	if not bool(quote.get("success", false)): return quote
 	if quote_token != str(quote.quote_token): return {"success": false, "reason": "sale_quote_changed"}
 	var weapon := _bound_loadout.get_weapon_instance(weapon_id)
@@ -1597,18 +1515,18 @@ func purchase_principal_weapon_upgrade(weapon_id: String, quote_token: String) -
 	for field in ["level", "runtime_stats", "attack_interval_ms", "active_cooldown_ms", "grenade_blast_radius", "trade_upgrade_basis", "trade_upgrade_sources"]:
 		var value: Variant = weapon.get(field)
 		before[field] = value.duplicate(true) if value is Dictionary else value
-	var previous_wave := _principal_weapon_upgrade_wave
+	var previous_wave := _gold_weapon_upgrade_wave
 	_transaction_busy = true
-	_principal_weapon_upgrade_wave = int(quote.wave)
-	var upgraded := weapon.upgrade(int(quote.price), "principal")
-	if not upgraded or not finance.consume_specialization_principal(int(quote.price)):
+	_gold_weapon_upgrade_wave = int(quote.wave)
+	var upgraded := weapon.upgrade(int(quote.price), "gold")
+	if not upgraded or not _bound_wave_manager.apply_gold_delta(-int(quote.price), "weapon_upgrade"):
 		for field in before: weapon.set(field, before[field])
-		_principal_weapon_upgrade_wave = previous_wave
+		_gold_weapon_upgrade_wave = previous_wave
 		_transaction_busy = false
 		return {"success": false, "reason": "transaction_busy"}
 	_bound_loadout.weapon_upgraded.emit(weapon_id, weapon.level)
 	_bound_loadout._notify_loadout_changed()
-	finance.record_trade_activity(L10n.message("ui.enchantment.principal_upgrade_log", [str(weapon.weapon_data.get("display_name", weapon_id)), weapon.level, int(quote.price)]))
+	finance.record_trade_activity(L10n.message("ui.enchantment.gold_upgrade_log", [str(weapon.weapon_data.get("display_name", weapon_id)), weapon.level, int(quote.price)]))
 	cancel_goblin_trade()
 	_transaction_busy = false
 	clear_stat_preview()

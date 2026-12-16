@@ -8,7 +8,6 @@ static func get_multipliers(humanity: float) -> Dictionary:
 	return {
 		"purchase": 1.0 + deficit / 500.0,
 		"sale": 1.0 / (1.0 + deficit / 500.0),
-		"interest": 1.0 / (1.0 + deficit / 100.0),
 	}
 
 
@@ -20,7 +19,7 @@ static func describe(humanity: float) -> String:
 	var factors := get_multipliers(humanity)
 	return L10n.text("economy.sanity.summary") % [
 		number(humanity), number((float(factors.purchase) - 1.0) * 100.0),
-		number((1.0 - float(factors.sale)) * 100.0), number((1.0 - float(factors.interest)) * 100.0),
+		number((1.0 - float(factors.sale)) * 100.0),
 	]
 
 

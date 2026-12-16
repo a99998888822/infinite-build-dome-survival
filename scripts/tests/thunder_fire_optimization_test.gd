@@ -23,7 +23,6 @@ func check_contexts() -> void:
 			2: weapon._attached_item_instances[0].rolled_parameters.radius = 90.0
 			3: weapon.effect_modifiers.append({"effect_id": "thunder_fire", "channel": "damage", "operation": "add_flat", "value": 4.0})
 			4: weapon.effect_modifiers[0].value = 13.0
-			5: weapon.runtime_stats["control_power"] = 80.0
 			6: weapon.weapon_data.tags.append("fire")
 			7: weapon.weapon_data.rarity = "epic"
 			8: input.damage = 42.0

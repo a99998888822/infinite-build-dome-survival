@@ -361,7 +361,7 @@ func _test_vault() -> void:
 		var vault := manager.challenge_vault
 		check(is_instance_valid(vault) and manager.finance_system.principal == principal - 500, "acceptance deducts principal and spawns official vault")
 		if not is_instance_valid(vault): return
-		check(vault.max_hp == int(manager.player.get_stat("max_hp")) * 3 and vault.armor == manager.player.get_stat("armor"), "vault snapshots triple post-deduction maximum health and same armor")
+		check(vault.max_hp == int(manager.player.get_stat("max_hp")) * 3, "vault snapshots triple post-deduction maximum health")
 		check(manager.finance_system.manual_operation_used == manual, "custody does not use a bank action")
 		var hp := vault.current_hp
 		var attackers: Array[EnemyController] = []

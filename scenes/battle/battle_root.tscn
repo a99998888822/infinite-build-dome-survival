@@ -315,15 +315,6 @@ texture = ExtResource("14_finance_bill")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="Label" type="Label" parent="BattleTopBar/EconomyPanel/FinanceRow"]
-size_flags_horizontal = 3
-theme_override_colors/font_color = Color(0.66, 0.54, 0.2, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 20
-text = "ui.hud.preview.principal"
-vertical_alignment = 1
-
 [node name="TopRightActions" type="Container" parent="BattleTopBar"]
 script = ExtResource("28_native_box")
 vertical = false

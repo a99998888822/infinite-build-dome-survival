@@ -27,7 +27,7 @@ const BATCHED_NUMBERS_FLAG := "damage_numbers_batched"
 static var active_damage_numbers := 0
 static var _damage_number_themes: Dictionary = {}
 ## Micro-optimisation: the wet-duration setter is skipped when the value would not
-## change. Control strength, resistance, elite super-armor counting, slow updates,
+## change. Control resistance, elite super-armor counting, slow updates,
 ## reactions and damage settlement all still run, so observable state is identical.
 static var skip_unchanged_wet_writes: bool = false
 const MAX_MOVE_SPEED_MULTIPLIER: float = 1.3
@@ -73,6 +73,11 @@ var has_contact_damaged: bool = false
 var target_player: PlayerController = null
 var challenge_target: Node2D = null
 var body_scale_multiplier := 1.0
+var use_cached_crowd_chase := false
+var use_crowd_separation := false
+var _crowd_chase_direction := Vector2.ZERO
+var _crowd_chase_destination := Vector2.INF
+var _crowd_chase_due := -1
 var night_speed_player_ratio := 0.0
 var night_speed_player_gap := 0.0
 var night_speed_base := 0.0
@@ -415,34 +420,34 @@ func apply_burning(duration: float, damage_per_tick: float, source_id: String = 
 	_burn_tick_timer = minf(_burn_tick_timer, 0.5) if _burn_tick_timer > 0.0 else 0.5
 
 
-func apply_slow(duration: float, multiplier: float, control_power: float = -1.0) -> void:
+func apply_slow(duration: float, multiplier: float) -> void:
 	if not alive or duration <= 0.0 or multiplier >= 1.0 or not can_receive_control():
 		return
 	var susceptibility := get_control_multiplier()
-	_slowed_remaining = maxf(_slowed_remaining, _control_duration(duration, control_power) * susceptibility)
+	_slowed_remaining = maxf(_slowed_remaining, duration * susceptibility)
 	_slow_multiplier = minf(_slow_multiplier, lerpf(1.0, clampf(multiplier, 0.05, 1.0), susceptibility))
 
 
-func apply_wet(duration: float = 5.0, slow_multiplier: float = 0.8, control_power: float = -1.0) -> void:
+func apply_wet(duration: float = 5.0, slow_multiplier: float = 0.8) -> void:
 	if not alive or duration <= 0.0:
 		return
 	# Wet still participates in elemental damage reactions; only its slow is control.
 	# Control accounting runs before the write so the elite window is never skipped.
 	var allow_slow := can_receive_control(slow_multiplier < 1.0)
 	var susceptibility := get_control_multiplier()
-	_write_wet_remaining(maxf(_wet_remaining, _control_duration(duration, control_power) * susceptibility), false)
+	_write_wet_remaining(maxf(_wet_remaining, duration * susceptibility), false)
 	if allow_slow:
 		_wet_slow_multiplier = minf(_wet_slow_multiplier, lerpf(1.0, clampf(slow_multiplier, 0.05, 1.0), susceptibility))
 
 
 ## Wet from a `persistent_wet` source: it slows like ordinary wet, but freezing
 ## does not consume it, so thaw re-applies it instead of leaving the target dry.
-func apply_persistent_wet(duration: float = 5.0, control_power: float = -1.0) -> void:
+func apply_persistent_wet(duration: float = 5.0) -> void:
 	if not alive or duration <= 0.0:
 		return
 	var allow_slow := can_receive_control(true)
 	var susceptibility := get_control_multiplier()
-	_write_wet_remaining(maxf(_persistent_wet_remaining, _control_duration(duration, control_power) * susceptibility), true)
+	_write_wet_remaining(maxf(_persistent_wet_remaining, duration * susceptibility), true)
 	if allow_slow:
 		_wet_slow_multiplier = minf(_wet_slow_multiplier, lerpf(1.0, DEFAULT_PERSISTENT_WET_SLOW, susceptibility))
 
@@ -486,12 +491,12 @@ func clear_wet() -> void:
 	_wet_slow_multiplier = 1.0
 
 
-func apply_freeze(duration: float = 1.0, thaw_reaction_data: Dictionary = {}, control_power: float = -1.0) -> void:
+func apply_freeze(duration: float = 1.0, thaw_reaction_data: Dictionary = {}) -> void:
 	if not alive or duration <= 0.0 or not can_receive_control():
 		return
 	if _frozen_remaining <= 0.0:
 		_light_freeze_reacted = false
-	_frozen_remaining = maxf(_frozen_remaining, _control_duration(minf(duration, 3.0), control_power) * get_control_multiplier())
+	_frozen_remaining = maxf(_frozen_remaining, minf(duration, 3.0) * get_control_multiplier())
 	_slowed_remaining = 0.0
 	_slow_multiplier = 1.0
 	_thaw_reaction_data = thaw_reaction_data.duplicate()
@@ -535,11 +540,11 @@ func clear_light() -> void:
 	_holy_flame = false
 
 
-func apply_blind(duration: float = 2.0, control_power: float = -1.0, retrigger_interval: float = 0.0) -> void:
+func apply_blind(duration: float = 2.0, retrigger_interval: float = 0.0) -> void:
 	if not alive or duration <= 0.0:
 		return
 	if (retrigger_interval <= 0.0 or _blind_retrigger_remaining <= 0.0) and can_receive_control():
-		_blinded_remaining = maxf(_blinded_remaining, _control_duration(minf(duration, 5.0), control_power) * get_control_multiplier())
+		_blinded_remaining = maxf(_blinded_remaining, minf(duration, 5.0) * get_control_multiplier())
 		_blind_retrigger_remaining = maxf(_blind_retrigger_remaining, retrigger_interval)
 	if _burning_remaining > 0.0:
 		_burning_remaining = maxf(_burning_remaining, 10.0)
@@ -599,14 +604,6 @@ func clear_burning() -> void:
 
 func get_control_multiplier() -> float:
 	return 1.0
-
-
-func _control_duration(duration: float, source_control_power: float = -1.0) -> float:
-	# Source snapshots take precedence; native hit/contact pushback uses the live player.
-	var power := source_control_power
-	if power < 0.0:
-		power = target_player.get_stat("control_power") if is_instance_valid(target_player) else 0.0
-	return StatDefinitions.calculate_control_duration(duration, power)
 
 
 func is_control_immune() -> bool:
@@ -693,13 +690,13 @@ func can_be_pushed_by_wind() -> bool:
 	return true
 
 
-func apply_knockback(hit_direction: Vector2, speed: float, duration: float, control_power: float = -1.0) -> void:
+func apply_knockback(hit_direction: Vector2, speed: float, duration: float) -> void:
 	if not alive or is_movement_locked() or duration <= 0.0 or speed <= 0.0 or not can_receive_control():
 		return
 	var safe_direction := hit_direction.normalized() if not hit_direction.is_zero_approx() else Vector2.RIGHT
 	_knockback_velocity = safe_direction * maxf(speed, 1.0) * get_control_multiplier()
 	velocity = _knockback_velocity
-	var safe_duration := _control_duration(maxf(duration, 0.05), control_power) * get_control_multiplier()
+	var safe_duration := maxf(duration, 0.05) * get_control_multiplier()
 	_knockback_deceleration = _knockback_velocity.length() / safe_duration
 	_knockback_timer = maxf(_knockback_timer, safe_duration)
 
@@ -714,10 +711,10 @@ func apply_lightning_visual(duration: float = 0.65) -> void:
 	_lightning_visual = LIGHTNING_STATUS_VISUAL_SCRIPT.attach(self, duration, LIGHTNING_STATUS_VISUAL_SCRIPT)
 
 
-func apply_lightning_stun(duration: float = 0.65, control_power: float = -1.0) -> void:
+func apply_lightning_stun(duration: float = 0.65) -> void:
 	if not alive or duration <= 0.0 or not can_receive_control():
 		return
-	var resisted_duration := _control_duration(minf(duration, LIGHTNING_STUN_MAX_SECONDS), control_power) * get_control_multiplier()
+	var resisted_duration := minf(duration, LIGHTNING_STUN_MAX_SECONDS) * get_control_multiplier()
 	_stunned_remaining = maxf(_stunned_remaining, resisted_duration)
 	apply_lightning_visual(resisted_duration)
 
@@ -774,7 +771,6 @@ func take_damage(
 		return 0
 	var profiled := FrameProfiler.begin()
 	preload("res://scripts/battle/combat_diagnostics.gd").count(&"damage_calls")
-	var damage_taken_percent := get_stat("damage_taken_percent", 100.0)
 	var light_multiplier := 1.0
 	var light_amplified := false
 	if allow_light_bonus and _light_remaining > 0.0:
@@ -783,14 +779,14 @@ func take_damage(
 		# Consume one exposure without removing the separate holy burning state.
 		_light_remaining = 0.0
 		# Reflection belongs to the freeze lifecycle, not each light exposure.
-	var pre_light_damage := maxi(1, int(roundi(float(raw_damage) * damage_taken_percent / 100.0)))
+	var pre_light_damage := raw_damage
 	var final_damage := maxi(1, int(roundi(float(pre_light_damage) * light_multiplier)))
 	if final_hit_resolver.is_valid() and final_hit_resolver.call(self, final_damage):
 		final_damage = maxi(final_damage, current_hp)
 	var hp_before := current_hp
 	current_hp = maxi(current_hp - final_damage, 0)
 	_show_hit_visual()
-	# One notification after mitigation, shared by direct hits, effects and burn
+	# One notification after damage settlement, shared by direct hits, effects and burn
 	# ticks. Overkill is clipped so run statistics count removed hit points only.
 	damage_received.emit(source_id, mini(final_damage, hp_before))
 	if damage_components.is_empty():
@@ -1088,6 +1084,18 @@ func _move_with_profiled_slide() -> void:
 	FrameProfiler.finish(&"enemy_move", profiled)
 
 
+func _get_crowd_chase_direction(destination: Vector2) -> Vector2:
+	var frame := Engine.get_physics_frames()
+	var step := maxi(1, roundi(float(Engine.physics_ticks_per_second) / 20.0))
+	if frame >= _crowd_chase_due or _crowd_chase_destination.distance_squared_to(destination) > 64.0 * 64.0:
+		_crowd_chase_direction = _chase_direction(destination)
+		_crowd_chase_destination = destination
+		# Stagger refreshes by instance rather than refreshing every body together.
+		var phase := posmod(get_instance_id(), step)
+		_crowd_chase_due = frame + 1 + posmod(phase - frame - 1, step)
+	return _crowd_chase_direction
+
+
 func _process_chase() -> void:
 	if target_player == null or not target_player.alive:
 		velocity = Vector2.ZERO
@@ -1095,13 +1103,18 @@ func _process_chase() -> void:
 		_set_movement_visual(false, get_physics_process_delta_time())
 		return
 	var destination := challenge_target.global_position if _has_challenge_target() else target_player.global_position
-	var direction := _chase_direction(destination)
+	var direction := _get_crowd_chase_direction(destination) if use_cached_crowd_chase else _chase_direction(destination)
 	var move_speed := get_chase_speed()
 	if _slowed_remaining > 0.0:
 		move_speed *= _slow_multiplier
 	if _wet_remaining > 0.0 or _persistent_wet_remaining > 0.0:
 		move_speed *= _wet_slow_multiplier
 	var target_velocity := direction * move_speed
+	if use_crowd_separation:
+		var separation_started := FrameProfiler.begin()
+		var separation := EnemyRegistry.crowd_separation(self)
+		target_velocity = (target_velocity + separation * move_speed).limit_length(move_speed)
+		FrameProfiler.finish(&"enemy_crowd_separation", separation_started)
 	velocity = velocity.move_toward(target_velocity, CHASE_ACCELERATION * get_physics_process_delta_time())
 	# A player speed debuff must also cap momentum left over from the last frame.
 	if night_speed_player_ratio > 0.0: velocity = velocity.limit_length(limit_night_speed(velocity.length()))
@@ -1203,7 +1216,7 @@ func _apply_contact_knockback() -> void:
 		direction = Vector2.RIGHT
 	_knockback_velocity = direction.normalized() * knockback_speed * get_control_multiplier()
 	velocity = _knockback_velocity
-	var safe_duration := _control_duration(maxf(knockback_seconds, 0.05)) * get_control_multiplier()
+	var safe_duration := maxf(knockback_seconds, 0.05) * get_control_multiplier()
 	_knockback_deceleration = _knockback_velocity.length() / safe_duration
 	_knockback_timer = safe_duration
 

@@ -1,0 +1,24 @@
+One illustration: the interior of a large underground goblin bank cavern, drawn as a single finished game scene at the game's camera. High resolution master, 16 by 9.
+
+CAMERA: orthographic, the camera sits 41.2 degrees above the ground and looks straight ahead horizontally, no left or right turn. Every upright object shows its FRONT face plus its TOP face: the front foreshortened vertically to about 0.75 of its true height, the top foreshortened in depth to about 0.66 and drawn above the front as a shallow band leaning back. LEFT and RIGHT side faces are never visible. Round flat things are wide ellipses of 1.52 to 1, never circles. Vertical edges stay vertical. No vanishing point, no perspective convergence, no horizon line.
+
+THE SPACE IS THE SUBJECT: a big cave, furniture small inside it.
+- The chamber is about 26 metres wide and 14 metres deep, walls about 3.4 metres tall, filling the whole frame.
+- The floor is one large expanse of irregular grey-green flagstones, filling the lower two thirds and staying open and empty across the middle and the foreground.
+- The back wall runs the full width: cold grey-teal rock, big flat planes, cracks, moss and dirt in the lower joins, small rubble at its base.
+- The outer border is dark ragged rock; the foreground floor edge is darker. No ceiling dome, no brick courses, no straight architectural wall band.
+
+FURNITURE, small and far apart, each about one ninth of the frame width, standing on the floor with wide empty flagstone areas between and around them. None touch or overlap.
+1. FAR LEFT, small: a long low bank teller counter, 2.8 m long by 1.2 m deep by 1.2 m tall - dark weathered timber, two rust-iron band straps, a thick plank top with seams, one narrow coin slot with a small iron grill, two short mossy stone blocks at the ends. It must read as a small counter in a big room, not a centrepiece.
+2. DIRECTLY BEHIND THAT COUNTER, clearly placed and facing the viewer, a goblin banker about 1.4 m tall, his lower body hidden behind the counter and his head and chest visible above it. He must look like this specific character: olive-green skin, long pointed ears, a long hooked nose, round wire spectacles with a single round monocle over one eye, a wide black top hat with a dark band, a black tailcoat over a bone-white shirt, a small dark bow tie, a thin gold chain on the waistcoat, and a leather ledger held against his chest. Sharp, sly, slightly stooped. Bold simple silhouette at this size: top hat, head, coat as three large shapes; no fine detail.
+3. CENTRE, set into the far wall: a closed exit gate 2.4 m wide by 2.9 m tall - two thick rough cut stone jambs, a chiselled lintel, one thick timber slab door banded with rust iron carrying a large octagonal seal ring of crystal-purple inlay with four short radial bars.
+4. RIGHT, small: a squat stone enchanting table 1.5 m wide by 1.5 m tall, one chunky carved stone block on a stepped base, its top holding two rolled scrolls and one open tome with blank bone-coloured pages, its front cut with a shallow crystal-purple rune inlay, one rust-copper band across the middle.
+Two iron wall brackets hold lit lanterns, one high on each side wall, far apart, both well above the furniture.
+
+LIGHT: each lantern throws a stepped pool of amber light down the wall and across a patch of the floor beneath it. Most of the floor stays in cool shadow, so the room reads as a big dark cave with two warm pockets. Each object casts one broad hard-edged contact shadow on the floor. Darken the outer rock and the foreground edge. Two or three flat steps per shadow or light pool, hard edges, no smooth airbrush gradient, no soft blur, no bloom.
+
+COLOUR: cold grey-teal rock in four steps from #3d3e44 to #8fb0a6; dark weathered timber in three rust-brown steps around #6b4a3a, #8a5f3f, #a87850; warm lantern light in two amber steps #c49360 and #e0b57e; crystal purple #713b8f and #b574c2 only inside the seal ring and the rune; near-black contours #111018. Keep it to a tight, limited palette like a painted pixel-art background.
+
+STYLE: flat solid fills, crisp hard edges, two to three tones per face, six to ten large planes per object, one thin dark contour. No gradients, no airbrush, no soft focus, no depth of field, no speckle, no noise, no dithering, no pixel grid, no text, no letters, no numbers, no written signs, no UI, no watermark.
+
+COMPOSITION: the empty floor is the largest single area. Furniture occupies less than a fifth of the frame width in total. Keep a very large clear walkable middle and foreground, and keep the goblin's position behind the left counter unmistakable.

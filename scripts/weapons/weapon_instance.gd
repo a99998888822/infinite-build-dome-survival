@@ -27,7 +27,6 @@ const DAMAGE_SOURCE_COLORS := {
 	"melee_damage": "#EE7777",
 	"ranged_damage": "#7FD88F",
 	"element_damage": "#78B7FF",
-	"principal": "#F5D76E",
 }
 const EFFECT_PARAMETERS = preload("res://scripts/effects/effect_parameter_resolver.gd")
 ## Frost Apprentice: every weapon appends one extra Frost (ice) proc per impact.
@@ -47,7 +46,6 @@ var weapon_data: Dictionary = {}
 # Enabled by the production loadout; legacy fixtures may opt out explicitly.
 var use_active_range_rules := false
 var owner_player: PlayerController = null
-var principal_getter: Callable = Callable()
 var level: int = 1
 var runtime_stats: Dictionary = {}
 var effect_ids: Array[String] = []
@@ -66,7 +64,6 @@ var mobility_runtime: WeakRef
 var targeting_query := WeaponContactQuery.new()
 var _cast_stats: Dictionary = {}
 var _cast_player_stats: Dictionary = {}
-var _cast_principal := -1.0
 # A replay has its own immutable world origin; the real player never moves.
 var fixed_attack_origin: Variant = null
 var is_bounce_attack := false
@@ -145,7 +142,6 @@ func make_cast_copy() -> WeaponInstance:
 	copy.source_instance_id = source_instance_id if not source_instance_id.is_empty() else instance_id
 	copy.weapon_data = weapon_data.duplicate(true)
 	copy.use_active_range_rules = use_active_range_rules
-	copy.principal_getter = principal_getter
 	copy.level = level
 	copy.runtime_stats = runtime_stats.duplicate(true)
 	copy.attack_interval_ms = attack_interval_ms
@@ -159,7 +155,6 @@ func make_cast_copy() -> WeaponInstance:
 	for stat in StatDefinitions.get_all_stat_ids():
 		copy._cast_stats[stat] = get_stat(stat)
 		copy._cast_player_stats[stat] = owner_player.get_stat(stat)
-	copy._cast_principal = get_current_principal()
 	copy.pattern_damage_scale = pattern_damage_scale
 	copy.pattern_size_scale = pattern_size_scale
 	copy.pattern_radial = pattern_radial
@@ -188,7 +183,6 @@ func make_bounce_copy(point: Vector2) -> WeaponInstance:
 	copy.weapon_data = weapon_data.duplicate(true)
 	copy.use_active_range_rules = use_active_range_rules
 	copy.owner_player = owner_player
-	copy.principal_getter = principal_getter
 	copy.level = level
 	copy.runtime_stats = runtime_stats.duplicate(true)
 	copy.attack_interval_ms = attack_interval_ms
@@ -204,7 +198,6 @@ func make_bounce_copy(point: Vector2) -> WeaponInstance:
 	copy.source_instance_id = source_instance_id
 	copy._cast_stats = _cast_stats.duplicate()
 	copy._cast_player_stats = _cast_player_stats.duplicate()
-	copy._cast_principal = _cast_principal
 	copy._base_effect_ids = _base_effect_ids.duplicate()
 	copy._base_effect_ids.erase("bounce")
 	copy._base_effect_modifiers = _base_effect_modifiers.duplicate(true)
@@ -765,19 +758,8 @@ func get_domain_axes() -> Vector2:
 	return Vector2(major, major * AttackFootprint.ELLIPSE_RATIO)
 
 
-func get_principal_damage_bonus() -> float:
-	return float(weapon_data.get("principal_damage_coefficient", 0.0)) * sqrt(get_current_principal())
-
-
-func get_current_principal() -> float:
-	if _cast_principal >= 0:
-		return _cast_principal
-	# The finance stat is a starting talent, not the live bank balance.
-	return maxf(0.0, float(principal_getter.call())) if principal_getter.is_valid() else 0.0
-
-
 func get_base_attack_damage() -> float:
-	return _get_damage_component_base(get_damage_stat_id()) + get_principal_damage_bonus()
+	return _get_damage_component_base(get_damage_stat_id())
 
 
 func get_split_profiles() -> Array[Dictionary]:
@@ -907,7 +889,6 @@ func _build_damage_event(damage_kind: String, force_critical: bool, roll_critica
 		# the flat element bonus. Children/reactions inherit this captured multiplier.
 		"elemental_damage_scale": get_attachment_damage_multiplier(true),
 		"damage_area_scale": StatDefinitions.calculate_damage_area_multiplier(get_stat("damage_area_size")),
-		"control_power": get_stat("control_power"),
 		# Elemental native attacks already include this bonus; attachments must not add it twice.
 		"element_damage_bonus": 0 if damage_kind == DAMAGE_KIND_ELEMENT else maxi(0, int(roundi(get_stat("element_damage")))),
 		"damage_kind": damage_kind,
@@ -1054,8 +1035,6 @@ func _format_damage_source(stat_id: String) -> String:
 	# Reuse combat's resolved contribution, including coefficients and clamping.
 	var player_bonus := _get_damage_component_base(stat_id) - fixed_damage
 	var text := "（[color=#FFFFFF]%s[/color]%s" % [_format_damage_number(fixed_damage), _format_damage_bonus(player_bonus, stat_id)]
-	if is_coin_purse():
-		text += _format_damage_bonus(get_principal_damage_bonus(), "principal")
 	return text + "）"
 
 

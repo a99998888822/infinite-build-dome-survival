@@ -33,56 +33,7 @@
       ]
     }
   ],
-  "foreground": [
-    {
-      "texture": "res://assets/sprites/background/cavern/foreground_0.png",
-      "corner": [
-        0,
-        0
-      ],
-      "offset": [
-        -20,
-        -38
-      ],
-      "display_scale": 2
-    },
-    {
-      "texture": "res://assets/sprites/background/cavern/foreground_1.png",
-      "corner": [
-        1,
-        0
-      ],
-      "offset": [
-        -234,
-        -20
-      ],
-      "display_scale": 2
-    },
-    {
-      "texture": "res://assets/sprites/background/cavern/foreground_2.png",
-      "corner": [
-        0,
-        1
-      ],
-      "offset": [
-        -2,
-        -232
-      ],
-      "display_scale": 2
-    },
-    {
-      "texture": "res://assets/sprites/background/cavern/foreground_3.png",
-      "corner": [
-        1,
-        1
-      ],
-      "offset": [
-        -244,
-        -210
-      ],
-      "display_scale": 2
-    }
-  ],
+  "foreground": [],
   "panorama_modules": [
     {
       "source": "far_background_1.png",

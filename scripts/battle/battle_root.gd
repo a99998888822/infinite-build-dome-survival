@@ -3,6 +3,9 @@ class_name BattleRoot
 
 const PLAYER_START_POSITION := Vector2.ZERO
 
+@export var program_bow_enabled := false
+var program_bow_attributes: Dictionary = {}
+
 @onready var player: PlayerController = get_node_or_null("Player")
 @onready var loadout: WeaponLoadout = get_node_or_null("Loadout")
 @onready var wave_manager: WaveManager = get_node_or_null("WaveManager")
@@ -19,6 +22,16 @@ var _low_resolution_world_nodes: Array[Node] = []
 
 
 func _ready() -> void:
+	var args := OS.get_cmdline_user_args()
+	var backdrop := get_node_or_null("CombatRenderWorld/Backdrop") as CavernPopulationBackdrop
+	if backdrop != null:
+		backdrop.use_enemy_occlusion_grid = not args.has("--occlusion-original")
+	if wave_manager != null:
+		if not args.has("--crowd-original"):
+			wave_manager.crowd_mode = 1 if args.has("--crowd-route-only") else 2
+	if loadout != null:
+		loadout.program_bow_enabled = program_bow_enabled
+		loadout.program_bow_attributes = program_bow_attributes
 	if player != null:
 		player.position = PLAYER_START_POSITION
 	_attach_world_nodes_to_low_resolution_viewport()
@@ -29,6 +42,7 @@ func _ready() -> void:
 		if sky != null: layers.append(sky)
 		CombatHitFeedback.bind_battle(player.get_viewport(), layers, game_root.get_world_presentation_surface())
 	if wave_manager != null:
+		wave_manager.drop_reward_system.augmentation_drops_enabled = not program_bow_enabled
 		EnemyController.prepare_damage_number_pool(wave_manager.enemy_root)
 	_bind_mobile_joystick()
 	_bind_to_flow()

@@ -88,7 +88,6 @@ func configure(data: Dictionary) -> void:
 			card.button.text = L10n.text("ui.loan.borrow_amount") % int(entry.amount)
 			card.icon.texture = load(str(entry.icon))
 			var terms := L10n.text("ui.loan.terms") % [entry.amount,int(_quote.due_wave),entry.due,HumanityEconomy.number(float(entry.rate_percent))]
-			if bool(entry.get("adjusted",false)): terms += L10n.text("ui.loan.terms_relic_adjustment")
 			card.button.tooltip_text = terms
 			card.due.tooltip_text = terms
 			card.rate.tooltip_text = terms

@@ -299,7 +299,7 @@ func show_character(record: Dictionary, stats: Dictionary) -> void:
 	_walk_frame_size = Vector2(_walk.atlas.get_width() / _walk_frames, _walk.atlas.get_height())
 	_walk.region = Rect2(Vector2.ZERO, _walk_frame_size)
 	var stat_ids: Array = record.get("display_stats", ["max_hp", "move_speed", "load_capacity"])
-	var names := {"max_hp":L10n.text("stat.health.short_name"), "move_speed":L10n.text("stat.move_speed.short_name"), "load_capacity":L10n.text("stat.load.short_name"), "humanity":L10n.text("stat.humanity.name"), "divinity":L10n.text("stat.divinity.short_name"), "finance":L10n.text("stat.principal.short_name"), "currency_gain_percent":L10n.text("stat.gold.name"), "damage_percent":L10n.text("stat.damage.name"), "interest_rate":L10n.text("stat.interest_rate.name")}
+	var names := {"max_hp":L10n.text("stat.health.short_name"), "move_speed":L10n.text("stat.move_speed.short_name"), "load_capacity":L10n.text("stat.load.short_name"), "humanity":L10n.text("stat.humanity.name"), "divinity":L10n.text("stat.divinity.short_name"), "currency_gain_percent":L10n.text("stat.gold.name"), "damage_percent":L10n.text("stat.damage.name")}
 	var row_height := _compact_text_height(20, 33)
 	for index in stat_ids.size():
 		var id := str(stat_ids[index])
@@ -369,8 +369,6 @@ func _build_traits(record: Dictionary) -> void:
 	var traits: Array = record.get("traits", [])
 	var relics: Array = record.get("start_relics", [])
 	var no_health_growth := int(record.get("max_hp_per_level", 0)) == 0
-	if not bool(record.get("manual_withdrawal_allowed", true)):
-		_body_label(passive_list, "ui.character.no_withdrawal", 20, INK, 28)
 	if traits.is_empty() and relics.is_empty() and record.get("passive_modifiers", []).is_empty():
 		if not no_health_growth:
 			_body_label(passive_list, "ui.character.health_per_level", 20, INK, 28)

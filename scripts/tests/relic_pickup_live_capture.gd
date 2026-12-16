@@ -48,7 +48,6 @@ func _run() -> void:
 	await frames(2)
 	var drops := manager.drop_reward_system
 	drops.spawn_exp_orb(1, origin + Vector2(-176,26), manager.pickup_root, player)
-	drops.spawn_health_pack(1, origin + Vector2(-76,26), manager.pickup_root, player)
 	drops.spawn_augmentation("scroll_lightning", 1, origin + Vector2(24,26), manager.pickup_root, player)
 	var relic := drops.spawn_action({"type": "relic", "amount": 1}, origin + Vector2(164,26), manager.pickup_root, player) as RelicPickup
 	DirAccess.make_dir_recursive_absolute(capture_dir)

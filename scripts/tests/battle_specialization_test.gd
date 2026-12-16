@@ -38,10 +38,12 @@ func make_player(character := "character_void_hunter") -> RejectingPlayer:
 
 func make_bank(p: PlayerController) -> BattleFinanceSystem:
 	var bank := BattleFinanceSystem.new()
-	var wallet := {"gold": 420}
-	bank.initialize(p, func(): return wallet.gold, func(delta, _reason): wallet.gold += delta; return true)
-	p.relic_added.connect(bank.on_relic_added)
-	bank.deposit(20000, true, "test")
+	var wallet := {"gold": 4000}
+	p.set_meta("test_wallet", wallet)
+	bank.initialize(p, func(): return wallet.gold, func(delta, _reason):
+		if wallet.gold + delta < 0: return false
+		wallet.gold += delta
+		return true)
 	return bank
 
 
@@ -64,7 +66,6 @@ func _run() -> void:
 	_test_offers()
 	_test_effects()
 	_test_prices_and_atomicity()
-	_test_reorganization_and_capitalist()
 	await _test_formal_ui()
 	CampProgression.end_transient_session()
 	AudioManager.stop_combat_sfx()
@@ -79,31 +80,29 @@ func _test_offers() -> void:
 	var service := BattleSpecializationSystem.new()
 	var prices: Array[int] = []
 	prices.assign(service.config.prices)
-	check(prices == [300, 600, 1200, 2000, 3600, 5600] and service.config.offer_chance == 0.5, "formal prices and probability")
+	check(prices == [150, 250, 400, 600, 850, 1150] and service.config.offer_chance == 0.5, "formal prices and probability")
 	service.config.offer_chance = 1.0
-	service.prepare(2, 2999, true)
-	check(service.offer.is_empty() and service.decided_wave == -1, "below threshold can qualify after a deposit")
-	service.prepare(2, 3000, true)
-	check(service.offer.choices.size() == 3, "threshold grants three distinct choices")
+	service.prepare(2, true)
+	service.prepare(2, true)
+	check(service.offer.choices.size() == 3, "offer grants three distinct choices")
 	var seen: Array = []
 	for choice: Dictionary in service.offer.choices:
 		check(choice.id not in seen and choice.id not in ["projectile", "revival"], "early choices unique and wave-gated")
 		seen.append(choice.id)
 	var frozen := service.snapshot()
-	for principal in [0, 100, 3000, 100000]: service.prepare(2, principal, true)
 	check(service.snapshot() == frozen, "balance and repeated payloads never reroll")
 	service.config.offer_chance = 0.0
-	service.prepare(3, 3000, true)
+	service.prepare(3, true)
 	service.config.offer_chance = 1.0
-	service.prepare(3, 300000, true)
+	service.prepare(3, true)
 	check(service.offer.is_empty(), "unsuccessful draw is final for the wave")
-	service.prepare(4, 3000, false)
+	service.prepare(4, false)
 	check(service.offer.is_empty(), "no next wave has no offer")
 	for index in [4, 5]:
 		var gated := guaranteed(index)
-		gated.prepare(3, 6000, true)
+		gated.prepare(3, true)
 		check(gated.offer.is_empty(), "late group unavailable before wave four")
-		gated.prepare(4, 6000, true)
+		gated.prepare(4, true)
 		check(not gated.offer.is_empty(), "late group enters at wave four")
 	# Compare the first draw with an independent RNG at the configured probability.
 	for rng_seed in range(1, 9):
@@ -112,7 +111,7 @@ func _test_offers() -> void:
 		var expected := reference.randf() < 0.5
 		var random_service := BattleSpecializationSystem.new()
 		random_service._rng.seed = rng_seed
-		random_service.prepare(4, 6000, true)
+		random_service.prepare(4, true)
 		check(not random_service.offer.is_empty() == expected, "configured probability uses one stable draw " + str(rng_seed))
 	service.reset()
 	check(service.purchase_count == 0 and service.offer.is_empty() and service.decided_wave == -1, "new run clears all progress")
@@ -128,13 +127,13 @@ func _test_effects() -> void:
 		var bank := make_bank(p)
 		var service := guaranteed(i)
 		bank.prepare_wave(4)
-		service.prepare(4, bank.principal, true)
+		service.prepare(4, true)
 		var before: Dictionary = {}
 		for stat: String in expected[i]: before[stat] = p.get_stat(stat)
 		var hp := p.current_hp
 		var gold := bank.get_current_gold()
 		var result := service.purchase(str(service.offer.token), str(service.offer.choices[0].id), bank)
-		check(result.success and bank.principal == 19700 and bank.get_current_gold() == gold and not bank.manual_operation_used, "group direct payment " + str(i))
+		check(result.success and bank.get_current_gold() == gold - 150, "group direct payment " + str(i))
 		for stat: String in expected[i]:
 			check(p.get_stat(stat) == before[stat] + expected[i][stat], "grants exact full group stat " + stat)
 		check(p.current_hp == hp, "maximum health purchase never heals")
@@ -142,7 +141,6 @@ func _test_effects() -> void:
 			check(p.remaining_revives >= 1, "revival is usable immediately")
 			p.remaining_revives -= 1
 			var remaining := p.remaining_revives
-			for j in 3: bank._emit_changed()
 			check(p.remaining_revives == remaining, "spent revival never returns during stat refresh")
 		bank.begin_wave(4)
 		check(p.get_stat(str(expected[i].keys()[0])) == before[expected[i].keys()[0]] + expected[i].values()[0], "specialization persists into combat")
@@ -153,66 +151,38 @@ func _test_prices_and_atomicity() -> void:
 	var p := make_player()
 	var bank := make_bank(p)
 	var service := guaranteed()
-	var initial := bank.principal
+	var initial := bank.get_current_gold()
 	var previous_token := ""
 	for i in 6:
 		bank.prepare_wave(i + 2)
-		service.prepare(i + 2, bank.principal, true)
+		service.prepare(i + 2, true)
 		var token := str(service.offer.token)
 		if not previous_token.is_empty(): check(not service.purchase(previous_token, "survival", bank).success, "previous wave token is rejected")
-		check(int(service.offer.price) == [300, 600, 1200, 2000, 3600, 5600][i], "shared price step " + str(i))
-		var before := bank.principal
-		check(not service.purchase(token, "injected_choice", bank).success and bank.principal == before, "unknown group is rejected without payment")
+		check(int(service.offer.price) == [150, 250, 400, 600, 850, 1150][i], "shared price step " + str(i))
+		var before := bank.get_current_gold()
+		check(not service.purchase(token, "injected_choice", bank).success and bank.get_current_gold() == before, "unknown group is rejected without payment")
 		check(service.purchase(token, "survival", bank).success, "purchase price step " + str(i))
 		check(not service.purchase(token, "survival", bank).success and service.purchase_count == i + 1, "duplicate purchase is rejected")
 		previous_token = token
-	check(initial - bank.principal == 13300, "six purchases cost exactly 13300")
+	check(initial - bank.get_current_gold() == 3400, "six purchases cost exactly 3400")
 	bank.prepare_wave(8)
-	service.prepare(8, bank.principal, true)
+	service.prepare(8, true)
 	check(service.offer.is_empty(), "six-purchase cap removes future offers")
 	p.free()
 	p = make_player()
 	bank = make_bank(p)
 	service = guaranteed()
 	bank.prepare_wave(2)
-	service.prepare(2, bank.principal, true)
+	service.prepare(2, true)
 	var token := str(service.offer.token)
-	bank.withdraw(bank.principal - 299)
-	check(not service.purchase(token, "survival", bank).success and bank.principal == 299 and service.purchase_count == 0, "shortfall does not spend or advance price")
-	bank.deposit(1, true, "test")
+	p.get_meta("test_wallet").gold = 149
+	check(not service.purchase(token, "survival", bank).success and bank.get_current_gold() == 149 and service.purchase_count == 0, "shortfall does not spend or advance price")
+	p.get_meta("test_wallet").gold = 150
 	var max_hp := p.get_stat("max_hp")
 	p.reject_armor = true
-	check(not service.purchase(token, "survival", bank).success and p.get_stat("max_hp") == max_hp and bank.principal == 300 and service.purchase_count == 0, "blocked second stat rolls back the complete group")
+	check(not service.purchase(token, "survival", bank).success and p.get_stat("max_hp") == max_hp and bank.get_current_gold() == 150 and service.purchase_count == 0, "blocked second stat rolls back the complete group")
 	p.reject_armor = false
-	var reentrant: Array = []
-	var reenter := func(_snapshot): reentrant.append(service.purchase(token, "survival", bank))
-	bank.finance_changed.connect(reenter)
-	check(service.purchase(token, "survival", bank).success and bank.principal == 0 and service.purchase_count == 1, "exact balance is a valid service payment")
-	check(not reentrant.is_empty() and reentrant.all(func(r): return not r.success), "synchronous callbacks cannot buy twice")
-	bank.finance_changed.disconnect(reenter)
-	p.free()
-
-
-func _test_reorganization_and_capitalist() -> void:
-	var p := make_player("character_capitalist")
-	var bank := make_bank(p)
-	var service := guaranteed()
-	bank.prepare_wave(2)
-	service.prepare(2, bank.principal, true)
-	check(not bank.withdraw(1).success and service.purchase(str(service.offer.token), "survival", bank).success, "capitalist can buy directly despite withdrawal restriction")
-	p.free()
-	p = make_player()
-	bank = make_bank(p)
-	service = guaranteed()
-	bank.prepare_wave(2)
-	service.prepare(2, bank.principal, true)
-	p.add_relic("relic_bankruptcy_reorg")
-	bank.withdraw(bank.principal - 300)
-	var gold := bank.get_current_gold()
-	var revives := p.remaining_revives
-	check(bank.project_specialization_principal(300) == gold * 2 and bank.principal == 300 and p.remaining_revives == revives and not bank._bankruptcy_triggered, "principal quote includes reorganization without consuming it")
-	check(service.purchase(str(service.offer.token), "survival", bank).success, "service can trigger reorganization")
-	check(bank.principal == gold * 2 and bank.get_current_gold() == gold and p.remaining_revives == revives + 1, "reorganization uses pre-payment wallet then deducts principal")
+	check(service.purchase(token, "survival", bank).success and bank.get_current_gold() == 0 and service.purchase_count == 1, "exact balance is a valid service payment")
 	p.free()
 
 
@@ -260,17 +230,16 @@ func _test_formal_ui() -> void:
 	# Deterministic fixture changes only this run's random selection, not formal data.
 	service.config.offer_chance = 1.0
 	service.config.choices = service.config.choices.slice(0, 3)
-	manager.finance_system.deposit(6000 - manager.finance_system.principal, true, "test")
 	flow.finish_current_wave()
 	await frames(24)
 	check(flow._request_wave_end_finance(), "enter real preparation")
 	await frames(12)
 	manager.apply_gold_delta(420 - manager.current_gold, "test")
 	var popup := game.find_child("FinancePopup", true, false) as FinancePopup
-	popup.interest_arrival.stop()
+	popup.room_station = "bank"
+	popup.show_popup()
 	popup.cancel_trade("test")
 	popup.configure(flow.get_preparation_payload())
-	popup.interest_arrival.stop()
 	popup.portrait.set_process(false)
 	await frames()
 	check(popup._specialization_tab.visible and popup._active_tab == "shop", "formal entry appears without automatic navigation")
@@ -282,7 +251,7 @@ func _test_formal_ui() -> void:
 	for i in service.offer.choices.size():
 		if str(service.offer.choices[i].id) == "survival": await click(panel.cards[i])
 	await frames()
-	check(panel.confirm.text == L10n.text("ui.bank.specialization.confirm") % 300, "approved purchase button wording")
+	check(panel.confirm.text == L10n.text("ui.bank.specialization.confirm") % 150, "approved purchase button wording")
 	await capture("02_selected_1152")
 	var token := str(service.offer.token)
 	flow.request_esc_overlay()
@@ -307,9 +276,9 @@ func _test_formal_ui() -> void:
 	var armor := manager.player.get_stat("armor")
 	await click(panel.confirm)
 	await frames()
-	check(manager.finance_system.principal == 5700 and manager.current_gold == 420, "UI purchase changes real principal only")
+	check(manager.current_gold == 270, "UI purchase charges wallet gold")
 	check(manager.player.get_stat("max_hp") == maximum + 5 and manager.player.get_stat("armor") == armor + 15 and manager.player.current_hp == hp, "UI purchase grants real full group without healing")
-	check(int(popup.payload.principal) == 5700 and panel.confirm.disabled and bool(panel.offer.purchased), "UI summary and purchase state update together")
+	check(int(popup.payload.gold) == 270 and panel.confirm.disabled and bool(panel.offer.purchased), "UI summary and purchase state update together")
 	await capture("04_purchased_1152")
 	L10n.set_locale("en", false)
 	await frames()
@@ -319,7 +288,7 @@ func _test_formal_ui() -> void:
 	# Next-wave layout with no opportunity removes the tab and returns to shop.
 	manager.finance_system.prepare_wave(3)
 	service.config.offer_chance = 0.0
-	service.prepare(3, manager.finance_system.principal, true)
+	service.prepare(3, true)
 	popup.configure(flow.get_preparation_payload())
 	await frames()
 	check(not popup._specialization_tab.visible and not panel.visible and popup._shop.visible, "absent next-wave offer leaves original shop")

@@ -150,7 +150,6 @@ func _run() -> void:
 	check(popup.shop_grid.offers.size() == 3, "removing both expansion relics restores the baseline paid shelf")
 	var hud := game.find_child("HUD", true, false) as BattleHud
 	hud._refresh_stats_drawer()
-	check(hud._stat_value_labels.has("health_pack_heal_plus"), "health pickup bonus has a real attribute drawer row")
 	check(hud._stat_value_labels.keys().all(func(id): return StatDefinitions.has_stat(str(id))), "drawer contains only current attributes")
 	popup.amount_input.text = ""
 	popup._choose_bank_action("deposit")

@@ -48,9 +48,9 @@ func _run() -> void:
 	check(DataRegistry.get_load_errors().is_empty(), "configuration loads with common erosion rules")
 	var player := _make_player(0.0)
 	var manager := _make_manager(player)
-	for row in [[-100, 1.0, 1.0, 1.0], [0, 1.0, 1.0, 1.0], [1, 1.018, 1.009, 1.0135], [10, 1.18, 1.09, 1.135], [30, 1.54, 1.27, 1.405], [50, 2.26, 1.51, 1.675], [60, 2.62, 1.63, 1.81], [100, 4.78, 2.23, 2.35], [150, 7.48, 2.98, 3.025], [200, 10.18, 3.73, 3.7], [1000000, 53999.38, 15000.73, 13501.0]]:
+	for row in [[-100, 1.0, 1.0], [0, 1.0, 1.0], [1, 1.018, 1.009], [10, 1.18, 1.09], [30, 1.54, 1.27], [50, 2.26, 1.51], [60, 2.62, 1.63], [100, 4.78, 2.23], [150, 7.48, 2.98], [200, 10.18, 3.73], [1000000, 53999.38, 15000.73]]:
 		var pressure := manager.calculate_enemy_erosion_pressure(row[0])
-		check(is_equal_approx(pressure.max_hp_multiplier, row[1]) and is_equal_approx(pressure.damage_multiplier, row[2]) and is_equal_approx(pressure.armor_multiplier, row[3]), "uncapped stat pressure at erosion %s" % row[0])
+		check(is_equal_approx(pressure.max_hp_multiplier, row[1]) and is_equal_approx(pressure.damage_multiplier, row[2]), "uncapped stat pressure at erosion %s" % row[0])
 	check(manager.calculate_miniboss_expected_count(10, 0) == 1.25 and manager.calculate_miniboss_expected_count(20, 0) == 2.5, "zero erosion count anchors increase to 1.25 and 2.5")
 	check(manager.calculate_miniboss_expected_count(10, 50) == 1.875 and manager.calculate_miniboss_expected_count(10, 100) == 2.5, "erosion count bonus doubles")
 	check(manager.calculate_miniboss_expected_count(20, 100) == 5.0, "wave twenty at one hundred erosion now permits five minibosses")
@@ -84,10 +84,8 @@ func _test_spawns_and_damage() -> void:
 		# Final wave: ordinary linear HP; independent elite base retains compounded HP.
 		var wave_hp := 480.0 * pow(1.24, 10) if hot is EliteRusher else 24.0 + 200.0 * 10.0 / 19.0
 		check(cold.get_stat("max_hp") == roundi(wave_hp) and hot.get_stat("max_hp") == roundi(wave_hp * 4.78), "%s HP combines difficulty, wave and erosion once" % id)
-		check(absf(hot.get_stat("armor") - cold.get_stat("armor") * 2.35) <= 1.0, "%s armor combines rank and erosion once" % id)
 		check(hot.current_hp == int(hot.get_stat("max_hp")), "%s spawns with full scaled health" % id)
 		check(extreme.get_stat("max_hp") > hot.get_stat("max_hp") and extreme.current_hp == int(extreme.get_stat("max_hp")), "%s erosion 200 spawns at full increased health" % id)
-		check(extreme.get_stat("armor") > hot.get_stat("armor") and absf(extreme.get_stat("armor") - cold.get_stat("armor") * 3.7) <= 1.0, "%s erosion 200 armor continues scaling" % id)
 		for stat in ["ranged_damage", "element_damage"]:
 			cold.modifier_stack.set_base_stat(stat, 100.0)
 			hot.modifier_stack.set_base_stat(stat, 100.0)
@@ -109,7 +107,7 @@ func _test_spawns_and_damage() -> void:
 			extreme._process_contact_damage()
 		check(hot_player.received_damage > cold_player.received_damage, "%s actual attack hits harder" % id)
 		check(extreme_player.received_damage > hot_player.received_damage, "%s erosion 200 actual attack exceeds erosion 100" % id)
-		check(hot.take_damage(100) < cold.take_damage(100), "%s actual incoming damage uses increased armor" % id)
+		check(hot.take_damage(100) == 100 and cold.take_damage(100) == 100, "%s incoming damage remains unmitigated across erosion levels" % id)
 	var normal := hot_enemies[0]
 	var elite := hot_enemies[1]
 	check(elite.get_stat("max_hp") == roundi(480.0 * pow(1.24, 10) * 4.78), "erosion preserves tripled independently scaled elite HP")
@@ -216,7 +214,7 @@ func _test_expanded_elite_cap() -> void:
 
 
 func _test_rules_validation() -> void:
-	for field in ["erosion_full_at", "max_hp_bonus_percent", "damage_bonus_percent", "armor_bonus_percent"]:
+	for field in ["erosion_full_at", "max_hp_bonus_percent", "damage_bonus_percent"]:
 		for invalid in [-1, 0.5, "invalid"]:
 			var rules := DataRegistry.get_record("erosion_pressure_rules", "erosion_enemy_stats")
 			rules[field] = invalid

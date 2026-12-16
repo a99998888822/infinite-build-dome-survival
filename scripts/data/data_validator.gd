@@ -21,7 +21,7 @@ const TABLE_REQUIRED_FIELDS: Dictionary = {
 	"bonds": ["id", "name", "bond_tag", "thresholds"],
 	"characters": ["id", "icon", "base_stats", "start_weapons"],
 	"enemies": ["id", "base_stats", "drop_table_id"],
-	"erosion_pressure_rules": ["id", "erosion_full_at", "max_hp_bonus_percent", "damage_bonus_percent", "armor_bonus_percent", "growth_steps"],
+	"erosion_pressure_rules": ["id", "erosion_full_at", "max_hp_bonus_percent", "damage_bonus_percent", "growth_steps"],
 	"enemy_adaptation_rules": ["id", "first_effective_wave", "fast_kill_ms", "minimum_observed_seconds", "fast_ratio_percent", "slow_ratio_percent", "slow_waves_to_relax", "normal", "elite"],
 	"camp_buildings": ["id", "name", "levels", "upgrade_options"],
 	"waves": ["id", "duration_seconds", "spawn_groups"],
@@ -40,17 +40,13 @@ const MODIFIER_REQUIRED_FIELDS: Array[String] = [
 	"duration",
 ]
 
-const VALID_DROP_TYPES: Array[String] = ["exp_orb", "relic", "health_pack", "augmentation"]
+const VALID_DROP_TYPES: Array[String] = ["exp_orb", "relic", "augmentation"]
 const VALID_RARITIES: Array[String] = ["common", "uncommon", "rare", "epic", "mythic", "legendary"]
 const BOND_ALLOWED_RARITIES: Array[String] = ["epic", "mythic", "legendary"]
 const VALID_RELIC_RUNTIME_TRIGGERS: Array[String] = [
 	BattleFinanceSystem.TRIGGER_ON_ACQUIRE,
 	BattleFinanceSystem.TRIGGER_WAVE_START,
-	BattleFinanceSystem.TRIGGER_DEPOSIT,
 	BattleFinanceSystem.TRIGGER_WAVE_END,
-	BattleFinanceSystem.TRIGGER_INTEREST_SETTLE,
-	BattleFinanceSystem.TRIGGER_INTEREST_SUCCESS,
-	BattleFinanceSystem.TRIGGER_PRINCIPAL_ZERO,
 	BattleFinanceSystem.TRIGGER_DERIVED,
 	BattleFinanceSystem.TRIGGER_ENEMY_KILL,
 	BattleFinanceSystem.TRIGGER_DYNAMIC,
@@ -59,27 +55,15 @@ const VALID_RELIC_RUNTIME_TRIGGERS: Array[String] = [
 	BattleFinanceSystem.TRIGGER_LETHAL_DAMAGE,
 ]
 const VALID_RELIC_RUNTIME_EFFECTS: Array[String] = [
-	BattleFinanceSystem.EFFECT_ADD_PRINCIPAL_FLAT,
-	BattleFinanceSystem.EFFECT_ADD_PRINCIPAL_FROM_GOLD_PERCENT,
-	BattleFinanceSystem.EFFECT_ADD_PRINCIPAL_PER_WAVE,
-	BattleFinanceSystem.EFFECT_SETTLE_INTEREST_ONCE,
-	BattleFinanceSystem.EFFECT_DIVIDEND_DOUBLE,
-	BattleFinanceSystem.EFFECT_ADD_INTEREST_RATE_BONUS,
-	BattleFinanceSystem.EFFECT_SETTLE_INTEREST_EVERY_N_WAVES,
-	BattleFinanceSystem.EFFECT_EXTRA_SETTLEMENT_PER_WAVE,
-	BattleFinanceSystem.EFFECT_INTEREST_RATE_ON_WAVE_DEPOSIT,
-	BattleFinanceSystem.EFFECT_ADD_EROSION,
-	BattleFinanceSystem.EFFECT_DERIVED_STAT_FROM_PRINCIPAL,
-	BattleFinanceSystem.EFFECT_DERIVED_INTEREST_FROM_EROSION,
-	BattleFinanceSystem.EFFECT_BANKRUPTCY_RECOVERY,
 	BattleFinanceSystem.EFFECT_TIP_TRAY_DROP,
+	BattleFinanceSystem.EFFECT_GRANT_GOLD,
+	BattleFinanceSystem.EFFECT_GRANT_GOLD_FROM_WALLET,
 	BattleFinanceSystem.EFFECT_ADD_STAT,
 	BattleFinanceSystem.EFFECT_GRANT_SHIELD,
 	BattleFinanceSystem.EFFECT_HEAL,
 	BattleFinanceSystem.EFFECT_CONDITIONAL_STAT,
 	BattleFinanceSystem.EFFECT_DERIVED_STAT_FROM_PLAYER_STAT,
 	BattleFinanceSystem.EFFECT_BLOCK_STAT_INCREASE,
-	BattleFinanceSystem.EFFECT_PRINCIPAL_REVIVE,
 ]
 
 var errors: Array[String] = []
@@ -211,12 +195,10 @@ func _allows_fractional_config_value(path: String) -> bool:
 		return true
 	if path.begins_with("enemies[") and path.ends_with(".elite_profile.dash_half_width"):
 		return true
-	if path.begins_with("weapons[") and path.ends_with(".principal_damage_coefficient"):
-		return true
 	if path.begins_with("weapons[") and (path.ends_with(".grenade_flight_seconds") or path.ends_with(".player_damage_coefficient") or path.ends_with(".grenade_split_radius_multiplier") or path.ends_with(".grenade_split_flight_seconds")):
 		return true
 	return (path.contains(".runtime_effects[") and (
-		path.ends_with(".value") or path.ends_with(".principal_percent")
+		path.ends_with(".value")
 	)) or (path.contains(".runtime_effects[") and (
 		path.ends_with(".per_unit") or path.ends_with(".divisor")
 	)) or path.contains("augmentations[") and path.contains(".modifiers[") and (
@@ -336,7 +318,7 @@ func _validate_weapon_runtime_fields(record: Dictionary, path: String) -> void:
 		if str(record.get("attack_kind", "")) != "element" or float(record.get("attack_range", 0)) <= 0:
 			errors.append("%s requires elemental damage and a positive domain major axis." % path)
 	if str(record.get("projectile_behavior", "")) == "coin":
-		for field in ["player_damage_coefficient", "principal_damage_coefficient"]:
+		for field in ["player_damage_coefficient"]:
 			var value: Variant = record.get(field)
 			if not (value is int or value is float) or float(value) < 0.0:
 				errors.append("%s.%s must be a non-negative number." % [path, field])
@@ -465,23 +447,18 @@ func _validate_relic_runtime_effect(effect: Variant, path: String) -> void:
 		warnings.append("Unknown relic runtime trigger in %s: %s" % [path, str(effect_data["trigger"])])
 	if effect_data.has("effect") and not VALID_RELIC_RUNTIME_EFFECTS.has(str(effect_data["effect"])):
 		warnings.append("Unknown relic runtime effect in %s: %s" % [path, str(effect_data["effect"])])
-	for key in ["value", "else_value", "threshold", "value_percent", "double_chance_percent", "zero_chance_percent", "principal_percent", "value_per_wave", "chance_percent", "gold_multiplier", "divisor", "per_unit", "amount", "minimum_deposit", "max_bonus"]:
+	for key in ["value", "else_value", "threshold", "value_percent", "double_chance_percent", "zero_chance_percent", "value_per_wave", "chance_percent", "gold_multiplier", "divisor", "per_unit", "amount", "max_bonus"]:
 		if not effect_data.has(key):
 			continue
 		if not (effect_data[key] is int or effect_data[key] is float):
 			errors.append("%s.%s must be a number." % [path, key])
 			continue
-		var allows_negative_value: bool = key == "threshold" or (key == "per_unit" and str(effect_data.get("effect", "")) == BattleFinanceSystem.EFFECT_DERIVED_STAT_FROM_PRINCIPAL) or (key in ["value", "else_value"] and str(effect_data.get("effect", "")) in [
+		var allows_negative_value: bool = key == "threshold" or (key in ["value", "else_value"] and str(effect_data.get("effect", "")) in [
 			BattleFinanceSystem.EFFECT_ADD_STAT,
 			BattleFinanceSystem.EFFECT_CONDITIONAL_STAT,
 		])
 		if float(effect_data[key]) < 0.0 and not allows_negative_value:
 			errors.append("%s.%s must be greater than or equal to 0." % [path, key])
-	if effect_data.has("max_bonus"):
-		if str(effect_data.get("effect", "")) != BattleFinanceSystem.EFFECT_DERIVED_STAT_FROM_PRINCIPAL:
-			errors.append("%s.max_bonus requires principal-stat derivation." % path)
-		if (effect_data.max_bonus is int or effect_data.max_bonus is float) and not is_finite(float(effect_data.max_bonus)):
-			errors.append("%s.max_bonus must be finite." % path)
 	if str(effect_data.get("effect", "")) == BattleFinanceSystem.EFFECT_ADD_STAT and effect_data.has("condition"):
 		_validate_required_fields(effect_data, ["value", "threshold"], path)
 		if str(effect_data.condition) not in ["humanity_below", "hp_percent_below"]:
@@ -503,32 +480,6 @@ func _validate_relic_runtime_effect(effect: Variant, path: String) -> void:
 			errors.append("%s.positive_source_only must be a boolean." % path)
 		if str(effect_data.get("effect", "")) != BattleFinanceSystem.EFFECT_DERIVED_STAT_FROM_PLAYER_STAT:
 			errors.append("%s.positive_source_only requires player-stat derivation." % path)
-	if str(effect_data.get("effect", "")) == BattleFinanceSystem.EFFECT_INTEREST_RATE_ON_WAVE_DEPOSIT:
-		_validate_required_fields(effect_data, ["minimum_deposit", "value"], path)
-		_validate_non_negative_int(effect_data, "minimum_deposit", path)
-		if (effect_data.get("minimum_deposit") is int or effect_data.get("minimum_deposit") is float) and float(effect_data.minimum_deposit) <= 0.0:
-			errors.append("%s.minimum_deposit must be positive." % path)
-		if str(effect_data.get("trigger", "")) != BattleFinanceSystem.TRIGGER_DERIVED:
-			errors.append("%s requires the derived trigger." % path)
-	if str(effect_data.get("effect", "")) == BattleFinanceSystem.EFFECT_PRINCIPAL_REVIVE:
-		_validate_required_fields(effect_data, ["minimum_principal", "principal_cost", "health_percent", "max_uses"], path)
-		for field in ["minimum_principal", "principal_cost", "health_percent", "max_uses"]:
-			_validate_non_negative_int(effect_data, field, path)
-			if (effect_data.get(field) is int or effect_data.get(field) is float) and float(effect_data[field]) <= 0.0:
-				errors.append("%s.%s must be positive." % [path, field])
-		if str(effect_data.get("trigger", "")) != BattleFinanceSystem.TRIGGER_LETHAL_DAMAGE:
-			errors.append("%s requires the lethal_damage trigger." % path)
-		if (effect_data.get("health_percent") is int or effect_data.get("health_percent") is float) and float(effect_data.health_percent) > 100.0:
-			errors.append("%s.health_percent must not exceed 100." % path)
-		if (effect_data.get("minimum_principal") is int or effect_data.get("minimum_principal") is float) and (effect_data.get("principal_cost") is int or effect_data.get("principal_cost") is float) and float(effect_data.minimum_principal) < float(effect_data.principal_cost):
-			errors.append("%s.minimum_principal must cover principal_cost." % path)
-	for stat_key in ["stat", "source_stat", "target_stat"]:
-		if effect_data.has(stat_key) and not StatDefinitions.has_stat(str(effect_data.get(stat_key, ""))):
-			errors.append("Unknown stat reference in %s.%s: %s" % [path, stat_key, str(effect_data.get(stat_key, ""))])
-	if effect_data.has("waves") and int(effect_data["waves"]) < 0:
-		errors.append("%s.waves must be greater than or equal to 0." % path)
-	if effect_data.has("interval_waves") and int(effect_data["interval_waves"]) <= 0:
-		errors.append("%s.interval_waves must be greater than 0." % path)
 
 
 func _validate_modifier_record(effect: Variant, path: String) -> void:
@@ -719,7 +670,7 @@ func _validate_enemy_records(records: Array, records_by_id: Dictionary) -> void:
 			if not (profile is Dictionary):
 				errors.append("%s.elite_profile must be an object." % path)
 				continue
-			for field in ["hp_multiplier", "armor_multiplier", "spawn_warning_ms", "first_dash_delay_ms", "windup_ms", "dash_ms", "recover_ms", "cooldown_ms", "dash_distance", "dash_half_width", "expectation_wave_divisor", "erosion_bonus_full_at", "quota_cap"]:
+			for field in ["hp_multiplier", "spawn_warning_ms", "first_dash_delay_ms", "windup_ms", "dash_ms", "recover_ms", "cooldown_ms", "dash_distance", "dash_half_width", "expectation_wave_divisor", "erosion_bonus_full_at", "quota_cap"]:
 				if not profile.has(field) or not (profile[field] is int or profile[field] is float) or float(profile[field]) <= 0.0:
 					errors.append("%s.elite_profile.%s must be positive." % [path, field])
 			if not profile.has("erosion_bonus_max_percent"):
@@ -763,7 +714,7 @@ func _validate_erosion_pressure_records(records: Array) -> void:
 			continue
 		var path := "erosion_pressure_rules[%s]" % str(record.get("id", ""))
 		found = found or str(record.get("id", "")) == "erosion_enemy_stats"
-		for field in ["erosion_full_at", "max_hp_bonus_percent", "damage_bonus_percent", "armor_bonus_percent"]:
+		for field in ["erosion_full_at", "max_hp_bonus_percent", "damage_bonus_percent"]:
 			_validate_non_negative_int(record, field, path)
 		if (record.get("erosion_full_at") is int or record.get("erosion_full_at") is float) and float(record.erosion_full_at) <= 0.0:
 			errors.append("%s.erosion_full_at must be positive." % path)

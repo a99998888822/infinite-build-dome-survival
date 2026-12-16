@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>音效工作台 · Infinite Build Dome Survival</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div><h1>音效工作台</h1><p>Infinite Build Dome Survival</p></div>
+    </div>
+    <div class="top-actions">
+      <span id="earshot-state" class="connection"><i></i>连接 Earshot…</span>
+      <button id="open-selection" class="toolbar-button" type="button">入选清单 <span id="selection-count">0</span></button>
+    </div>
+  </header>
+  <main class="shell">
+    <aside class="library" aria-labelledby="library-title">
+      <div class="library-heading">
+        <div><h2 id="library-title">项目音频</h2><p id="inventory-summary">读取项目资源…</p></div>
+        <button id="refresh" type="button" class="icon-button" aria-label="刷新项目音频" title="刷新项目音频">↻</button>
+      </div>
+      <div class="library-filters">
+        <label class="search-field"><span aria-hidden="true">⌕</span><input id="asset-query" type="search" placeholder="筛选名称或路径" aria-label="筛选项目音频"></label>
+        <select id="asset-category" aria-label="项目音频分类"><option value="">所有分类</option></select>
+      </div>
+      <div id="asset-list" class="asset-list" aria-label="项目音频列表"></div>
+      <div class="library-footer"><span class="file-dot"></span><code>assets/audio</code><span id="visible-assets"></span></div>
+    </aside>
+    <div class="workspace">
+      <div id="error-banner" class="error-banner" role="alert" hidden></div>
+      <section class="player-card" aria-label="音频播放器">
+        <div class="track-heading">
+          <div class="track-text">
+            <div class="track-origin" id="track-origin">项目原声</div>
+            <h2 id="track-title">选择音效</h2>
+            <div id="track-path" class="track-path"></div>
+          </div>
+          <div id="track-spec" class="track-spec"></div>
+        </div>
+        <div class="wave-box">
+          <canvas id="waveform" aria-hidden="true"></canvas>
+          <input id="seek" type="range" min="0" max="1000" value="0" aria-label="播放进度" disabled>
+        </div>
+        <div class="ruler" id="ruler" aria-hidden="true"></div>
+        <div class="transport">
+          <button id="play" type="button" class="main-play" aria-label="播放" title="播放 / 暂停" disabled><span class="play-icon"></span></button>
+          <span id="time" class="time">0.00 / 0.00 s</span>
+          <div class="compare" aria-label="原声与候选对听">
+            <button type="button" id="compare-a" disabled><b>A</b> 原声</button>
+            <button type="button" id="compare-b" disabled><b>B</b> 候选</button>
+          </div>
+          <label class="loop"><input type="checkbox" id="loop"> 循环</label>
+          <button id="stage-current" type="button" class="ghost" disabled>入选候选</button>
+        </div>
+        <p id="asset-note" class="asset-note" hidden></p>
+        <audio id="audio" preload="metadata"></audio>
+      </section>
+
+      <section class="studio" aria-labelledby="studio-title">
+        <div class="section-heading studio-heading">
+          <div class="heading-with-count"><h2 id="studio-title">Earshot</h2><span id="catalogue-total"></span></div>
+          <div class="tabs" role="tablist" aria-label="Earshot 功能">
+            <button id="tab-library" type="button" role="tab" aria-controls="panel-library" aria-selected="true">音效库</button>
+            <button id="tab-make" type="button" role="tab" aria-controls="panel-make" aria-selected="false" tabindex="-1">文字生成</button>
+            <button id="tab-build" type="button" role="tab" aria-controls="panel-build" aria-selected="false" tabindex="-1">分层拼装</button>
+          </div>
+        </div>
+        <div id="job-state" class="job-state" role="status" hidden></div>
+        <div id="panel-library" class="studio-panel" role="tabpanel" aria-labelledby="tab-library">
+          <form id="catalogue-form" class="catalogue-form">
+            <label class="search-field"><span aria-hidden="true">⌕</span><input type="search" id="catalogue-query" placeholder="搜英文描述或 ID，例如 footstep、fire/camp" aria-label="搜索 Earshot 音效库"></label>
+            <select id="domain" aria-label="Earshot 音效分类">
+              <option value="">全部用途</option><option value="game">游戏</option><option value="ui">界面</option>
+              <option value="ambience">环境</option><option value="motion">影视</option><option value="music">音乐</option>
+            </select>
+            <button type="submit" class="primary">搜索</button>
+          </form>
+          <div class="shortcuts" aria-label="常用搜索">
+            <button type="button" data-query="footsteps on stone">脚步</button>
+            <button type="button" data-query="coin pickup">拾取</button>
+            <button type="button" data-query="fire">火焰</button>
+            <button type="button" data-query="heavy impact">重击</button>
+            <button type="button" data-query="wind">风声</button>
+          </div>
+          <div id="catalogue-list" class="catalogue-list"></div>
+          <div class="page-bar">
+            <span id="page-summary" aria-live="polite"></span>
+            <div><button id="prev-page" type="button" class="ghost" disabled>上一页</button><button id="next-page" type="button" class="ghost" disabled>下一页</button></div>
+          </div>
+        </div>
+        <div id="panel-make" class="studio-panel" role="tabpanel" aria-labelledby="tab-make" hidden>
+          <form id="make-form" class="editor-form">
+            <label>音效描述<textarea id="make-prompt" rows="2" required maxlength="500" placeholder="例如 a soft magical coin pickup with a short crystal ring"></textarea></label>
+            <div class="option-fields">
+              <label>变体数量<input id="make-count" type="number" min="1" max="8" step="1" value="3" required></label>
+              <label>时长（秒）<input id="make-duration" type="number" min="0.05" max="60" step="0.01" placeholder="按设计"></label>
+              <label>循环<select id="make-loop"><option value="">按设计</option><option value="yes">循环</option><option value="no">单次</option></select></label>
+            </div>
+            <div class="form-actions"><small>用英文描述动作、材质和听感。候选以 WAV 保存。</small><button type="submit" class="primary render-button">生成候选</button></div>
+          </form>
+        </div>
+        <div id="panel-build" class="studio-panel" role="tabpanel" aria-labelledby="tab-build" hidden>
+          <form id="build-form" class="editor-form">
+            <label>目标声音<textarea id="build-prompt" rows="2" required maxlength="500" placeholder="例如 a heavy stone door shutting with a short low rumble"></textarea></label>
+            <label>声音部件（一行一个，可留空）<textarea id="build-parts" rows="3" maxlength="3000" placeholder="a heavy door slam&#10;a low rumble underneath, for 1 s"></textarea></label>
+            <div class="form-actions"><small>按描述匹配部件并合成，保存可编辑配方。</small><button type="submit" class="primary render-button">自动拼装</button></div>
+          </form>
+          <details id="recipe-details" class="recipe-editor">
+            <summary>配方编辑</summary>
+            <p>从音效库点「＋ 层」添加声音，或载入拼装结果再调整。</p>
+            <div id="layer-list" class="layer-list"></div>
+            <details id="json-details" class="json-editor">
+              <summary>配方 JSON</summary>
+              <textarea id="recipe-json" rows="8" spellcheck="false" maxlength="40000" aria-label="Earshot 配方 JSON"></textarea>
+            </details>
+            <div class="form-actions"><button id="recipe-example" type="button" class="ghost">载入示例</button><button id="render-recipe" type="button" class="primary render-button">渲染配方</button></div>
+          </details>
+        </div>
+      </section>
+
+      <section class="candidates" id="candidate-section" aria-labelledby="candidate-title">
+        <div class="section-heading"><div class="heading-with-count"><h2 id="candidate-title">候选音效</h2><span id="candidate-count">0</span></div><span class="format">WAV · 48 kHz</span></div>
+        <div id="candidate-list" class="candidate-list"><p class="empty">试听库里的设计，或用文字生成、拼装第一份候选。</p></div>
+      </section>
+    </div>
+  </main>
+  <dialog id="stage-dialog" aria-labelledby="stage-title">
+    <form id="stage-form" class="dialog-form">
+      <div class="dialog-heading"><h2 id="stage-title">将候选加入清单</h2><button type="button" class="icon-button" data-close="stage-dialog" aria-label="关闭">×</button></div>
+      <p id="stage-clip" class="dialog-caption"></p>
+      <label>替换目标<select id="stage-target"></select></label>
+      <p id="stage-target-note" class="dialog-caption" aria-live="polite"></p>
+      <label>备注<textarea id="stage-note" rows="3" maxlength="1000" placeholder="例如保留原来的播放增益，或替换前先缩短尾音"></textarea></label>
+      <div class="form-actions"><button type="button" class="ghost" data-close="stage-dialog">取消</button><button id="stage-submit" type="submit" class="primary">确认入选</button></div>
+      <p id="stage-message" class="form-message" role="status" hidden></p>
+    </form>
+  </dialog>
+  <dialog id="selection-dialog" class="selection-dialog" aria-labelledby="selection-title">
+    <div class="dialog-form">
+      <div class="dialog-heading"><h2 id="selection-title">入选清单</h2><button type="button" class="icon-button" data-close="selection-dialog" aria-label="关闭">×</button></div>
+      <div class="output-path"><input id="output-path" readonly aria-label="入选输出目录"><button type="button" id="copy-path" class="ghost">复制路径</button></div>
+      <div id="selection-list"></div>
+      <p id="selection-message" class="form-message" role="status" hidden></p>
+    </div>
+  </dialog>
+  <div id="notice" class="notice" role="status" hidden></div>
+</body>
+</html>

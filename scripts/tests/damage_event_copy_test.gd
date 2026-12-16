@@ -24,7 +24,7 @@ func _run() -> void:
 	var source := DamageEvent.create({
 		"source_player": player, "source_weapon_id": "copy_test", "damage": 57,
 		"original_damage": 31, "element_damage_bonus": 8, "elemental_damage_scale": 1.7,
-		"damage_area_scale": 2.2, "control_power": 19.0, "damage_kind": "electric",
+		"damage_area_scale": 2.2, "damage_kind": "electric",
 		"is_critical": true, "tags": ["fire", "ranged"], "hit_position": Vector2(11, -33),
 		"attack_context": {"hit_feedback_id": 37, "nested": {"count": 1}},
 		"enchantment_start": 3, "split_child": true,
@@ -39,7 +39,6 @@ func _run() -> void:
 			source.original_damage = 0
 			source.elemental_damage_scale = 0.0
 			source.damage_area_scale = 0.0
-			source.control_power = -1.0
 		elif scenario == 3:
 			source.tags.clear()
 			source.source_player = null

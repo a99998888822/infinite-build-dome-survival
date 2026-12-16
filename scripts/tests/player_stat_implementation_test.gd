@@ -17,7 +17,6 @@ func make_player() -> PlayerController:
 
 func _run() -> void:
 	CampProgression.begin_transient_session()
-	_test_control_duration_bounds()
 	_test_direct_controls()
 	_test_shield_and_finance()
 	await _test_control_sources()
@@ -31,50 +30,38 @@ func _run() -> void:
 	get_tree().quit(1 if failures else 0)
 
 
-func _test_control_duration_bounds() -> void:
-	for control_power: float in [-100.0, -0.5, 0.0, 0.49, 0.5, 50.5, 99.49, 99.5, 100.0, 150.0]:
-		for duration: float in [-1.0, 0.0, 0.1, 5.0]:
-			var expected := maxf(duration, 0.0) * (1.0 + StatDefinitions.clamp_stat_value("control_power", control_power) / 100.0)
-			check(StatDefinitions.calculate_control_duration(duration, control_power) == expected, "control duration preserves stat bounds and rounding")
-
-
 func _test_direct_controls() -> void:
 	var player := make_player()
 	for resistant in [false, true]:
-		for power in [0, 25, 100]:
-			var enemy: EnemyController = ResistantEnemy.new() if resistant else EnemyController.new()
-			enemy.auto_initialize_on_ready = false
-			add_child(enemy)
-			enemy.set_physics_process(false)
-			enemy.target_player = player
-			player.modifier_stack.set_base_stat("control_power", power)
-			var factor: float = (1 + power / 100.0) * (0.25 if resistant else 1.0)
-			enemy.apply_slow(3.0, 0.6)
-			check(is_equal_approx(enemy._slowed_remaining, 3 * factor), "slow duration scales before resistance")
-			check(is_equal_approx(enemy._slow_multiplier, 0.9 if resistant else 0.6), "control power does not increase slow potency")
-			enemy.apply_wet(5.0, 0.8)
-			check(is_equal_approx(enemy._wet_remaining, 5 * factor), "wet slow duration scales")
-			enemy.apply_freeze(3.0)
-			check(is_equal_approx(enemy._frozen_remaining, 3 * factor), "freeze duration bonus survives the base duration cap")
-			enemy.apply_blind(5.0)
-			check(is_equal_approx(enemy._blinded_remaining, 5 * factor), "blind duration bonus survives the base duration cap")
-			enemy.apply_light(5.0)
-			check(is_equal_approx(enemy._light_remaining, 5.0), "non-control light marking duration does not scale")
-			enemy.apply_lightning_stun(3.0)
-			check(is_equal_approx(enemy._stunned_remaining, 3 * factor), "stun duration bonus survives the base duration cap")
-			enemy.apply_knockback(Vector2.RIGHT, 450, 0.3)
-			check(is_equal_approx(enemy._knockback_timer, 0.3 * factor), "explicit pushback duration scales")
-			check(is_equal_approx(enemy._knockback_velocity.x, 112.5 if resistant else 450.0), "pushback initial speed stays unchanged")
-			enemy._knockback_timer = 0
-			enemy.current_hp = 100
-			enemy.take_damage(1, "native_hit", false, Vector2.RIGHT)
-			check(enemy._knockback_timer == 0, "native damage adds no pushback at any control power")
-			enemy._apply_contact_knockback()
-			check(is_equal_approx(enemy._knockback_timer, enemy.knockback_seconds * factor), "contact repulsion duration scales")
-			enemy._slowed_remaining = 0
-			enemy.apply_slow(3.0, 0.6, 0.0)
-			check(is_equal_approx(enemy._slowed_remaining, 0.75 if resistant else 3.0), "explicit zero-power source overrides the live player")
-			enemy.free()
+		var enemy: EnemyController = ResistantEnemy.new() if resistant else EnemyController.new()
+		enemy.auto_initialize_on_ready = false
+		add_child(enemy)
+		enemy.set_physics_process(false)
+		enemy.target_player = player
+		var factor := 0.25 if resistant else 1.0
+		enemy.apply_slow(3.0, 0.6)
+		check(is_equal_approx(enemy._slowed_remaining, 3 * factor), "slow duration follows resistance")
+		check(is_equal_approx(enemy._slow_multiplier, 0.9 if resistant else 0.6), "resistance reduces slow potency")
+		enemy.apply_wet(5.0, 0.8)
+		check(is_equal_approx(enemy._wet_remaining, 5 * factor), "wet slow duration scales")
+		enemy.apply_freeze(3.0)
+		check(is_equal_approx(enemy._frozen_remaining, 3 * factor), "freeze duration follows the base cap and resistance")
+		enemy.apply_blind(5.0)
+		check(is_equal_approx(enemy._blinded_remaining, 5 * factor), "blind duration follows the base cap and resistance")
+		enemy.apply_light(5.0)
+		check(is_equal_approx(enemy._light_remaining, 5.0), "non-control light marking duration does not scale")
+		enemy.apply_lightning_stun(3.0)
+		check(is_equal_approx(enemy._stunned_remaining, 3 * factor), "stun duration follows the base cap and resistance")
+		enemy.apply_knockback(Vector2.RIGHT, 450, 0.3)
+		check(is_equal_approx(enemy._knockback_timer, 0.3 * factor), "explicit pushback duration scales")
+		check(is_equal_approx(enemy._knockback_velocity.x, 112.5 if resistant else 450.0), "pushback initial speed stays unchanged")
+		enemy._knockback_timer = 0
+		enemy.current_hp = 100
+		enemy.take_damage(1, "native_hit", false, Vector2.RIGHT)
+		check(enemy._knockback_timer == 0, "native damage adds no pushback")
+		enemy._apply_contact_knockback()
+		check(is_equal_approx(enemy._knockback_timer, enemy.knockback_seconds * factor), "contact repulsion duration scales")
+		enemy.free()
 	player.free()
 
 
@@ -117,47 +104,40 @@ func _test_shield_and_finance() -> void:
 
 func _test_control_sources() -> void:
 	var player := make_player()
-	player.modifier_stack.set_base_stat("control_power", 100)
 	var source := WeaponInstance.new()
 	source.initialize("weapon_void_blade", player)
 	var cast := source.make_cast_copy()
 	var captured := cast.calculate_damage_events()[0]
-	player.modifier_stack.set_base_stat("control_power", 0)
-	check(captured.control_power == 100 and captured.duplicate_event().control_power == 100, "damage event and its children preserve cast control power")
 	await setup([Vector2.ZERO])
 	var enemy := enemies[0]
 	enemy.target_player = player
 	REACTIONS.apply_element(enemy, "ice", {"damage_event": captured})
-	check(is_equal_approx(enemy._slowed_remaining, 6.0), "ice applies the source snapshot instead of the current player stat")
+	check(is_equal_approx(enemy._slowed_remaining, 3.0), "ice applies base slow duration")
 	REACTIONS.apply_element(enemy, "water", {"damage_event": captured})
-	check(is_equal_approx(enemy._frozen_remaining, 2.0), "water plus ice freeze scales once")
-	enemy._process_freeze(2.0)
-	check(is_equal_approx(enemy._wet_remaining, 10.0), "thaw keeps source control power without double-scaling")
+	check(is_equal_approx(enemy._frozen_remaining, 1.0), "water plus ice uses base freeze duration")
+	enemy._process_freeze(1.0)
+	check(is_equal_approx(enemy._wet_remaining, 5.0), "thaw restores base wet duration")
 	for kind in ["water_wave", "ice_field", "black_hole", "wind_blade"]:
 		await setup([Vector2.ZERO])
-		weapon.runtime_stats["control_power"] = 100
-		event.control_power = 100
 		var effect := spawn_effect(kind)
 		if kind == "water_wave":
-			check(is_equal_approx(enemies[0]._wet_remaining, 10), "water effect forwards control power")
+			check(is_equal_approx(enemies[0]._wet_remaining, 5), "water effect applies base wet duration")
 		elif kind == "ice_field":
-			check(is_equal_approx(enemies[0]._slowed_remaining, 6), "ice field forwards control power")
+			check(is_equal_approx(enemies[0]._slowed_remaining, 3), "ice field applies base slow duration")
 		elif kind == "black_hole":
 			await frames()
-			check(is_equal_approx(effect._duration, 1.7) and is_equal_approx(enemies[0]._blinded_remaining, 4), "black hole doubles pull lifetime and blindness separately")
+			check(is_equal_approx(effect._duration, BlackHoleEffect.DEFAULT_DURATION) and is_equal_approx(enemies[0]._blinded_remaining, BlackHoleEffect.DEFAULT_DARK_DURATION), "black hole uses base pull and blind durations")
 		elif kind == "wind_blade":
 			effect._hit_targets.clear()
 			effect._damage_path_enemies()
-			check(is_equal_approx(enemies[0]._knockback_timer, 0.6), "wind blade pushback gets the source bonus")
+			check(is_equal_approx(enemies[0]._knockback_timer, 0.3), "wind blade pushback uses its base duration")
 	await setup([Vector2.ZERO])
-	weapon.runtime_stats["control_power"] = 100
-	event.control_power = 100
 	CombatEffectWorld._apply_wind(host, enemies[0], weapon, event, Vector2.ZERO, Vector2.RIGHT, "", false)
-	check(is_equal_approx(enemies[0]._knockback_timer, 0.6), "direct wind contact gets the source bonus")
+	check(is_equal_approx(enemies[0]._knockback_timer, 0.3), "direct wind contact uses its base duration")
 	ExplosionEffect.spawn(host, Vector2.ZERO, weapon, event)
 	await frames()
-	check(is_equal_approx(enemies[0]._knockback_timer, 0.6), "shockwave pushback gets the source bonus")
+	check(is_equal_approx(enemies[0]._knockback_timer, 0.3), "shockwave pushback uses its base duration")
 	LightningParticleEffect.spawn(host, Vector2.ZERO, enemies[0], weapon, event, Vector2.RIGHT)
 	await frames()
-	check(is_equal_approx(enemies[0]._stunned_remaining, 1.0), "lightning chain scales actual stun duration")
+	check(is_equal_approx(enemies[0]._stunned_remaining, 0.5), "lightning chain applies base stun duration")
 	player.free()

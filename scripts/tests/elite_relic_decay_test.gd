@@ -75,7 +75,7 @@ func _test_drops() -> void:
 	check(non_elite is RelicPickup, "non-elite source creates a real relic choice token")
 	player.add_relic("relic_finance_manager")
 	check(drops.get_elite_relics_dropped_this_wave() == before, "other sources do not change elite decay")
-	var expected_chances := {"exp_orb": 100.0, "health_pack": 10.0}
+	var expected_chances := {"exp_orb": 100.0}
 	for action in drops.build_drop_actions("drop_elite_enemy", player):
 		if expected_chances.has(action.type):
 			check(is_equal_approx(action.adjusted_chance_percent, expected_chances[action.type]), "non-relic probability unchanged: " + action.type)

@@ -65,9 +65,9 @@ func _run() -> void:
 	GameGlobal.set_runtime_flag("battle_runtime_paused", false)
 	await frames()
 	check(current._status_mask == 1, "resume submits pending state")
-	enemy.apply_lightning_stun(.2, 0)
+	enemy.apply_lightning_stun(.2)
 	var visual: Node = enemy._lightning_visual
-	for i in 1000: enemy.apply_lightning_stun(.7 if i % 2 == 0 else .1, 0)
+	for i in 1000: enemy.apply_lightning_stun(.7 if i % 2 == 0 else .1)
 	check(is_equal_approx(enemy._stunned_remaining, .7) and is_equal_approx(visual._remaining, .7), "repeated stun retains maximum immediate duration")
 	check(enemy._lightning_visual == visual, "repeated stun reuses one visual")
 	enemy._start_super_armor()

@@ -23,6 +23,7 @@ var _distance_left: float
 var _damage: int
 var _age := 0.0
 var _impact := false
+var _program := false
 
 
 static func spawn(parent: Node, source: EnemyController, point: Vector2, weapon: WeaponInstance,
@@ -32,12 +33,24 @@ static func spawn(parent: Node, source: EnemyController, point: Vector2, weapon:
 	var target := _nearest_target(source, point, radius)
 	if target == null:
 		return
+	_spawn_flight(parent, source, target, event, event.get_elemental_damage(context.get_resolved_parameter("damage_multiplier", 0.8)),
+		radius, context.get_resolved_parameter("projectile_speed", 650.0), false)
+
+
+static func spawn_program(parent: Node, source: EnemyController, target: EnemyController,
+		event: DamageEvent, damage: int, radius: float) -> void:
+	_spawn_flight(parent, source, target, event, damage, radius, 650.0, true)
+
+
+static func _spawn_flight(parent: Node, source: EnemyController, target: EnemyController,
+		event: DamageEvent, damage: int, radius: float, speed: float, program: bool) -> void:
 	var spike := IceSpikeEffect.new()
+	spike._program = program
 	spike._target = target
 	spike._event = event.duplicate_event()
-	spike._speed = context.get_resolved_parameter("projectile_speed", 650.0)
+	spike._speed = speed
 	spike._distance_left = radius
-	spike._damage = event.get_elemental_damage(context.get_resolved_parameter("damage_multiplier", 0.8))
+	spike._damage = damage
 	spike.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	CombatRenderWorld.set_world_layer(spike, CombatRenderWorld.ATTACK_Z)
 	parent.add_child(spike)
@@ -100,13 +113,18 @@ func _land() -> void:
 	_age = 0.0
 	_event.hit_position = global_position
 	var foot := _target.to_global(ANCHORS.foot(_target))
-	REACTIONS.apply_element(_target, "ice", {
-		"parent": get_parent(),
-		"hit_position": global_position,
-		"source_id": _event.source_weapon_id,
-		"original_damage": _event.get_elemental_base_damage(),
-		"damage_event": _event,
-	})
+	if _program:
+		_event.damage = _damage
+		_event.original_damage = _damage
+		_event.is_critical = false
+	else:
+		REACTIONS.apply_element(_target, "ice", {
+			"parent": get_parent(),
+			"hit_position": global_position,
+			"source_id": _event.source_weapon_id,
+			"original_damage": _event.get_elemental_base_damage(),
+			"damage_event": _event,
+		})
 	_target.take_attack_damage(_damage, _event, false, _direction)
 	# The source art has its contact flash above the frost at foot height.
 	global_position.y = foot.y - 14.0 * ART_SCALE

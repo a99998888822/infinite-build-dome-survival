@@ -11,9 +11,10 @@ var selected_weapon_id := ""
 var selected_item_id := ""
 var _weapon_row: HBoxContainer
 var _weapon_name: Label
+var _program_name: RichTextLabel
 var _sell_weapon: Button
 var _upgrade_weapon: Button
-var _principal_upgrade_quote: Dictionary = {}
+var _gold_upgrade_quote: Dictionary = {}
 var _slots: HBoxContainer
 var _inventory: GridContainer
 var _inventory_scroll: ScrollContainer
@@ -81,10 +82,18 @@ func _ready() -> void:
 	_weapon_name.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	FinanceUIStyle.label(_weapon_name, EnchantmentInventoryCard.caption_font_size())
 	heading.add_child(_weapon_name)
-	_upgrade_weapon = _button("ui.enchantment.principal_upgrade", heading)
+	_program_name = RichTextLabel.new()
+	_program_name.bbcode_enabled = true
+	_program_name.fit_content = true
+	_program_name.scroll_active = false
+	_program_name.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_program_name.add_theme_font_size_override("normal_font_size", EnchantmentInventoryCard.caption_font_size())
+	_program_name.hide()
+	heading.add_child(_program_name)
+	_upgrade_weapon = _button("ui.enchantment.gold_upgrade", heading)
 	_upgrade_weapon.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	_upgrade_weapon.pressed.connect(_purchase_principal_upgrade)
-	_upgrade_weapon.mouse_entered.connect(_show_principal_upgrade_tooltip)
+	_upgrade_weapon.pressed.connect(_purchase_gold_upgrade)
+	_upgrade_weapon.mouse_entered.connect(_show_gold_upgrade_tooltip)
 	_upgrade_weapon.mouse_exited.connect(func(): tooltip_hidden.emit())
 	_sell_weapon = _button("ui.enchantment.sell_weapon", heading)
 	_sell_weapon.pressed.connect(func(): sale_requested.emit("weapon", selected_weapon_id))
@@ -177,21 +186,26 @@ func refresh() -> void:
 			button.mouse_entered.connect(func(): tooltip_requested.emit(weapon.build_full_stats_text()))
 			button.mouse_exited.connect(func(): tooltip_hidden.emit())
 	var current := loadout.get_weapon_instance(selected_weapon_id)
+	var bow := current as ProgramBow
 	ItemIconArt.bind_texture(_weapon_icon, FinanceUIStyle.item_icon(str(current.weapon_data.get("icon", "")), "weapons", current.weapon_id) if current != null else null, false, 36.0, null, 36.0)
 	_weapon_name.text = "%s · Lv.%d" % [L10n.source(str(current.weapon_data.get("display_name", ""))), current.level] if current != null else "尚无武器"
 	_weapon_name.tooltip_text = ""
+	var dagger := current as ProgramDagger
+	_weapon_name.visible = bow == null and dagger == null
+	_program_name.visible = bow != null or dagger != null
+	_program_name.text = bow.name_text(true) if bow != null else (dagger.name_text(true) if dagger != null else "")
 	var commercial := flow.current_state == MainFlowCoordinator.STATE_FINANCE_POPUP
 	_sell_weapon.visible = commercial
 	_sell_item.visible = commercial
-	_upgrade_weapon.visible = commercial
+	_upgrade_weapon.visible = commercial and bow == null
 	_sell_weapon.disabled = loadout.is_weapon_equipped(selected_weapon_id) and loadout.weapon_instances.size() <= 1
 	_sell_weapon.tooltip_text = "ui.enchantment.keep_one_weapon" if _sell_weapon.disabled else "ui.enchantment.sale_returns_enchantments"
-	_refresh_principal_upgrade()
+	_refresh_gold_upgrade()
 	_clear(_slots)
 	if current != null:
 		var attached := current.get_attached_item_instances()
 		for index in current.get_attachment_slot_count():
-			if index > 0:
+			if index > 0 and bow == null:
 				var arrow := Label.new()
 				arrow.text = "→"
 				FinanceUIStyle.label(arrow, 20, FinanceUIStyle.GOLD)
@@ -209,7 +223,8 @@ func refresh() -> void:
 				slot.pressed.connect(_select_item.bind(str(item.get("item_instance_id", ""))))
 		_title.text = "ui.enchantment.inventory.title"
 		_title.tooltip_text = L10n.text("ui.enchantment.weapon_title_prefix") + L10n.source(str(current.battle_title.get("display_name", ""))) if not L10n.source(str(current.battle_title.get("display_name", ""))).is_empty() else L10n.text("ui.enchantment.selected_equipped_hint")
-		_title.tooltip_text += L10n.text("ui.enchantment.split_order_hint")
+		if bow == null:
+			_title.tooltip_text += L10n.text("ui.enchantment.split_order_hint")
 		_title.tooltip_text += L10n.text("ui.enchantment.replace_hint")
 	_clear(_inventory)
 	_layout_inventory()
@@ -230,32 +245,32 @@ func refresh() -> void:
 	_sync_weapon_scroll_buttons.call_deferred()
 
 
-func _refresh_principal_upgrade() -> void:
-	_principal_upgrade_quote = flow.get_principal_weapon_upgrade_quote(selected_weapon_id)
-	_upgrade_weapon.disabled = not bool(_principal_upgrade_quote.get("success", false))
-	var reason := str(_principal_upgrade_quote.get("reason", ""))
-	if reason == "principal_upgrade_max_level":
+func _refresh_gold_upgrade() -> void:
+	_gold_upgrade_quote = flow.get_gold_weapon_upgrade_quote(selected_weapon_id)
+	_upgrade_weapon.disabled = not bool(_gold_upgrade_quote.get("success", false))
+	var reason := str(_gold_upgrade_quote.get("reason", ""))
+	if reason == "gold_upgrade_max_level":
 		_upgrade_weapon.text = "ui.enchantment.upgrade_max_level"
-	elif reason == "principal_upgrade_used":
+	elif reason == "gold_upgrade_used":
 		_upgrade_weapon.text = "ui.enchantment.upgrade_used"
 	else:
-		_upgrade_weapon.text = L10n.text("ui.enchantment.principal_upgrade_price") % int(_principal_upgrade_quote.get("price", 0))
+		_upgrade_weapon.text = L10n.text("ui.enchantment.gold_upgrade_price") % int(_gold_upgrade_quote.get("price", 0))
 
 
-func _show_principal_upgrade_tooltip() -> void:
-	var description := L10n.source(str(_principal_upgrade_quote.get("description", "")))
-	var reason := str(_principal_upgrade_quote.get("reason", ""))
+func _show_gold_upgrade_tooltip() -> void:
+	var description := L10n.source(str(_gold_upgrade_quote.get("description", "")))
+	var reason := str(_gold_upgrade_quote.get("reason", ""))
 	if not reason.is_empty():
 		if not description.is_empty(): description += "\n"
 		description += FinanceUIStyle.reason(reason)
 	if not description.is_empty(): tooltip_requested.emit(description)
 
 
-func _purchase_principal_upgrade() -> void:
+func _purchase_gold_upgrade() -> void:
 	tooltip_hidden.emit()
-	var result := flow.purchase_principal_weapon_upgrade(selected_weapon_id, str(_principal_upgrade_quote.get("quote_token", "")))
+	var result := flow.purchase_gold_weapon_upgrade(selected_weapon_id, str(_gold_upgrade_quote.get("quote_token", "")))
 	var success := bool(result.get("success", false))
-	feedback_requested.emit(L10n.text("ui.enchantment.principal_upgrade_done") if success else FinanceUIStyle.reason(str(result.get("reason", ""))), success)
+	feedback_requested.emit(L10n.text("ui.enchantment.gold_upgrade_done") if success else FinanceUIStyle.reason(str(result.get("reason", ""))), success)
 	refresh()
 
 
