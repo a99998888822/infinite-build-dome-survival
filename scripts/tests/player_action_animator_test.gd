@@ -1,7 +1,7 @@
 extends Node
 
 const BATTLE_SPRITE_SCALE := Vector2(1.5, 1.5)
-const BATTLE_SPRITE_OFFSET := Vector2(0, -4)
+const BATTLE_SPRITE_OFFSET := Vector2(0, 12.5)
 const ACTION_SPRITE_OFFSET := Vector2(0, -25)
 
 class SustainFixture extends Node:
@@ -31,14 +31,14 @@ func _run() -> void:
 	check(animator.locomotion_only, "Novice selects locomotion-only playback")
 	animator.locomotion_only = false
 	check(animator.enabled, "eight action strips enabled")
-	check(player.sprite.scale.is_equal_approx(BATTLE_SPRITE_SCALE) and player.sprite.hframes == 4, "idle uses four 72px cells at 1.5x")
-	var idle_cell := player.sprite.texture.get_image().get_region(Rect2i(0, 0, 72, 72))
-	var sole_y := player.sprite.position.y + (idle_cell.get_used_rect().end.y - 36) * player.sprite.scale.y
+	check(player.sprite.scale.is_equal_approx(BATTLE_SPRITE_SCALE) and player.sprite.hframes == 4, "idle uses four 48px cells at 1.5x")
+	var idle_cell := player.sprite.texture.get_image().get_region(Rect2i(0, 0, 48, 48))
+	var sole_y := player.sprite.position.y + (idle_cell.get_used_rect().end.y - 24) * player.sprite.scale.y
 	check(is_equal_approx(sole_y, 41.0), "scaling keeps the idle sole at the previous ground anchor")
 	var expected_counts := {"idle":4,"move":4,"attack":7,"move_attack":9,"sustain":8,"move_sustain":8,"jump_forward":6,"jump_backward":6}
 	for clip in expected_counts:
 		var count: int = animator._count(clip)
-		var cell := 72 if clip in ["idle", "move"] else 96
+		var cell := 48 if clip in ["idle", "move"] else 96
 		check(count == expected_counts[clip] and (animator._clips[clip].texture as Texture2D).get_size() == Vector2(count * cell, cell), "approved frame count and cell size: " + clip)
 	animator.tick(0.39, false)
 	check(animator.current_frame == 0, "idle holds the first frame for 400ms")

@@ -10,8 +10,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var config: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data_config/cavern_meadow_battlefield.json"))
-	# The surface is procedural now; only the placement context is still an asset.
-	config.surface_context = CavernSunlightBackdrop.ROCK_FACE_MASK.resource_path
+	config.props[0].texture = CavernSunlightBackdrop.ROCK_FACE_MASK.resource_path
 	var path := "user://cavern_config_source_test_%d.json" % Time.get_ticks_usec()
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(config))
@@ -30,21 +29,16 @@ func _run() -> void:
 	add_child(backdrop)
 	backdrop._setup()
 	backdrop.set_process(false)
-	# The ground is procedural now, so the surface texture no longer reaches the
-	# material; what still has to survive setup is the configured context image that
-	# drives scenery sampling, plus the tilt every ground receiver uses.
 	var shader_ok := backdrop.ground_material.shader != null \
 		and backdrop.ground_material.shader.resource_path == "res://shaders/terrain/meadow_ground.gdshader"
-	var expected_context := CavernSunlightBackdrop.ROCK_FACE_MASK.get_image()
-	if expected_context.is_compressed(): expected_context.decompress()
-	var context_ok := backdrop.surface_context.get_data() == expected_context.get_data()
+	var prop_ok := backdrop.prop_textures[0] == CavernSunlightBackdrop.ROCK_FACE_MASK
 	print("PASS " if shader_ok else "FAIL ", "ground material runs the production procedural shader")
-	print("PASS " if context_ok else "FAIL ", "configured context drives terrain sampling after grassland setup")
+	print("PASS " if prop_ok else "FAIL ", "alternate prop texture survives backdrop setup")
 	backdrop.detach_player()
 	backdrop.free()
 	horizon.free()
 	player.free()
 	DirAccess.remove_absolute(path)
-	var failures := int(not shader_ok) + int(not context_ok)
+	var failures := int(not shader_ok) + int(not prop_ok)
 	print("CAVERN_CONFIG_SOURCE_TEST checks=2 failures=", failures)
 	get_tree().quit(1 if failures else 0)

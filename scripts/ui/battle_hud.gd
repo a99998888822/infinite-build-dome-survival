@@ -42,6 +42,8 @@ var _economy_log: EconomyLogPanel
 var _economy_log_layer: CanvasLayer
 var _finance_economy_back: Panel
 var quick_shop_button: Button
+var program_test_quick_cast := Callable()
+var standalone_weapon: WeaponInstance
 var _drawer_scene_layout := false
 var _drawer_layout_initialized := false
 var combat_bar: ActiveCombatWeaponBar
@@ -178,17 +180,21 @@ const STAT_VALUES_WITHOUT_PERCENT: Array[String] = [
 func _ready() -> void:
 	L10n.locale_changed.connect(_on_locale_changed)
 	_ensure_feedback_ui()
-	_economy_log_layer = CanvasLayer.new()
-	_economy_log_layer.name = "EconomyLogLayer"
-	_economy_log_layer.layer = 31
-	add_child(_economy_log_layer)
-	_economy_log = EconomyLogPanel.new()
-	_economy_log_layer.add_child(_economy_log)
+	if wave_panel != null:
+		_economy_log_layer = CanvasLayer.new()
+		_economy_log_layer.name = "EconomyLogLayer"
+		_economy_log_layer.layer = 31
+		add_child(_economy_log_layer)
+		_economy_log = EconomyLogPanel.new()
+		_economy_log_layer.add_child(_economy_log)
 	_style_combat_hud()
 	combat_bar = ActiveCombatWeaponBar.new()
 	combat_bar.name = "CombatWeaponBar"
 	status_panel.add_child(combat_bar)
 	combat_bar.slot_pressed.connect(func(index: int) -> void:
+		if program_test_quick_cast.is_valid():
+			program_test_quick_cast.call()
+			return
 		var battle := get_parent() as BattleRoot
 		if battle != null and battle.active_controller != null: battle.active_controller.select_slot(index))
 	combat_hints = Label.new()
@@ -199,13 +205,14 @@ func _ready() -> void:
 	combat_hints.add_theme_constant_override("outline_size", 2)
 	combat_hints.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_panel.add_child(combat_hints)
-	cleanup_label = Label.new()
-	cleanup_label.name = "CleanupStatus"
-	cleanup_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	cleanup_label.add_theme_font_size_override("font_size", 20)
-	cleanup_label.add_theme_color_override("font_color", Color("f2a18e"))
-	cleanup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	battle_top_bar.add_child(cleanup_label)
+	if wave_panel != null:
+		cleanup_label = Label.new()
+		cleanup_label.name = "CleanupStatus"
+		cleanup_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cleanup_label.add_theme_font_size_override("font_size", 20)
+		cleanup_label.add_theme_color_override("font_color", Color("f2a18e"))
+		cleanup_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		battle_top_bar.add_child(cleanup_label)
 	_weapon_damage_meter = WEAPON_DAMAGE_METER.new()
 	_weapon_damage_meter.name = "WeaponDamageMeter"
 	status_panel.add_child(_weapon_damage_meter)
@@ -230,7 +237,8 @@ func _ready() -> void:
 	quick_shop_button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	battle_top_bar.add_child(quick_shop_button)
 	quick_shop_button.pressed.connect(func():
-		if _flow != null: _flow.request_quick_enchantment())
+		if _flow != null:
+			_flow.request_quick_enchantment())
 	_bind_viewport_resize()
 	_apply_combat_layout()
 	if drawer_toggle_button != null and not drawer_toggle_button.pressed.is_connected(_on_drawer_toggle_pressed):
@@ -266,18 +274,20 @@ func _style_combat_hud() -> void:
 	for bar in [hp_bar, shield_bar]:
 		bar.add_theme_stylebox_override("background", NativeHudFlatStyle.from_flat(bar.get_theme_stylebox("background"), Vector4.ONE * 3.333333))
 		bar.add_theme_stylebox_override("fill", NativeHudFlatStyle.from_flat(bar.get_theme_stylebox("fill"), Vector4(0, 3.333333, 0, 3.333333)))
-	var wave_skin := CombatHudFrame.make(2, false, Vector4(17, 13, 17, 13))
-	wave_panel.add_theme_stylebox_override("panel", wave_skin)
-	wave_label.add_theme_color_override("font_color", CombatHudFrame.PALETTE.TEXT)
+	if wave_panel != null:
+		var wave_skin := CombatHudFrame.make(2, false, Vector4(17, 13, 17, 13))
+		wave_panel.add_theme_stylebox_override("panel", wave_skin)
+		wave_label.add_theme_color_override("font_color", CombatHudFrame.PALETTE.TEXT)
 	level_label.add_theme_color_override("font_color", CombatHudFrame.PALETTE.TEXT)
 	level_label.visible = true
 	for label in [gold_label]:
 		label.add_theme_font_override("font", preload("res://assets/font/native_hud/interface.res"))
 		label.add_theme_font_size_override("font_size", 23)
 		label.add_theme_constant_override("outline_size", 3)
-	wave_label.add_theme_font_size_override("font_size", 20)
-	wave_timer_label.add_theme_font_size_override("font_size", 20)
-	wave_timer_label.add_theme_color_override("font_color", Color(0.92, 0.86, 0.65))
+	if wave_panel != null:
+		wave_label.add_theme_font_size_override("font_size", 20)
+		wave_timer_label.add_theme_font_size_override("font_size", 20)
+		wave_timer_label.add_theme_color_override("font_color", Color(0.92, 0.86, 0.65))
 	gold_label.add_theme_color_override("font_color", Color(0.89, 0.76, 0.45))
 	exp_label.add_theme_font_size_override("font_size", 12)
 	exp_label.add_theme_color_override("font_color", Color(0.72, 0.83, 0.62))
@@ -423,7 +433,8 @@ func bind_context(flow: MainFlowCoordinator, player: PlayerController, wave_mana
 	_player = player
 	_bond_effects_revision = -1
 	_wave_manager = wave_manager
-	_economy_log.bind_journal(wave_manager.economy_journal if wave_manager != null else null)
+	if _economy_log != null:
+		_economy_log.bind_journal(wave_manager.economy_journal if wave_manager != null else null)
 	_weapon_damage_meter.bind_context(wave_manager, flow.get_bound_loadout() if flow != null else null)
 	_connect_combat_signals()
 	if _flow != null and not _flow.state_changed.is_connected(_on_flow_state_changed):
@@ -452,7 +463,7 @@ func _on_locale_changed() -> void:
 
 
 func _refresh_all() -> void:
-	if _player == null or _wave_manager == null or _flow == null:
+	if _player == null or _flow == null:
 		return
 	_refresh_labels()
 	if _drawer_open or (_drawer_tween != null and _drawer_tween.is_running()):
@@ -463,6 +474,10 @@ func _refresh_all() -> void:
 
 
 func _refresh_active_combat() -> void:
+	if standalone_weapon != null:
+		combat_bar.visible = _flow.get_current_state() == MainFlowCoordinator.STATE_FREE_COMBAT
+		combat_hints.hide()
+		return
 	var loadout := _flow.get_bound_loadout()
 	var active := loadout != null and loadout.active_combat_enabled and _flow.get_current_state() == MainFlowCoordinator.STATE_WAVE_COMBAT
 	combat_bar.visible = active
@@ -490,21 +505,22 @@ func _refresh_active_combat() -> void:
 
 
 func _ensure_feedback_ui() -> void:
-	_wave_toast = Label.new()
-	_wave_toast.name = "WaveEndToast"
-	_wave_toast.text = "ui.hud.dawn"
-	_wave_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_wave_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
-	_wave_toast.position = Vector2(-180.0, -96.0)
-	_wave_toast.size = Vector2(360.0, 36.0)
-	_wave_toast.modulate.a = 0.0
-	_wave_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_wave_toast.z_index = 20
-	_wave_toast.add_theme_color_override("font_color", Color(0.70, 0.87, 0.54, 1.0))
-	_wave_toast.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.01, 0.96))
-	_wave_toast.add_theme_constant_override("outline_size", 4)
-	_wave_toast.add_theme_font_size_override("font_size", 14)
-	add_child(_wave_toast)
+	if wave_panel != null:
+		_wave_toast = Label.new()
+		_wave_toast.name = "WaveEndToast"
+		_wave_toast.text = "ui.hud.dawn"
+		_wave_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_wave_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+		_wave_toast.position = Vector2(-180.0, -96.0)
+		_wave_toast.size = Vector2(360.0, 36.0)
+		_wave_toast.modulate.a = 0.0
+		_wave_toast.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_wave_toast.z_index = 20
+		_wave_toast.add_theme_color_override("font_color", Color(0.70, 0.87, 0.54, 1.0))
+		_wave_toast.add_theme_color_override("font_outline_color", Color(0.01, 0.02, 0.01, 0.96))
+		_wave_toast.add_theme_constant_override("outline_size", 4)
+		_wave_toast.add_theme_font_size_override("font_size", 14)
+		add_child(_wave_toast)
 
 	_resource_pop = Label.new()
 	_resource_pop.name = "ResourcePop"
@@ -542,7 +558,8 @@ func _refresh_labels() -> void:
 	_sync_vitals(_last_hp >= 0)
 	_sync_progress(_last_exp >= 0)
 	_sync_economy(_last_gold >= 0)
-	_refresh_wave_display()
+	if wave_panel != null:
+		_refresh_wave_display()
 
 
 func _connect_combat_signals() -> void:
@@ -637,11 +654,9 @@ func _sync_vitals(animate: bool) -> void:
 
 
 func _sync_progress(animate: bool) -> void:
-	if _wave_manager == null:
-		return
-	var current_exp := maxi(_wave_manager.current_exp, 0)
-	var required_exp := maxi(_wave_manager.get_required_exp_for_next_level(), 1)
-	var level := maxi(_wave_manager.player_level, 1)
+	var current_exp := maxi(_wave_manager.current_exp, 0) if _wave_manager != null else 0
+	var required_exp := maxi(_wave_manager.get_required_exp_for_next_level(), 1) if _wave_manager != null else 1
+	var level := maxi(_wave_manager.player_level, 1) if _wave_manager != null else 1
 	if exp_label != null:
 		exp_label.text = ""
 	if level_label != null:
@@ -658,12 +673,10 @@ func _sync_progress(animate: bool) -> void:
 
 
 func _sync_economy(animate: bool) -> void:
-	if _wave_manager == null:
-		return
-	var current_gold := maxi(_wave_manager.current_gold, 0)
+	var current_gold := maxi(_wave_manager.current_gold, 0) if _wave_manager != null else 0
 	if gold_label != null:
 		var gold_text := _format_number(current_gold)
-		if _wave_manager.pickup_gold_remainder_cents > 0:
+		if _wave_manager != null and _wave_manager.pickup_gold_remainder_cents > 0:
 			gold_text += ".%02d" % _wave_manager.pickup_gold_remainder_cents
 		gold_label.text = L10n.text("ui.hud.gold") % gold_text
 	if animate and _last_gold >= 0 and _last_gold != current_gold:
@@ -672,7 +685,7 @@ func _sync_economy(animate: bool) -> void:
 
 
 func _refresh_wave_display() -> void:
-	if _wave_manager == null:
+	if _wave_manager == null or wave_panel == null:
 		return
 	var wave_number := maxi(_wave_manager.current_wave_index + 1, 1)
 	var time_left := maxf(_wave_manager.wave_time_left, 0.0)
@@ -894,7 +907,7 @@ func _apply_combat_layout() -> void:
 		# pulling it further from the action buttons.
 		var actions_clearance := TOP_BAR_GAP - (56.0 if MobileProfile.is_mobile() else 0.0)
 		var economy_right := actions_left - actions_clearance - (20.0 if finance_scene else 0.0)
-		var timer_hidden := _flow != null and TOP_BAR_TIMER_HIDDEN_STATES.has(_flow.get_current_state())
+		var timer_hidden := wave_panel == null or (_flow != null and TOP_BAR_TIMER_HIDDEN_STATES.has(_flow.get_current_state()))
 		var economy_left := wave_right + TOP_BAR_GAP
 		# The quick-enchant button sits under the panel on a phone instead of
 		# taking horizontal room the lifted layout no longer has.
@@ -927,6 +940,15 @@ func _apply_combat_layout() -> void:
 			# below the balances. Reserve a separate slot to its left in both states.
 			quick_shop_button.position.x = economy_left - quick_shop_button.size.x - 12.0
 			quick_shop_button.position.y = economy_panel.position.y + (economy_size.y - quick_shop_button.size.y) * 0.5
+		if standalone_weapon != null:
+			var row_height := gold_label.get_parent_control().get_combined_minimum_size().y
+			var center_y := actions.get_rect().get_center().y
+			if _flow.get_battle_display_state() == MainFlowCoordinator.STATE_ESC_OVERLAY:
+				center_y = _get_weapon_strip_rect().get_center().y
+			var row_width := maxf(100.0, gold_label.get_parent_control().get_combined_minimum_size().x)
+			economy_panel.size = Vector2(row_width, row_height)
+			economy_panel.position = Vector2(actions_left - TOP_BAR_GAP - row_width, center_y - row_height * 0.5)
+			quick_shop_button.position = Vector2(economy_panel.position.x - 112.0, center_y - 23.0)
 	if exp_panel != null:
 		if MobileProfile.is_mobile():
 			exp_panel.anchor_left = 0.28
@@ -1003,7 +1025,8 @@ func get_modal_safe_rect() -> Rect2:
 
 
 func _refresh_visibility() -> void:
-	_economy_log_layer.visible = _flow != null and _flow.get_current_mode() == MainFlowCoordinator.MODE_BATTLE and _flow.get_current_state() not in [MainFlowCoordinator.STATE_CHARACTER_SELECT, MainFlowCoordinator.STATE_BATTLE_UTILITY, MainFlowCoordinator.STATE_FINANCE_POPUP, MainFlowCoordinator.STATE_QUICK_ENCHANTMENT, MainFlowCoordinator.STATE_WAVE_CHALLENGE, MainFlowCoordinator.STATE_ESC_OVERLAY]
+	if _economy_log_layer != null:
+		_economy_log_layer.visible = _flow != null and _flow.get_current_mode() == MainFlowCoordinator.MODE_BATTLE and _flow.get_current_state() not in [MainFlowCoordinator.STATE_CHARACTER_SELECT, MainFlowCoordinator.STATE_BATTLE_UTILITY, MainFlowCoordinator.STATE_FINANCE_POPUP, MainFlowCoordinator.STATE_QUICK_ENCHANTMENT, MainFlowCoordinator.STATE_WAVE_CHALLENGE, MainFlowCoordinator.STATE_ESC_OVERLAY]
 	if _flow == null:
 		visible = false
 		if battle_top_bar != null:
@@ -1014,7 +1037,7 @@ func _refresh_visibility() -> void:
 	var in_battle := _flow.get_current_mode() == MainFlowCoordinator.MODE_BATTLE
 	var state := _flow.get_battle_display_state()
 	if MobileProfile.is_mobile():
-		encyclopedia_button.disabled = _flow.battle_resolved or _flow._transaction_busy or _flow.current_state not in [MainFlowCoordinator.STATE_WAVE_COMBAT, MainFlowCoordinator.STATE_BATTLE_PREPARE, MainFlowCoordinator.STATE_FINANCE_POPUP, MainFlowCoordinator.STATE_ESC_OVERLAY]
+		encyclopedia_button.disabled = _flow.battle_resolved or _flow._transaction_busy or _flow.current_state not in [MainFlowCoordinator.STATE_FREE_COMBAT, MainFlowCoordinator.STATE_WAVE_COMBAT, MainFlowCoordinator.STATE_BATTLE_PREPARE, MainFlowCoordinator.STATE_FINANCE_POPUP, MainFlowCoordinator.STATE_ESC_OVERLAY]
 	else:
 		encyclopedia_button.disabled = not _flow.can_open_battle_utility("encyclopedia")
 	settings_button.disabled = not _flow.can_open_battle_utility("settings")
@@ -1060,7 +1083,7 @@ func _on_flow_state_changed(_previous_state: String, current_state: String) -> v
 		_set_drawer_open(false, false)
 	elif DRAWER_AUTO_OPEN_STATES.has(current_state):
 		_set_drawer_open(true, true)
-	elif current_state == MainFlowCoordinator.STATE_WAVE_COMBAT:
+	elif current_state in [MainFlowCoordinator.STATE_FREE_COMBAT, MainFlowCoordinator.STATE_WAVE_COMBAT]:
 		_set_drawer_open(false, true)
 	else:
 		_set_modal_backdrop_visible(false)

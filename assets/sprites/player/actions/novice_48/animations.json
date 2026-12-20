@@ -1,0 +1,63 @@
+{
+  "facing": "right",
+  "root_motion": false,
+  "clips": {
+    "idle": {
+      "texture": "res://assets/sprites/player/actions/novice_48/idle.png",
+      "frames": 4,
+      "fps": 2.5,
+      "scale_multiplier": 2.0,
+      "offset": [0, 9]
+    },
+    "move": {
+      "texture": "res://assets/sprites/player/actions/novice_48/move.png",
+      "frames": 4,
+      "fps": 5,
+      "scale_multiplier": 2.0,
+      "offset": [0, 9]
+    },
+    "attack": {
+      "texture": "res://assets/sprites/player/actions/novice_96/attack.png",
+      "frames": 7,
+      "fps": 14,
+      "offset": [0, 3]
+    },
+    "sustain": {
+      "texture": "res://assets/sprites/player/actions/novice_96/sustain.png",
+      "frames": 8,
+      "fps": 10,
+      "offset": [0, 3]
+    },
+    "move_sustain": {
+      "texture": "res://assets/sprites/player/actions/novice_96/move_sustain.png",
+      "frames": 8,
+      "fps": 8,
+      "offset": [0, 3]
+    },
+    "jump_forward": {
+      "texture": "res://assets/sprites/player/actions/novice_96/jump.png",
+      "frames": 6,
+      "fps": 8.333333333333334,
+      "frame_durations": [0.12, 0.12, 0.12, 0.12, 0.12, 0.12],
+      "offset": [0, 3]
+    },
+    "jump_backward": {
+      "texture": "res://assets/sprites/player/actions/novice_96/jump.png",
+      "frames": 6,
+      "fps": 8.333333333333334,
+      "frame_durations": [0.12, 0.12, 0.12, 0.12, 0.12, 0.12],
+      "offset": [0, 3]
+    },
+    "move_attack": {
+      "texture": "res://assets/sprites/player/actions/novice_96/move_attack.png",
+      "frames": 9,
+      "fps": 12,
+      "frame_durations": [
+        0.08333333333333333, 0.08333333333333333, 0.08333333333333333,
+        0.08333333333333333, 0.08333333333333333, 0.08333333333333333,
+        0.08333333333333333, 0.08333333333333333, 0.08333333333333333
+      ],
+      "offset": [0, 3]
+    }
+  }
+}

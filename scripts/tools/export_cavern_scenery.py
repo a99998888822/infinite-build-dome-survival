@@ -25,9 +25,9 @@ def export(output):
         im.convert('RGBA').save(OUT / (name + '.png'))
         return 'res://assets/sprites/background/cavern/' + name + '.png'
 
-    config = {'ground': [], 'details': [], 'rubble': [], 'grass': [], 'ruins': [], 'props': [], 'foreground': [],
+    config = {'ground': [], 'details': [], 'rubble': [], 'ruins': [], 'props': [], 'foreground': [],
               'ground_texture_density': 1,
-              'method': 'Solid source-colour floor, complete catalog 01, source-derived cracks, rubble and existing grass; exterior-connected cutouts; no image model.'}
+              'method': 'Solid source-colour floor, complete catalog 01, source-derived cracks and rubble; exterior-connected cutouts; no image model.'}
 
     def aligned_panorama():
         """Isolate five complete openings; repair clipped tops with sampled rock.

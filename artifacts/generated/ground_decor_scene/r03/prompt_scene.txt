@@ -1,0 +1,31 @@
+One wide panoramic 2D game scene concept illustration: ONE complete environment, environment only. A reworked exploration battlefield ground plane for a top-down 2D game. GROUND DECORATION ONLY: a study of the ground and its small living details, with NO large objects. This must be a NEW, DIFFERENT set: do NOT repeat the composition or the signature elements of any earlier ground-decoration image (no puddles, no ponds, no water, no reeds, no cattails, no lily pads, no lily leaves, no ferns, no big leaf piles, no pink clover, no cluster layout that matches a previous scene). NO player character, NO enemies, NO monsters, NO NPCs, NO animals, NO HUD, NO buttons, NO icons, NO text, NO labels, NO watermark, NO border frame.
+
+REFERENCE 1 (the processed theme sheet) shows the APPROVED reworked assets and their theme: ancient mossy grey-teal stone ruins (arch, column, carved spiral block, statue head, sword slab, cave entrance stones), a rune-purple accent language, rust-brown roots, warm lantern glints, teal-capped mushrooms, and small ground litter (pebble clusters, flat slabs, rubble). Match THIS tone, palette and material language exactly. Do not copy the large assets; only echo their materials, colours and motifs in ground-level decoration.
+
+REFERENCE 2 is the original gameplay screenshot: keep only its orthographic top-down camera (about 41 degrees above the ground, no horizon) and its dark purple-grey cave wall and ceiling band across the top with dark openings and a few purple crystal glints. Remove everything else from it (HUD, player, monsters, trees, rocks, structures).
+
+TONE GATE (most important): the scene must be DARK and COOL OLIVE-GREEN, not warm brown. Grass is dark olive green (#31372a, #3e4335, #525b40), greener than red, muted. Dirt is dull muted brown-grey (#55453a, #5f4d40, #7d6650), NOT pink and NOT rosy. Stone is cool grey-teal (#434447, #4c5a5a, #586467, #5e6c6e). Shadows are deep purple-black (#201d21, #2c222f). Overall brightness stays as dark as the theme sheet; do not brighten the image, do not shift the grass to brown, do not make the dirt red.
+
+STRICTLY FORBIDDEN: any building, ruin structure, stone arch, stone wall or wall segment, column, pillar, obelisk, statue, statue head, altar, brazier, chest, door, gate, cave entrance, hole or pit entrance, bridge, fence, sign, lantern or lamp post, any tree or conifer, any dead tree or stump, any giant mushroom, any large boulder or rock outcrop, any crystal cluster, any vine wall or root wall, any puddle, pond, stream or water. No medium or large objects at all. Only low ground cover and small ground decoration.
+
+GROUND: an open meadow of dark muted olive-green grass with earthy brown dirt patches and a few worn dirt trails. The whole frame is the ground plane; the dark cave band is only along the top edge and the very bottom corners are only dark shadow, not rocks.
+
+NEW GROUND DECORATION (small, low, separated clusters about 0.3 to 1.2 metres across, each cluster clearly cuttable with bare ground around it):
+- RUIN PAVEMENT REMNANT: broken flat flagstones (cool grey-teal stone, chipped corners, moss in the joints) lying half-buried in the grass along a loose diagonal remnant running from the upper-left toward the centre-right; some detached small fragments beside it. These are flat ground slabs only: no raised walls or columns;
+- RUNE TILES: five to seven small flat carved stone tiles and broken chips, some square some irregular, each with a thin carved groove glowing faint purple (#7f498e, #b574c2), lying flat on the grass and dirt near the pavement remnant;
+- CRYSTAL SLIVERS: a few tiny pale-purple crystal slivers lying loose on the dirt and grass (small ground litter, not clusters or outcrops);
+- small pebble clusters and a few little rubble piles in grey-teal and purple-grey stone;
+- moss and lichen patches on the dirt and on the flagstones;
+- grass tufts of varied kinds: short dense clumps, tall blades, dry yellowed clumps, lush wide clumps;
+- small wildflower clusters: tiny star-shaped pale-yellow blossoms, tiny purple bell-flowers, and tiny white flower clusters;
+- small clusters of little mushrooms with rounded teal-grey caps and pale stems (a few centimetres tall, NOT giant);
+- fallen leaves: single rust-brown and dull-gold leaves scattered sparsely (no big piles);
+- small dry twigs and thin surface roots creeping over the dirt, and a few young green sprouts.
+
+COMPOSITION: decorations are spread in a natural, sparse rhythm, leaving wide open empty grass lanes between clusters. The diagonal flagstone remnant with the rune tiles and rubble is the main visual line; everything else is scattered around it. Do not crowd the scene. Every cluster is separated from its neighbours by at least a couple of metres of bare ground.
+
+STYLE: flat solid fills, crisp hard edges, two to three tones per face, thin near-black contour (#0c090d, #171717), chunky pixel-art look with large readable pixel steps, orthographic top-down; round ground elements (flower heads, pebbles, caps) are wide 1.52:1 ellipses; vertical foreshortening about 0.75; no vanishing point, no horizon line. Soft dim top-down ambient light with small hard shadows directly under each object. No gradients, no soft blur, no airbrush, no depth of field, no speckle or noise, no dithering, no photorealistic 3D render, no motion blur, nothing floating in the air (everything lies on the ground).
+
+PALETTE: deep purple-black cave #15111c, #201d21, #2c222f; dark olive grass #31372a, #3e4335, #525b40; dirt #55453a, #5f4d40, #7d6650; grey-teal stone #434447, #4c5a5a, #586467, #5e6c6e; purple accents #7f498e, #b574c2; rust leaves #7a5a3f and dull gold #8a7443; near-black contours #0c090d, #171717.
+
+The final image must read as a dark, cool, quiet, richly detailed ground-level meadow with a mossy ruined-pavement remnant, rune tiles and small living ground details, and no large objects.

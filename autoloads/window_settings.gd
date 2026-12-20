@@ -4,8 +4,14 @@ class_name WindowSettingsManager
 signal settings_changed
 
 const SETTINGS_PATH: String = "user://settings.cfg"
-const SETTINGS_VERSION: int = 2
+const SETTINGS_VERSION: int = 4
 const RESOLUTION_PRESETS: Array[Vector2i] = [
+	Vector2i(1920, 1080),
+	Vector2i(2560, 1440),
+]
+const DEFAULT_RESOLUTION_INDEX: int = 0
+const DEFAULT_FULLSCREEN: bool = true
+const VERSION_2_RESOLUTION_PRESETS: Array[Vector2i] = [
 	Vector2i(1024, 576),
 	Vector2i(1152, 648),
 	Vector2i(1280, 720),
@@ -14,8 +20,6 @@ const RESOLUTION_PRESETS: Array[Vector2i] = [
 	Vector2i(1920, 1080),
 	Vector2i(2560, 1440),
 ]
-const DEFAULT_RESOLUTION_INDEX: int = 5
-const DEFAULT_FULLSCREEN: bool = true
 const LEGACY_RESOLUTION_PRESETS: Array[Vector2i] = [
 	Vector2i(1280, 720),
 	Vector2i(1366, 768),
@@ -107,13 +111,12 @@ func _apply_startup_settings() -> void:
 	var load_result := config.load(_get_settings_path())
 	var has_saved_settings := load_result == OK
 	var settings_version := int(config.get_value("display", "settings_version", 0)) if has_saved_settings else 0
-	var has_current_settings := has_saved_settings and settings_version >= SETTINGS_VERSION
-	if has_current_settings and config.has_section_key("display", "resolution_width") and config.has_section_key("display", "resolution_height"):
+	if has_saved_settings and config.has_section_key("display", "resolution_width") and config.has_section_key("display", "resolution_height"):
 		var default_size := RESOLUTION_PRESETS[DEFAULT_RESOLUTION_INDEX]
 		var saved_size := Vector2i(int(config.get_value("display", "resolution_width", default_size.x)), int(config.get_value("display", "resolution_height", default_size.y)))
 		_resolution_index = _find_resolution_index(saved_size)
-	elif has_current_settings and config.has_section_key("display", "resolution_index"):
-		_resolution_index = _resolve_legacy_resolution_index(int(config.get_value("display", "resolution_index", DEFAULT_RESOLUTION_INDEX)))
+	elif has_saved_settings and config.has_section_key("display", "resolution_index"):
+		_resolution_index = _resolve_saved_resolution_index(int(config.get_value("display", "resolution_index")), settings_version)
 	else:
 		_resolution_index = _find_best_resolution_index()
 	if has_saved_settings and config.has_section_key("display", "fullscreen"):
@@ -168,9 +171,7 @@ func _apply_queued_settings() -> void:
 func _apply_window_settings(target_size: Vector2i, target_fullscreen: bool) -> void:
 	var root := get_tree().root if get_tree() != null else null
 	if root != null:
-		# The canvas is a fixed 1920x1080 and a handheld renders it 1:1, so the
-		# phone profile lifts the whole UI instead of every widget chasing its own
-		# font size, and expands a wider phone aspect instead of letterboxing it.
+		# Restore authored layout scale and the platform's aspect policy.
 		MobileProfile.apply_to_window(root)
 	if MobileProfile.is_mobile():
 		return
@@ -205,12 +206,20 @@ func _find_resolution_index(size: Vector2i) -> int:
 	for index in range(RESOLUTION_PRESETS.size()):
 		if RESOLUTION_PRESETS[index] == size:
 			return index
-	return _find_best_resolution_index()
+	return DEFAULT_RESOLUTION_INDEX
 
 
-func _resolve_legacy_resolution_index(index: int) -> int:
-	var legacy_index := clampi(index, 0, LEGACY_RESOLUTION_PRESETS.size() - 1)
-	return _find_resolution_index(LEGACY_RESOLUTION_PRESETS[legacy_index])
+func _resolve_saved_resolution_index(index: int, version: int) -> int:
+	var presets := RESOLUTION_PRESETS
+	if version == 3:
+		return _find_resolution_index(VERSION_2_RESOLUTION_PRESETS[4 + index]) if index in [0, 1, 2] else DEFAULT_RESOLUTION_INDEX
+	if version == 2:
+		presets = VERSION_2_RESOLUTION_PRESETS
+	elif version < 2:
+		presets = LEGACY_RESOLUTION_PRESETS
+	if index < 0 or index >= presets.size():
+		return _find_best_resolution_index()
+	return _find_resolution_index(presets[index])
 
 
 func _center_window(window: Window, target_size: Vector2i) -> void:

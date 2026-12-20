@@ -23,7 +23,6 @@ var _augmentation_wave_number: int = 1
 var _augmentations_dropped_this_wave: int = 0
 var _augmentation_dry_waves: int = 0
 var _augmentation_wave_finished := false
-var augmentation_drops_enabled := true
 var gold_terms: Dictionary = {}
 var _prepared_rewards: Dictionary = {}
 var _next_prepared_id := 0
@@ -155,7 +154,7 @@ func get_augmentation_snapshot() -> Dictionary:
 
 func finish_wave(valid_kills: int, player: PlayerController, snapshot: RewardSnapshot = null) -> bool:
 	# Called only on successful completion, never on death/abort. Idempotent.
-	if not augmentation_drops_enabled or _augmentation_wave_finished or not is_instance_valid(player) or not player.is_alive() or player.item_inventory == null:
+	if _augmentation_wave_finished or not is_instance_valid(player) or not player.is_alive() or player.item_inventory == null:
 		return false
 	_augmentation_wave_finished = true
 	if _augmentations_dropped_this_wave > 0:
@@ -185,7 +184,7 @@ func finish_wave(valid_kills: int, player: PlayerController, snapshot: RewardSna
 
 
 func _build_augmentation_action(table: Dictionary, drop_rate_bonus: float, luck: float = 0.0) -> Dictionary:
-	if not augmentation_drops_enabled or _augmentation_wave_finished or _augmentations_dropped_this_wave >= get_augmentation_wave_limit():
+	if _augmentation_wave_finished or _augmentations_dropped_this_wave >= get_augmentation_wave_limit():
 		return {}
 	var chance := calculate_augmentation_chance(float(table.get("augmentation_chance_percent", 0.0)), drop_rate_bonus, luck)
 	if not _roll_drop_chance(chance):

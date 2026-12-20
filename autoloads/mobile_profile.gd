@@ -9,8 +9,9 @@ extends Node
 const FORCE_ARG := "--mobile-ui"
 const SCALE_ARG_PREFIX := "--mobile-ui-scale="
 const PHYSICS_STEPS_ARG_PREFIX := "--physics-steps="
-## The canvas is 1920x1080 and a 20:9 handheld renders it 1:1, so 12px HUD text
-## stays 12 physical pixels. This lifts the whole UI into a readable range.
+## The UI layout still uses its authored 1080-line coordinates.
+const UI_LAYOUT_SCALE := 0.5
+## Phones lift the authored UI into a readable range.
 const DEFAULT_UI_SCALE := 1.45
 ## Clearance above the handheld home-indicator strip, in logical pixels.
 const BOTTOM_INSET := 16.0
@@ -86,7 +87,7 @@ func apply_to_window(window: Window) -> void:
 	## profile sets it first so the very first frame is already readable.
 	if window == null:
 		return
-	window.content_scale_factor = ui_scale
+	window.content_scale_factor = ui_scale * UI_LAYOUT_SCALE
 	# A 20:9 handheld is wider than the 16:9 canvas. Expanding keeps the vertical
 	# field of view and lets the extra width show more battlefield instead of
 	# letterboxing 240 px on each side. Desktop keeps the authored aspect.

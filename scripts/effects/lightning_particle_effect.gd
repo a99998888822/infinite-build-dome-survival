@@ -76,6 +76,19 @@ static var _bolt_count := 0
 static var _spawn_stagger := 0
 static var ground_query_fast_path := OS.get_cmdline_user_args().has("--ground-strike-fast-query")
 static var merge_ground_hit_bursts := OS.get_cmdline_user_args().has("--merge-ground-hit-bursts")
+
+
+static func show_program_link(parent: Node, start: Vector2, finish: Vector2) -> void:
+	if not is_instance_valid(parent) or not parent.is_inside_tree() or start.distance_squared_to(finish) <= 1.0:
+		return
+	var tier := VISUAL_BUDGET.claim_visual(parent, "lightning_chain", start)
+	if tier == VISUAL_BUDGET.Tier.SUPPRESSED:
+		return
+	var effect := LightningParticleEffect.new()
+	effect._echo_enabled = false
+	parent.add_child(effect)
+	effect._emit_bolt(start, finish, true)
+	AudioManager.play_enchantment_sfx("lightning")
 static var _ground_hit_burst_frame := -1
 static var _ground_hit_burst_targets: Dictionary[int, Dictionary] = {}
 
@@ -83,14 +96,6 @@ static var _ground_hit_burst_targets: Dictionary[int, Dictionary] = {}
 func _exit_tree() -> void:
 	if EffectScheduler != null and EffectScheduler.has_method("cancel_owner"):
 		EffectScheduler.cancel_owner(self)
-
-
-static func spawn_link_visual(parent: Node, start: Vector2, finish: Vector2) -> void:
-	if start.distance_squared_to(finish) <= 1.0:
-		return
-	var effect := LightningParticleEffect.new()
-	parent.add_child(effect)
-	effect._emit_bolt(start, finish, true)
 
 
 static func spawn(parent: Node, hit_position: Vector2, first_body: Node, weapon: WeaponInstance, damage_event: DamageEvent, direction: Vector2, attachment_item_id: String = "") -> void:

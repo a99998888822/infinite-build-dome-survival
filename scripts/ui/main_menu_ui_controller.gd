@@ -193,14 +193,13 @@ func _setup_menu_atmosphere() -> void:
 
 
 func _on_viewport_resized() -> void:
-	_apply_mobile_background()
+	_layout_background()
 
 
 func _apply_mobile_layout() -> void:
 	if not MobileProfile.is_mobile():
 		return
 	_apply_mobile_menu_metrics()
-	_apply_mobile_background()
 
 
 func _apply_mobile_menu_metrics() -> void:
@@ -220,21 +219,19 @@ func _apply_mobile_menu_metrics() -> void:
 	button_area.custom_minimum_size.y = button_row.get_combined_minimum_size().y
 
 
-func _apply_mobile_background() -> void:
-	if not MobileProfile.is_mobile() or start_page_background == null:
+func _layout_background() -> void:
+	if start_page_background == null or start_page_background.texture == null:
 		return
-	var source := Vector2(960.0, 540.0)
-	if start_page_background.texture != null:
-		source = start_page_background.texture.get_size()
+	var source := start_page_background.texture.get_size()
 	var viewport_size := get_viewport().get_visible_rect().size
-	# Cover the frame, then pin the right and bottom edges. Centering the 2x art
-	# cropped the goblin's raised arm and the ledger; covering the width keeps
-	# the whole 16:9 scene and only trims the cave ceiling.
-	var cover := maxf(viewport_size.x / source.x, viewport_size.y / source.y)
-	var art_size := (source * cover).ceil()
+	var screen_scale := get_viewport().get_stretch_transform().get_scale()
+	var output := (viewport_size * screen_scale).round()
+	var cover := ceilf(maxf(output.x / source.x, output.y / source.y))
+	var art_size := source * cover
 	start_page_background.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	start_page_background.size = art_size
-	start_page_background.position = (viewport_size - art_size).ceil()
+	start_page_background.size = art_size / screen_scale
+	start_page_background.position = ((output - art_size) * 0.5).floor() / screen_scale
+	start_page_background.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 
 func _layout_title_art() -> void:
@@ -610,6 +607,7 @@ func _on_result_back_pressed() -> void:
 
 func _apply_start_page_assets() -> void:
 	_ensure_texture(start_page_background, MAIN_MENU_BACKGROUND_TEXTURE_PATH)
+	_layout_background()
 	if title_art != null:
 		var path := str(L10n.locale_definitions.get(L10n.locale, {}).get("title_texture", MAIN_MENU_TITLE_TEXTURE_PATH))
 		title_art.texture = _load_menu_texture(path)

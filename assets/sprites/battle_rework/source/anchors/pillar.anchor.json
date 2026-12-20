@@ -1,0 +1,28 @@
+{
+  "subject": "sealed ancient stone pillar wrapped in heavy rusty iron chains, standing on a broken stepped base in the grass",
+  "kind": "sprite",
+  "size": 128,
+  "keep": [
+    "weathered stone pillar silhouette",
+    "two crossing heavy iron chains wrapped around the pillar",
+    "chain tails sticking out at lower left, lower right and bottom",
+    "broken stepped stone base",
+    "lit grey-teal left face and dark purple right face"
+  ],
+  "drop": [
+    "background grass and dirt",
+    "grass blades covering the base",
+    "individual chain links below target resolution"
+  ],
+  "colors": [
+    "grey-teal lit stone",
+    "dark purple shadow stone",
+    "rust-brown iron chain",
+    "near-black contours"
+  ],
+  "regions": [
+    {"name": "pillar", "box": [0.15, 0.05, 0.9, 0.95], "detail": "medium"},
+    {"name": "chains", "box": [0.08, 0.1, 0.95, 0.98], "detail": "medium"}
+  ],
+  "faces": []
+}

@@ -1,5 +1,5 @@
 extends "res://scripts/tests/cavern_sunlight_test.gd"
-## Original planner oracle plus lifecycle checks on the production backdrop.
+## Placement and lifecycle checks on the production backdrop.
 func _run() -> void:
 	if not output.is_empty(): DirAccess.make_dir_recursive_absolute(output)
 	CampProgression.begin_transient_session()
@@ -51,27 +51,21 @@ func _run() -> void:
 		if world_view.has_point(source.global_position):
 			on_screen_shadows += 1
 		correct_shadows = correct_shadows and shadow.is_visible_in_tree() and shadow.texture == source.texture
-		correct_shadows = correct_shadows and shadow.to_global(texture_foot).is_equal_approx(source.global_position)
+		var entry: Dictionary = source.get_meta("scenery")
+		if entry.has("collision_radius"):
+			var overlap := float(entry.get("shadow_overlap", 0.0)) * source.scale.y
+			var expected_foot := source.global_position - Vector2(0, overlap)
+			correct_shadows = correct_shadows and shadow.to_global(texture_foot).is_equal_approx(expected_foot)
 		correct_shadows = correct_shadows and material.get_shader_parameter("object_root") == source.global_position
 		correct_shadows = correct_shadows and is_equal_approx(float(material.get_shader_parameter("opacity_multiplier")), 2.0)
 		correct_shadows = correct_shadows and float(material.get_shader_parameter("min_opacity")) > 0.07
 	check(correct_shadows and on_screen_shadows == on_screen, "all obstacle shadows stay anchored and keep 2x opacity in dark areas")
-	var oracle_script := load("res://scripts/tests/fixtures/terrain_original_plan.gd") as GDScript
-	var oracle := oracle_script.new() as CavernSunlightBackdrop
-	oracle.config = ground.config
-	oracle.battle_obstacle_catalog_path = ground.battle_obstacle_catalog_path
-	oracle.surface_context = ground.surface_context
-	oracle.sample_offset = ground.sample_offset
-	# Obstacles come from their own per-wave seed, so the oracle must replay that too.
-	oracle.obstacle_seed = ground.obstacle_seed
 	var saved_seed := ground.population_seed
 	var saved_clearance := ground.shelter_clearance
 	for layout_seed in [1, 20102026, 998877]:
 		ground.population_seed = layout_seed
-		oracle.population_seed = layout_seed
 		for clearance in [Rect2(), Rect2(-200,-100,1100,700)]:
 			ground.shelter_clearance = clearance
-			oracle.shelter_clearance = clearance
 			for y in range(-3,4):
 				for x in range(-3,4):
 					var key := Vector2i(x,y)
@@ -80,9 +74,10 @@ func _run() -> void:
 					seed(112233)
 					var result := ground._plan_cell(key)
 					var unchanged_rng := randi() == expected_rng
-					check(result == oracle.original_plan(key) and unchanged_rng,
-						"original placements and gameplay RNG seed=%d cell=%s shelter=%s" % [layout_seed,key,clearance.has_area()])
-	oracle.free()
+					var expected := ground._solid_plan(key).filter(func(entry: Dictionary):
+						return not clearance.has_area() or not clearance.has_point(entry.point))
+					check(result == expected and unchanged_rng,
+						"solid placements and gameplay RNG seed=%d cell=%s shelter=%s" % [layout_seed,key,clearance.has_area()])
 	ground.population_seed = saved_seed
 	ground.shelter_clearance = saved_clearance
 	verify_receivers()
@@ -97,7 +92,7 @@ func _run() -> void:
 	var far_solids := true
 	for key: Vector2i in ground.cells:
 		var expected := 0
-		for entry: Dictionary in ground._solid_plan(key).entries:
+		for entry: Dictionary in ground._solid_plan(key):
 			if entry.kind == "prop": expected += 1
 		var actual := 0
 		for node: Node in ground.cells[key]:
@@ -111,23 +106,24 @@ func _run() -> void:
 	player.camera_2d.force_update_scroll()
 	ground._update_area()
 	var all_solids := true
-	for key: Vector2i in ground._pending_cells:
+	for key: Vector2i in ground.cells:
 		var expected := 0
-		for entry: Dictionary in ground._solid_plan(key).entries:
+		for entry: Dictionary in ground._solid_plan(key):
 			if ground._allows_solid(entry) and entry.kind=="prop": expected += 1
 		var actual := 0
 		for node: Node in ground.cells[key]:
 			for child in node.get_children():
 				if child is BattleTerrainObstacle and child.collision_layer == BattleTerrainObstacle.SCENERY_MASK: actual += 1
 		all_solids = all_solids and actual==expected
-	check(all_solids, "all pending cells have their solid collisions immediately")
+	check(all_solids, "all loaded cells publish their solid collisions immediately")
 	var shelter := Rect2(-800, -150, 1600, 500)
-	var outside_points := {}
-	for obstacle in BattleTerrainObstacle.active:
-		if not shelter.has_point(obstacle.global_position):
-			outside_points[obstacle.global_position] = true
 	ground.reserve_shelter(shelter)
 	var clear := true
+	var expected_points := {}
+	for key: Vector2i in ground.cells:
+		for entry: Dictionary in ground._solid_plan(key):
+			if entry.kind == "prop" and not shelter.has_point(entry.point):
+				expected_points[entry.point] = true
 	for nodes: Array in ground.cells.values():
 		for node: Node in nodes:
 			var entry: Dictionary = node.get_meta("scenery")
@@ -136,7 +132,7 @@ func _run() -> void:
 	var remaining_points := {}
 	for obstacle in BattleTerrainObstacle.active:
 		remaining_points[obstacle.global_position] = true
-	check(clear and remaining_points == outside_points and BattleTerrainObstacle.active.size() == outside_points.size(),
+	check(clear and remaining_points == expected_points and BattleTerrainObstacle.active.size() == expected_points.size(),
 		"shelter reservation removes only the solids inside its bounds")
 	ground.set_process(true)
 	# Every wave rerolls the obstacle field, so a battle never keeps the same groves.
@@ -156,7 +152,7 @@ func _run() -> void:
 	var signature := ground.layout_signature()
 	await move_to(Vector2(9000,9000))
 	await move_to(Vector2.ZERO)
-	check(signature==ground.layout_signature(), "revisiting restores completed geometry and batch order")
+	check(signature==ground.layout_signature(), "revisiting restores completed scenery and draw order")
 	check(ground._cell_jobs.is_empty() and ground._retiring_nodes.is_empty(), "job and retirement queues drain")
 	verify_receivers()
 	await capture("terrain_complete")

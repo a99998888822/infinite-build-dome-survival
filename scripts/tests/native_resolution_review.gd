@@ -96,9 +96,11 @@ func run() -> void:
 	for size in [Vector2i(1920,1080),Vector2i(2560,1440),Vector2i(1280,720)]:
 		get_tree().root.size = size
 		await frames(6)
-		check(game._world_viewport.size==Vector2i(1920,1080),"world pixel budget independent of window "+str(size))
-		check(get_tree().root.content_scale_size==Vector2i(1920,1080),"HUD and world share the native canvas")
-		check(player.sprite.get_global_transform_with_canvas().get_scale().is_equal_approx(Vector2.ONE),"one source pixel per world pixel")
+		var viewport := get_viewport()
+		var output_size := (viewport.get_visible_rect().size * viewport.get_stretch_transform().get_scale()).round()
+		check(Vector2(game._world_viewport.size)==output_size,"world uses native output pixels "+str(size))
+		check(get_tree().root.content_scale_size==Vector2i(960,540),"HUD design base stays fixed")
+		check(player.sprite.get_global_transform_with_canvas().get_scale().is_equal_approx(Vector2.ONE),"player keeps authored world scale")
 	get_tree().root.size = Vector2i(1920,1080)
 	await frames()
 	var control := battle.active_controller
@@ -148,7 +150,7 @@ func run() -> void:
 	overlay = OVERLAY.new()
 	layer.add_child(overlay)
 	# Draw above the horizon/HUD using the same world-to-canvas presentation.
-	overlay.scale = get_viewport().get_visible_rect().size/Vector2(GameRoot.WORLD_RENDER_SIZE)
+	overlay.scale = get_viewport().get_visible_rect().size/game._world_viewport.get_visible_rect().size
 	overlay.player = player
 	overlay.enemies = enemies
 	overlay.ground = ground

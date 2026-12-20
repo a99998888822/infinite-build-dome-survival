@@ -1,0 +1,23 @@
+{
+  "subject": "small cluster of tall grass blades next to a rounded grey rock with a lit teal top face, cut with generous grass margin",
+  "kind": "sprite",
+  "size": 72,
+  "keep": [
+    "tall grass tuft with dark contour blades",
+    "rounded grey-purple rock beside it with lit teal top face"
+  ],
+  "drop": [
+    "meadow grass and dirt margin around the tuft",
+    "JPEG noise"
+  ],
+  "colors": [
+    "muted olive grass green",
+    "grey-teal lit stone",
+    "dark purple stone shadow",
+    "near-black contours"
+  ],
+  "regions": [
+    {"name": "tuft", "box": [0.0, 0.0, 1.0, 1.0], "detail": "medium"}
+  ],
+  "faces": []
+}

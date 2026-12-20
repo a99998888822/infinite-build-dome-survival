@@ -21,6 +21,7 @@ const STATE_START_PAGE: String = "start_page"
 const STATE_CHARACTER_SELECT: String = "character_select"
 const STATE_BATTLE_PREPARE: String = "battle_prepare"
 const STATE_WAVE_COMBAT: String = "wave_combat"
+const STATE_FREE_COMBAT: String = "free_combat"
 const STATE_SHARED_REWARD_SHOP_POPUP: String = "shared_reward_shop_popup"
 const STATE_WAVE_END_ABSORB: String = "wave_end_absorb"
 const STATE_BUNKER_SETTLEMENT: String = "bunker_settlement"
@@ -51,6 +52,7 @@ var battle_resolved: bool = false
 var _pending_death_run_id := ""
 
 var _resume_state_after_modal: String = STATE_START_PAGE
+var free_combat_quick_enchantment := false
 var _quick_enchantment_return := STATE_WAVE_COMBAT
 var _utility_resume_state: String = STATE_START_PAGE
 var _utility_resume_paused: bool = false
@@ -168,8 +170,6 @@ func confirm_character_selection(defer_start: bool = false) -> bool:
 	var character := DataRegistry.get_record("characters", current_character_id)
 	if character.is_empty() or not character.get("enabled", true) or character.get("release_locked", false):
 		return false
-	if _bound_loadout.program_bow_enabled:
-		current_start_weapon_ids.assign([ProgramBow.ID, ProgramDagger.ID])
 
 	var player_ok := _bound_player.initialize_from_character(current_character_id, current_outgame_modifiers, current_start_weapon_ids)
 	var loadout_ok: bool = _bound_loadout.initialize(_bound_player, _bound_wave_manager.finance_system if _bound_wave_manager != null else null)
@@ -473,10 +473,11 @@ func close_shop_popup() -> void:
 
 
 func can_open_quick_enchantment() -> bool:
+	if current_state == STATE_FREE_COMBAT:
+		return current_mode == MODE_BATTLE and not battle_resolved and not _transaction_busy and free_combat_quick_enchantment
 	return current_mode == MODE_BATTLE and not battle_resolved and not _transaction_busy \
 		and current_state in [STATE_WAVE_COMBAT, STATE_BATTLE_PREPARE] \
-		and ((_bound_loadout != null and _bound_loadout.program_bow_enabled) \
-			or CampProgression.get_upgrade_option_level("camp_upgrade_quick_shop") > 0)
+		and CampProgression.get_upgrade_option_level("camp_upgrade_quick_shop") > 0
 
 
 func request_quick_enchantment() -> bool:
@@ -499,7 +500,7 @@ func close_quick_enchantment() -> void:
 func request_esc_overlay() -> void:
 	if current_mode != MODE_BATTLE or battle_resolved or _transaction_busy:
 		return
-	if current_state not in [STATE_WAVE_COMBAT, STATE_BATTLE_PREPARE, STATE_FINANCE_POPUP]:
+	if current_state not in [STATE_FREE_COMBAT, STATE_WAVE_COMBAT, STATE_BATTLE_PREPARE, STATE_FINANCE_POPUP]:
 		return
 	_resume_state_after_modal = current_state
 	clear_stat_preview()
@@ -522,7 +523,7 @@ func can_open_battle_utility(page: String) -> bool:
 	if current_mode != MODE_BATTLE or battle_resolved or _transaction_busy:
 		return false
 	if page in ["settings", "encyclopedia"]:
-		return current_state in [STATE_WAVE_COMBAT, STATE_BATTLE_PREPARE, STATE_ESC_OVERLAY, STATE_SHARED_REWARD_SHOP_POPUP, STATE_FINANCE_POPUP, STATE_SHOP_POPUP, STATE_WAVE_CHALLENGE]
+		return current_state in [STATE_FREE_COMBAT, STATE_WAVE_COMBAT, STATE_BATTLE_PREPARE, STATE_ESC_OVERLAY, STATE_SHARED_REWARD_SHOP_POPUP, STATE_FINANCE_POPUP, STATE_SHOP_POPUP, STATE_WAVE_CHALLENGE]
 	return false
 
 

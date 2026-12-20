@@ -95,7 +95,7 @@ func _on_modal_requested(state: String, payload: Dictionary) -> void:
 	_settings_view.visible = not is_encyclopedia
 	if is_encyclopedia:
 		var source := str(payload.get("return_state", ""))
-		_close_button.text = "ui.common.return_to_battle" if source in [MainFlowCoordinator.STATE_WAVE_COMBAT, MainFlowCoordinator.STATE_BATTLE_PREPARE] else "ui.common.back"
+		_close_button.text = "ui.common.return_to_battle" if source in [MainFlowCoordinator.STATE_FREE_COMBAT, MainFlowCoordinator.STATE_WAVE_COMBAT, MainFlowCoordinator.STATE_BATTLE_PREPARE] else "ui.common.back"
 		_refresh_entries()
 	else:
 		_settings_view.open_page(true)

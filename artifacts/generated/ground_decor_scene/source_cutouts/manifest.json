@@ -1,0 +1,1454 @@
+[
+  {
+    "file": "raw1/001_reeds_left.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      23,
+      715,
+      200,
+      877
+    ],
+    "fill": 0.159
+  },
+  {
+    "file": "raw1/002_mushrooms_left.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      140,
+      875,
+      261,
+      1079
+    ],
+    "fill": 0.318
+  },
+  {
+    "file": "raw1/003_moss_slab_stack.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      338,
+      1001,
+      780,
+      1278
+    ],
+    "fill": 0.495
+  },
+  {
+    "file": "raw1/004_pond_left.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      810,
+      675,
+      1769,
+      1164
+    ],
+    "fill": 0.496
+  },
+  {
+    "file": "raw1/005_pebble_left.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      754,
+      1827,
+      913,
+      1930
+    ],
+    "fill": 0.269
+  },
+  {
+    "file": "raw1/006_pebble_center.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      2210,
+      1360,
+      2386,
+      1461
+    ],
+    "fill": 0.226
+  },
+  {
+    "file": "raw1/007_pebble_small.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      3316,
+      1021,
+      3399,
+      1097
+    ],
+    "fill": 0.212
+  },
+  {
+    "file": "raw1/008_pebble_far_right.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      5925,
+      823,
+      6048,
+      922
+    ],
+    "fill": 0.171
+  },
+  {
+    "file": "raw1/009_pebble_lower_right.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      5672,
+      2031,
+      5846,
+      2136
+    ],
+    "fill": 0.237
+  },
+  {
+    "file": "raw1/010_mushroom_single.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      3067,
+      630,
+      3178,
+      737
+    ],
+    "fill": 0.346
+  },
+  {
+    "file": "raw1/011_fern_left.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      156,
+      1580,
+      533,
+      1833
+    ],
+    "fill": 0.417
+  },
+  {
+    "file": "raw1/012_fern_mushroom_flowers.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      4052,
+      2217,
+      4453,
+      2524
+    ],
+    "fill": 0.328
+  },
+  {
+    "file": "raw1/013_purple_flowers_upper.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      3717,
+      915,
+      3854,
+      1047
+    ],
+    "fill": 0.133
+  },
+  {
+    "file": "raw1/014_purple_flowers_lower.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      2012,
+      2313,
+      2201,
+      2499
+    ],
+    "fill": 0.43
+  },
+  {
+    "file": "raw1/015_clover_blooms.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      5894,
+      1281,
+      6169,
+      1534
+    ],
+    "fill": 0.259
+  },
+  {
+    "file": "raw1/016_brown_mushroom_trio.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      5583,
+      1388,
+      5840,
+      1548
+    ],
+    "fill": 0.251
+  },
+  {
+    "file": "raw1/017_brown_mushroom_low.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      527,
+      2404,
+      718,
+      2520
+    ],
+    "fill": 0.388
+  },
+  {
+    "file": "raw1/018_white_flowers.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      5540,
+      2160,
+      5704,
+      2319
+    ],
+    "fill": 0.141
+  },
+  {
+    "file": "raw1/019_flat_moss_slab.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      3669,
+      1405,
+      3986,
+      1593
+    ],
+    "fill": 0.492
+  },
+  {
+    "file": "raw1/020_flat_moss_slab_lower.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      5088,
+      2016,
+      5452,
+      2190
+    ],
+    "fill": 0.499
+  },
+  {
+    "file": "raw1/021_moss_clump.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      5345,
+      1966,
+      5547,
+      2046
+    ],
+    "fill": 0.523
+  },
+  {
+    "file": "raw1/022_leaf_pile_upper.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      5109,
+      512,
+      5622,
+      746
+    ],
+    "fill": 0.373
+  },
+  {
+    "file": "raw1/023_leaf_pile_lower.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      1064,
+      2184,
+      1658,
+      2493
+    ],
+    "fill": 0.253
+  },
+  {
+    "file": "raw1/024_loose_leaf_left.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      359,
+      2043,
+      429,
+      2093
+    ],
+    "fill": 0.231
+  },
+  {
+    "file": "raw1/025_loose_leaf_ochre.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      664,
+      2169,
+      737,
+      2214
+    ],
+    "fill": 0.245
+  },
+  {
+    "file": "raw1/026_loose_leaf_path.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      2318,
+      624,
+      2377,
+      670
+    ],
+    "fill": 0.143
+  },
+  {
+    "file": "raw1/027_loose_leaf_green.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      2422,
+      798,
+      2480,
+      843
+    ],
+    "fill": 0.119
+  },
+  {
+    "file": "raw1/028_loose_leaf_russet.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      2786,
+      761,
+      2848,
+      807
+    ],
+    "fill": 0.169
+  },
+  {
+    "file": "raw1/029_loose_leaf_pond.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      4244,
+      1422,
+      4317,
+      1463
+    ],
+    "fill": 0.184
+  },
+  {
+    "file": "raw1/030_loose_leaf_mushroom.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      5445,
+      1489,
+      5543,
+      1545
+    ],
+    "fill": 0.222
+  },
+  {
+    "file": "raw1/031_pond_right.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      3998,
+      1002,
+      4751,
+      1372
+    ],
+    "fill": 0.335
+  },
+  {
+    "file": "raw1/032_pond_lower.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      2734,
+      1762,
+      3752,
+      2284
+    ],
+    "fill": 0.405
+  },
+  {
+    "file": "raw1/033_bank_stone_right.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      4788,
+      1396,
+      4900,
+      1479
+    ],
+    "fill": 0.359
+  },
+  {
+    "file": "raw1/034_wet_stones_lower.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      3144,
+      2349,
+      3237,
+      2462
+    ],
+    "fill": 0.206
+  },
+  {
+    "file": "raw1/035_dry_reeds_upper.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      3577,
+      413,
+      3838,
+      695
+    ],
+    "fill": 0.4
+  },
+  {
+    "file": "raw1/036_cattails_upper.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      3848,
+      465,
+      3997,
+      664
+    ],
+    "fill": 0.178
+  },
+  {
+    "file": "raw1/037_dry_grass_left.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      70,
+      2036,
+      303,
+      2245
+    ],
+    "fill": 0.4
+  },
+  {
+    "file": "raw1/038_dry_grass_pair.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      202,
+      2147,
+      586,
+      2451
+    ],
+    "fill": 0.415
+  },
+  {
+    "file": "raw1/039_dry_grass_right.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      5841,
+      2284,
+      6196,
+      2642
+    ],
+    "fill": 0.256
+  },
+  {
+    "file": "raw1/040_pink_petals.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      1825,
+      2213,
+      1884,
+      2344
+    ],
+    "fill": 0.158
+  },
+  {
+    "file": "raw1/041_bank_pebble_left.png",
+    "source": "scene_concept_raw.jpg",
+    "box": [
+      762,
+      1226,
+      843,
+      1293
+    ],
+    "fill": 0.461
+  },
+  {
+    "file": "raw2/042_pebble_upper_left.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      614,
+      587,
+      841,
+      775
+    ],
+    "fill": 0.424
+  },
+  {
+    "file": "raw2/043_pebble_mid_right.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      5886,
+      872,
+      6059,
+      970
+    ],
+    "fill": 0.204
+  },
+  {
+    "file": "raw2/044_pebble_lower_left.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      752,
+      1850,
+      923,
+      1951
+    ],
+    "fill": 0.241
+  },
+  {
+    "file": "raw2/045_pebble_center.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2235,
+      1392,
+      2406,
+      1491
+    ],
+    "fill": 0.233
+  },
+  {
+    "file": "raw2/046_pebble_lower_right.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      5672,
+      2049,
+      5835,
+      2153
+    ],
+    "fill": 0.265
+  },
+  {
+    "file": "raw2/047_rock_cluster_right.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      4338,
+      1112,
+      4609,
+      1339
+    ],
+    "fill": 0.401
+  },
+  {
+    "file": "raw2/048_rock_cluster_lower.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3013,
+      2043,
+      3403,
+      2330
+    ],
+    "fill": 0.325
+  },
+  {
+    "file": "raw2/049_moss_patch_lower.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1029,
+      2259,
+      1364,
+      2471
+    ],
+    "fill": 0.497
+  },
+  {
+    "file": "raw2/050_moss_stone.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1301,
+      826,
+      1448,
+      936
+    ],
+    "fill": 0.642
+  },
+  {
+    "file": "raw2/051_stone_path.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1336,
+      742,
+      2904,
+      1382
+    ],
+    "fill": 0.302
+  },
+  {
+    "file": "raw2/052_slab_moss_a.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1421,
+      727,
+      1759,
+      931
+    ],
+    "fill": 0.6
+  },
+  {
+    "file": "raw2/053_slab_moss_c.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1871,
+      872,
+      2266,
+      1097
+    ],
+    "fill": 0.594
+  },
+  {
+    "file": "raw2/054_slab_moss_d.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2337,
+      1033,
+      2841,
+      1320
+    ],
+    "fill": 0.592
+  },
+  {
+    "file": "raw2/055_rune_square_left.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      670,
+      1119,
+      895,
+      1277
+    ],
+    "fill": 0.544
+  },
+  {
+    "file": "raw2/056_rune_square_near_path.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1397,
+      955,
+      1622,
+      1072
+    ],
+    "fill": 0.342
+  },
+  {
+    "file": "raw2/057_rune_square_middle.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1900,
+      1197,
+      2122,
+      1345
+    ],
+    "fill": 0.501
+  },
+  {
+    "file": "raw2/058_rune_shard_upper.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2711,
+      927,
+      2860,
+      1053
+    ],
+    "fill": 0.502
+  },
+  {
+    "file": "raw2/059_rune_shard_lower.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2598,
+      1422,
+      2755,
+      1559
+    ],
+    "fill": 0.516
+  },
+  {
+    "file": "raw2/060_rune_shard_right.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3141,
+      1092,
+      3309,
+      1221
+    ],
+    "fill": 0.528
+  },
+  {
+    "file": "raw2/061_rune_square_lower_right.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3394,
+      1433,
+      3613,
+      1586
+    ],
+    "fill": 0.462
+  },
+  {
+    "file": "raw2/062_rune_square_far_right.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3651,
+      1330,
+      3871,
+      1493
+    ],
+    "fill": 0.515
+  },
+  {
+    "file": "raw2/063_crystal_pair.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1062,
+      861,
+      1154,
+      954
+    ],
+    "fill": 0.276
+  },
+  {
+    "file": "raw2/064_crystal_with_stones.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      960,
+      999,
+      1200,
+      1132
+    ],
+    "fill": 0.24
+  },
+  {
+    "file": "raw2/065_crystal_center.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1700,
+      1093,
+      1790,
+      1197
+    ],
+    "fill": 0.267
+  },
+  {
+    "file": "raw2/066_crystal_low.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1209,
+      1827,
+      1280,
+      1922
+    ],
+    "fill": 0.233
+  },
+  {
+    "file": "raw2/067_mushroom_pair_left.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      455,
+      1205,
+      607,
+      1334
+    ],
+    "fill": 0.457
+  },
+  {
+    "file": "raw2/068_mushroom_pair_small.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1203,
+      956,
+      1310,
+      1050
+    ],
+    "fill": 0.359
+  },
+  {
+    "file": "raw2/069_mushroom_pair_upper.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2969,
+      488,
+      3148,
+      652
+    ],
+    "fill": 0.41
+  },
+  {
+    "file": "raw2/070_mushroom_trio.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      4941,
+      546,
+      5106,
+      709
+    ],
+    "fill": 0.381
+  },
+  {
+    "file": "raw2/071_mushroom_pair_right.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      4256,
+      1059,
+      4386,
+      1190
+    ],
+    "fill": 0.297
+  },
+  {
+    "file": "raw2/072_flowers_star.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1804,
+      643,
+      1957,
+      803
+    ],
+    "fill": 0.185
+  },
+  {
+    "file": "raw2/073_flowers_purple.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3963,
+      1071,
+      4247,
+      1256
+    ],
+    "fill": 0.226
+  },
+  {
+    "file": "raw2/074_flowers_lower.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3413,
+      2232,
+      3625,
+      2436
+    ],
+    "fill": 0.146
+  },
+  {
+    "file": "raw2/075_stump.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      5079,
+      602,
+      5242,
+      781
+    ],
+    "fill": 0.357
+  },
+  {
+    "file": "raw2/076_twig_upper.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      4050,
+      690,
+      4265,
+      839
+    ],
+    "fill": 0.256
+  },
+  {
+    "file": "raw2/077_twig_left.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1206,
+      1890,
+      1465,
+      2032
+    ],
+    "fill": 0.208
+  },
+  {
+    "file": "raw2/078_twig_lower_a.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2061,
+      2295,
+      2272,
+      2454
+    ],
+    "fill": 0.25
+  },
+  {
+    "file": "raw2/079_twig_lower_b.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2387,
+      2460,
+      2559,
+      2563
+    ],
+    "fill": 0.187
+  },
+  {
+    "file": "raw2/080_twig_lower_c.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2618,
+      2485,
+      2716,
+      2583
+    ],
+    "fill": 0.155
+  },
+  {
+    "file": "raw2/081_leaf_left.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      416,
+      1700,
+      508,
+      1772
+    ],
+    "fill": 0.335
+  },
+  {
+    "file": "raw2/082_leaf_left_late.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      842,
+      2057,
+      939,
+      2133
+    ],
+    "fill": 0.388
+  },
+  {
+    "file": "raw2/083_leaf_ochre_left.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1422,
+      2059,
+      1498,
+      2138
+    ],
+    "fill": 0.327
+  },
+  {
+    "file": "raw2/084_leaf_middle.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1971,
+      1909,
+      2083,
+      1986
+    ],
+    "fill": 0.325
+  },
+  {
+    "file": "raw2/085_leaf_upper.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3776,
+      641,
+      3881,
+      717
+    ],
+    "fill": 0.36
+  },
+  {
+    "file": "raw2/086_leaf_upper_ochre.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      4323,
+      730,
+      4387,
+      797
+    ],
+    "fill": 0.314
+  },
+  {
+    "file": "raw2/087_leaf_upper_russet.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2881,
+      732,
+      2986,
+      802
+    ],
+    "fill": 0.344
+  },
+  {
+    "file": "raw2/088_leaf_upper_folded.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3054,
+      765,
+      3155,
+      832
+    ],
+    "fill": 0.372
+  },
+  {
+    "file": "raw2/089_leaf_small_yellow.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      4525,
+      1836,
+      4613,
+      1886
+    ],
+    "fill": 0.243
+  },
+  {
+    "file": "raw2/090_leaf_lower_yellow.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3576,
+      1994,
+      3677,
+      2071
+    ],
+    "fill": 0.286
+  },
+  {
+    "file": "raw2/091_leaf_lower_russet.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2795,
+      2215,
+      2892,
+      2289
+    ],
+    "fill": 0.335
+  },
+  {
+    "file": "raw2/092_leaf_lower_gold.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3016,
+      2253,
+      3101,
+      2330
+    ],
+    "fill": 0.414
+  },
+  {
+    "file": "raw2/093_leaf_bottom.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2667,
+      2321,
+      2748,
+      2418
+    ],
+    "fill": 0.339
+  },
+  {
+    "file": "raw2/094_tall_leaves_left.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      188,
+      684,
+      488,
+      942
+    ],
+    "fill": 0.381
+  },
+  {
+    "file": "raw2/095_dry_grass_lower.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3960,
+      2077,
+      4306,
+      2449
+    ],
+    "fill": 0.445
+  },
+  {
+    "file": "raw2/096_crystal_wall_cluster.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1648,
+      319,
+      1765,
+      431
+    ],
+    "fill": 0.225
+  },
+  {
+    "file": "raw2/097_crystal_wall_single.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3066,
+      349,
+      3121,
+      427
+    ],
+    "fill": 0.219
+  },
+  {
+    "file": "raw2/098_slab_moss_b.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      1591,
+      857,
+      1914,
+      1029
+    ],
+    "fill": 0.546
+  },
+  {
+    "file": "raw2/099_moss_shards_path.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2185,
+      1092,
+      2412,
+      1212
+    ],
+    "fill": 0.394
+  },
+  {
+    "file": "raw2/100_moss_shards_path_lower.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      2583,
+      1274,
+      2780,
+      1362
+    ],
+    "fill": 0.128
+  },
+  {
+    "file": "raw2/101_leaf_back.png",
+    "source": "scene_concept_raw2.jpg",
+    "box": [
+      3609,
+      488,
+      3693,
+      542
+    ],
+    "fill": 0.327
+  },
+  {
+    "file": "raw3/102_rune_ring.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      561,
+      648,
+      1619,
+      1284
+    ],
+    "fill": 0.256
+  },
+  {
+    "file": "raw3/103_standing_rune.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      316,
+      943,
+      437,
+      1163
+    ],
+    "fill": 0.426
+  },
+  {
+    "file": "raw3/104_loose_rune_upper.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      1635,
+      742,
+      1796,
+      819
+    ],
+    "fill": 0.289
+  },
+  {
+    "file": "raw3/105_loose_rune_lower.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      1395,
+      1213,
+      1569,
+      1371
+    ],
+    "fill": 0.524
+  },
+  {
+    "file": "raw3/106_pottery_scatter.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      2153,
+      1253,
+      2744,
+      1668
+    ],
+    "fill": 0.233
+  },
+  {
+    "file": "raw3/107_pottery_a.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      2151,
+      1248,
+      2337,
+      1399
+    ],
+    "fill": 0.64
+  },
+  {
+    "file": "raw3/108_pottery_b.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      2390,
+      1299,
+      2577,
+      1418
+    ],
+    "fill": 0.45
+  },
+  {
+    "file": "raw3/109_pottery_c.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      2247,
+      1459,
+      2480,
+      1586
+    ],
+    "fill": 0.435
+  },
+  {
+    "file": "raw3/110_pottery_d.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      2563,
+      1452,
+      2745,
+      1563
+    ],
+    "fill": 0.507
+  },
+  {
+    "file": "raw3/111_pottery_e.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      2203,
+      1607,
+      2308,
+      1683
+    ],
+    "fill": 0.343
+  },
+  {
+    "file": "raw3/112_acorn_center.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      2732,
+      936,
+      2848,
+      1040
+    ],
+    "fill": 0.514
+  },
+  {
+    "file": "raw3/113_acorn_upper_right.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      5930,
+      862,
+      6048,
+      968
+    ],
+    "fill": 0.523
+  },
+  {
+    "file": "raw3/114_acorn_group_left.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      732,
+      1837,
+      938,
+      1966
+    ],
+    "fill": 0.406
+  },
+  {
+    "file": "raw3/115_acorn_group_right.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      5672,
+      2030,
+      5851,
+      2154
+    ],
+    "fill": 0.391
+  },
+  {
+    "file": "raw3/116_acorn_lower.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      3044,
+      2408,
+      3122,
+      2480
+    ],
+    "fill": 0.231
+  },
+  {
+    "file": "raw3/117_shell_lower.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      3204,
+      2316,
+      3294,
+      2394
+    ],
+    "fill": 0.4
+  },
+  {
+    "file": "raw3/118_fissure_upper.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      5050,
+      642,
+      5557,
+      944
+    ],
+    "fill": 0.068
+  },
+  {
+    "file": "raw3/119_fissure_middle.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      4078,
+      1122,
+      4630,
+      1529
+    ],
+    "fill": 0.083
+  },
+  {
+    "file": "raw3/120_fissure_lower.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      1189,
+      2123,
+      1735,
+      2434
+    ],
+    "fill": 0.088
+  },
+  {
+    "file": "raw3/121_dandelions_pair.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      5048,
+      972,
+      5285,
+      1218
+    ],
+    "fill": 0.313
+  },
+  {
+    "file": "raw3/122_dandelion_small.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      5356,
+      1555,
+      5469,
+      1737
+    ],
+    "fill": 0.319
+  },
+  {
+    "file": "raw3/123_dandelion_tall.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      4960,
+      1675,
+      5112,
+      1978
+    ],
+    "fill": 0.277
+  },
+  {
+    "file": "raw3/124_yellow_flowers_pair.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      5536,
+      1142,
+      5771,
+      1335
+    ],
+    "fill": 0.375
+  },
+  {
+    "file": "raw3/125_yellow_flowers_lower.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      5183,
+      2012,
+      5376,
+      2204
+    ],
+    "fill": 0.301
+  },
+  {
+    "file": "raw3/126_blue_flowers_cluster.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      2964,
+      2072,
+      3228,
+      2321
+    ],
+    "fill": 0.265
+  },
+  {
+    "file": "raw3/127_blue_flowers_left.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      2031,
+      2263,
+      2200,
+      2458
+    ],
+    "fill": 0.283
+  },
+  {
+    "file": "raw3/128_blue_flowers_pair.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      2440,
+      2456,
+      2690,
+      2620
+    ],
+    "fill": 0.265
+  },
+  {
+    "file": "raw3/129_blue_flower_single.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      3399,
+      2246,
+      3477,
+      2326
+    ],
+    "fill": 0.151
+  },
+  {
+    "file": "raw3/130_seed_stalk_upper.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      3056,
+      457,
+      3228,
+      765
+    ],
+    "fill": 0.354
+  },
+  {
+    "file": "raw3/131_seed_stalk_left.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      363,
+      1686,
+      506,
+      1968
+    ],
+    "fill": 0.264
+  },
+  {
+    "file": "raw3/132_seed_stalk_lower.png",
+    "source": "scene_concept_raw3.jpg",
+    "box": [
+      3487,
+      1856,
+      3639,
+      2160
+    ],
+    "fill": 0.287
+  }
+]

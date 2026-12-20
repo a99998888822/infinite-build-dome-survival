@@ -1,0 +1,3 @@
+﻿screenshot grass #1f301a(90%) #192317(8%) #3e4c39(2%) | dirt #3e3725(69%) #4a422f(19%) #2e291f(12%) | mean RGB [39.7 45.4 36. ]
+r04_graded grass #1f301a(91%) #192317(6%) #354330(2%) | dirt #3e3725(70%) #4a422f(18%) #302b20(12%) | mean RGB [39.8 45.2 33.6]
+grass px frac 0.513 dirt px frac 0.218

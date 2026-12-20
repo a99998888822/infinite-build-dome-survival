@@ -1,0 +1,31 @@
+{
+  "subject": "sealed stone door slab and chained rune boulder sitting in a brown dirt ravine with a grassy ridge, cut with generous grass margin",
+  "kind": "sprite",
+  "size": 372,
+  "keep": [
+    "stone door slab with purple crystal rune",
+    "large purple rune boulder crossed by two rust-iron chains",
+    "brown dirt ravine ridge with grassy top edge and grassy front edge",
+    "small grass tufts at the base of the door and boulder"
+  ],
+  "drop": [
+    "meadow grass margin around the ravine",
+    "fine dirt speckles and JPEG noise"
+  ],
+  "colors": [
+    "grey-teal stone",
+    "dark purple stone shadow",
+    "crystal purple rune",
+    "rust-brown iron chain",
+    "earthy brown ravine dirt",
+    "muted grass green",
+    "near-black contours"
+  ],
+  "regions": [
+    {"name": "margin", "box": [0.0, 0.0, 1.0, 1.0], "detail": "coarse"},
+    {"name": "ravine", "box": [0.05, 0.15, 0.97, 0.97], "detail": "medium"},
+    {"name": "door", "box": [0.19, 0.24, 0.33, 0.87], "detail": "fine"},
+    {"name": "boulder", "box": [0.62, 0.35, 0.77, 0.82], "detail": "fine"}
+  ],
+  "faces": []
+}

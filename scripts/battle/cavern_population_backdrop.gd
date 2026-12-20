@@ -1,6 +1,6 @@
 extends CavernMeadowBackdrop
 class_name CavernPopulationBackdrop
-## Approved cavern population, terrain-matched grass and base-sorted props.
+## Approved cavern population, base-sorted props and obstacle streaming.
 const LANDMARK_STEP := Vector2(1850,1100)
 const BATTLE_OBSTACLE_SCALE := 2.0
 # --- Obstacle clusters --------------------------------------------------------------
@@ -20,10 +20,6 @@ const OBSTACLE_CLUSTER_WEIGHTS: Array[float] = [3.0, 5.0, 10.0, 5.0]
 const BATTLE_OPENING_HALF_SIZE := Vector2(960.0, 540.0)
 # How far a cluster's trees can reach from its anchor; block scans grow by this.
 const OBSTACLE_CLUSTER_REACH := 380.0
-# Large, changing grass draws can crash Godot's ANGLE/D3D11 renderer.
-# Keep each draw bounded while preserving the complete logical depth band.
-const MAX_GRASS_BATCH_INSTANCES := 128
-const GRASS_SHADER = preload("res://shaders/battle/cavern_grass_batch.gdshader")
 const OCCLUSION_SHADER = preload("res://shaders/battle/cavern_player_occlusion.gdshader")
 const ENEMY_OCCLUSION = preload("res://scripts/battle/cavern_enemy_occlusion.gd")
 # Zero requests a fresh per-battle seed; explicit seeds reproduce review layouts.
@@ -31,11 +27,6 @@ const ENEMY_OCCLUSION = preload("res://scripts/battle/cavern_enemy_occlusion.gd"
 ## Obstacle seed for the current wave. Zero derives it from `population_seed`, so a battle
 ## starts from a random layout and every wave rerolls it (see `reroll_obstacles`).
 var obstacle_seed := 0
-var grass_atlas: ImageTexture
-var _grass_quad: QuadMesh
-var grass_bottoms: Array[float] = []
-var grass_material: ShaderMaterial
-var grass_cells: Dictionary = {}
 var peak_cells := 0
 var profile_enabled := false
 var update_profile: Array[Dictionary] = []
@@ -53,7 +44,7 @@ func _init() -> void:
 	scenery_config_path = "res://data_config/cavern_meadow_battlefield.json"
 
 func _stream_margin() -> float:
-	# Cover a 320 px dash while the next grass strip is being built.
+	# Cover a 320 px dash while the next scenery cells stream.
 	return 400.0
 
 func _setup() -> void:
@@ -62,24 +53,10 @@ func _setup() -> void:
 		var seed_rng := RandomNumberGenerator.new()
 		seed_rng.randomize()
 		population_seed = maxi(1, seed_rng.randi())
-	# Build a tiny runtime atlas from the accepted, unmodified grass sprites.
-	var sheet := Image.create(128,32,false,Image.FORMAT_RGBA8)
-	var rows: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(scenery_config_path))
-	for index in rows.grass.size():
-		var texture: Texture2D = load(rows.grass[index].texture)
-		var source := texture.get_image()
-		if source.is_compressed(): source.decompress()
-		source.convert(Image.FORMAT_RGBA8)
-		grass_bottoms.append(float(source.get_used_rect().end.y))
-		sheet.blit_rect(source,Rect2i(0,0,32,32),Vector2i(index*32,0))
-	grass_atlas = ImageTexture.create_from_image(sheet)
-	grass_material = ShaderMaterial.new()
-	grass_material.shader = GRASS_SHADER
-	_obstacle_rng.randomize()
 	super._setup()
 	# Ground litter reads its alpha bounds for the fixed shadow under each piece, so its
 	# textures warm with the rest instead of loading on the first streamed cell.
-	for group in [config.props, config.rubble, config.grass, config.get("ground_decor", [])]:
+	for group in [config.props, config.rubble, config.get("ground_decor", [])]:
 		for row: Dictionary in group: _bounds_to_warm.append(row.texture)
 
 ## The wave manager hands itself over here; every new wave rerolls the obstacle field.
@@ -206,7 +183,6 @@ func reroll_obstacles() -> void:
 		_retire_cell(key)
 	cells.clear()
 	_cell_jobs.clear()
-	grass_cells.clear()
 	_pending_cells.clear()
 	# Clearing the rect forces `_update_area` to plan and stream every cell again.
 	cell_rect = Rect2i()
@@ -218,7 +194,7 @@ func _on_wave_started(_wave_id: String, _duration_seconds: int) -> void:
 	reroll_obstacles()
 
 
-func _solid_plan(key: Vector2i) -> Dictionary:
+func _solid_plan(key: Vector2i) -> Array[Dictionary]:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(key.x*73856093 ^ key.y*19349663 ^ population_seed ^ 14102026)
 	var origin := Vector2(key)*CELL
@@ -227,10 +203,7 @@ func _solid_plan(key: Vector2i) -> Dictionary:
 		# Cluster field: a cell owns the trees whose bases land inside it, so the field is
 		# continuous across cell borders and every wave can reroll it.
 		var seed_value := _obstacle_seed_value()
-		plan.assign(_obstacles_in(Rect2(origin, CELL), seed_value))
-		# Grass placement keeps clear of the neighbouring trunks too.
-		var nearby := _obstacles_in(Rect2(origin - CELL * 0.5, CELL * 2.0), seed_value)
-		return {"entries":plan,"nearby":nearby,"rng":rng}
+		return _obstacles_in(Rect2(origin, CELL), seed_value)
 	var nearby := _nearby_landmarks(origin+CELL*.5)
 	for entry: Dictionary in nearby:
 		if Vector2i((entry.point/CELL).floor())==key: plan.append(entry)
@@ -248,98 +221,7 @@ func _solid_plan(key: Vector2i) -> Dictionary:
 		previous_index = index
 		var factor := 1.0 if index<2 else rng.randf_range(.85,1.16)
 		plan.append(_placement("rubble",index,point,factor,rng.randf()<.5))
-	return {"entries":plan,"rng":rng,"nearby":nearby}
-
-func _plan_cell(key: Vector2i) -> Array[Dictionary]:
-	# Synchronous callers and streamed cells share the same RNG sequence.
-	var state := _begin_plan(key)
-	while not _step_plan(state): pass
-	return state.plan
-
-func _begin_plan(key: Vector2i) -> Dictionary:
-	var solids := _solid_plan(key)
-	return {"key":key,"plan":solids.entries.duplicate(),"solids":solids.entries,
-		"rng":solids.rng,"nearby":solids.nearby,"points":[],"patch":0,"companion":0}
-
-func _step_plan(state: Dictionary) -> bool:
-	if state.patch < 50:
-		_plan_grass_patch(state, int(state.patch)/10, int(state.patch)%10)
-		state.patch += 1
-		return false
-	if state.companion < state.solids.size():
-		_plan_companion(state, state.solids[state.companion])
-		state.companion += 1
-		return false
-	return true
-
-func _plan_grass_patch(state: Dictionary, row: int, col: int) -> void:
-	var origin := Vector2(state.key)*CELL
-	var rng: RandomNumberGenerator = state.rng
-	var plan: Array[Dictionary] = state.plan
-	var nearby: Array[Dictionary] = state.nearby
-	var grass_points: Array = state.points
-	var center := origin+Vector2((col+.5)*53,(row+.5)*49)
-	var best := -1.0
-	for attempt in 4:
-		var candidate := origin+Vector2((col+.5)*53,(row+.5)*49)+Vector2(rng.randf_range(-19,19),rng.randf_range(-16,16))
-		var score := sample_surface(candidate).a
-		if score>best:
-			best = score
-			center = candidate
-	if best<.36: return
-	for blade in rng.randi_range(3,6):
-		var point := center+Vector2(rng.randf_range(-22,22),rng.randf_range(-13,13))
-		point = point.clamp(origin+Vector2(8,8),origin+CELL-Vector2(8,8)).round()
-		var surface := sample_surface(point)
-		if surface.a<.30: continue
-		var on_base := false
-		for other: Dictionary in nearby:
-			var d: Vector2 = point-other.point
-			if absf(d.x)<68 and d.y>-24 and d.y<5: on_base = true
-		if on_base: continue
-		var clear := true
-		for previous: Vector2 in grass_points:
-			if point.distance_squared_to(previous)<100: clear = false; break
-		if not clear: continue
-		for entry: Dictionary in plan:
-			if entry.kind=="rubble" and point.distance_to(entry.point)<28: clear = false; break
-		if not clear: continue
-		grass_points.append(point)
-		var index := rng.randi_range(0,2) if surface.a>.52 else (3 if rng.randf()<.25 else 0)
-		# Consume the old scale draw so unrelated placements keep the same RNG.
-		rng.randf_range(.95,1.25)
-		var entry := _placement("grass",index,point,1.0,rng.randf()<.5)
-		entry.tint = Color(.74,.80,.77) if index!=3 else Color(.76,.79,.73)
-		entry.suitability = surface.a
-		plan.append(entry)
-
-func _plan_companion(state: Dictionary, solid: Dictionary) -> void:
-	var rng: RandomNumberGenerator = state.rng
-	var plan: Array[Dictionary] = state.plan
-	var row: Dictionary = config.props[solid.index] if solid.kind=="prop" else config.rubble[solid.index]
-	var bounds := _scenery_bounds(row.texture)
-	var factor := float(solid.scale)/float(row.get("texture_density",1.0))
-	var anchor: Vector2 = solid.anchor
-	var width := bounds.size.x*factor
-	var center_x := (bounds.get_center().x-anchor.x)*factor
-	if solid.flip: center_x = -center_x
-	var bottom := (bounds.end.y-anchor.y)*factor
-	var count := clampi(ceili(width/24.0),2,6)
-	# Use the same native-size grass variants as the meadow, including tall tufts.
-	for i in count:
-		var across := (float(i)+rng.randf_range(.15,.85))/float(count)-.5
-		# Stay just in front of the host's depth boundary, even for padded art.
-		var offset_y := maxf(1.0,bottom+rng.randf_range(1,3))
-		var point: Vector2 = solid.point+Vector2(center_x+across*width*.94,offset_y)
-		var surface := sample_surface(point)
-		var index := rng.randi_range(0,3) if surface.a>=.30 else 3
-		rng.randf_range(.9,1.1) # Preserve the existing placement RNG sequence.
-		var entry := _placement("grass",index,point,1.0,rng.randf()<.5)
-		entry.tint = Color(.74,.80,.77) if index!=3 else Color(.76,.79,.73)
-		entry.suitability = surface.a
-		entry.companion = true
-		entry.host_point = solid.point
-		plan.append(entry)
+	return plan
 
 func _scenery_bounds(path: String) -> Rect2:
 	# Read alpha bounds once per texture, never during per-frame updates.
@@ -349,88 +231,30 @@ func _scenery_bounds(path: String) -> Rect2:
 		scenery_bounds[path] = Rect2(source.get_used_rect())
 	return scenery_bounds[path]
 
-func _grass_depth_bands(blades: Array[Dictionary], key: Vector2i) -> Array:
-	var cuts: Array[float] = []
-	var origin := Vector2(key)*CELL
-	for y in range(key.y-1,key.y+2):
-		for x in range(key.x-1,key.x+2):
-			for solid: Dictionary in _solid_plan(Vector2i(x,y)).entries:
-				if solid.point.x<origin.x-100 or solid.point.x>origin.x+CELL.x+100: continue
-				if solid.point.y>blades[0].sort_y and solid.point.y<blades.back().sort_y:
-					cuts.append(solid.point.y)
-	cuts.sort()
-	var groups: Array = []
-	var band: Array[Dictionary] = []
-	var cut := 0
-	for blade: Dictionary in blades:
-		while cut<cuts.size() and blade.sort_y>=cuts[cut]:
-			if not band.is_empty(): groups.append(band); band = []
-			cut += 1
-		band.append(blade)
-	if not band.is_empty(): groups.append(band)
-	return groups
-
-func _make_cell(key: Vector2i) -> void:
-	var job := _begin_cell_job(key)
-	while not _step_cell_job(job): pass
-
 func _allows_solid(_entry: Dictionary) -> bool:
 	return true
 
-func _begin_cell_job(key: Vector2i) -> Dictionary:
+func _plan_cell(key: Vector2i) -> Array[Dictionary]:
+	return _solid_plan(key).filter(_allows_solid)
+
+func _make_cell(key: Vector2i) -> void:
 	var nodes: Array[Node] = []
 	cells[key] = nodes
 	var plan_started := FrameProfiler.begin()
-	var state := _begin_plan(key)
+	var plan := _plan_cell(key)
 	FrameProfiler.finish(&"terrain_cell_plan", plan_started)
 	# Publish collision and its complete visual before a player can enter.
 	var props_started := FrameProfiler.begin()
-	for entry: Dictionary in state.solids:
-		if _allows_solid(entry): _make_solid(entry, nodes)
+	for entry: Dictionary in plan:
+		_make_solid(entry, nodes)
 	FrameProfiler.finish(&"terrain_cell_props", props_started)
 	peak_cells = maxi(peak_cells,cells.size())
-	return {"key":key,"state":state,"phase":0,"groups":[],"group":0,"offset":0}
-
-func _step_cell_job(job: Dictionary) -> bool:
-	var key: Vector2i = job.key
-	if job.phase == 0:
-		if not _step_plan(job.state): return false
-		job.phase = 1
-		return false
-	if job.phase == 1:
-		var blades: Array[Dictionary] = []
-		for entry: Dictionary in job.state.plan:
-			if entry.kind != "grass": continue
-			entry.sort_y = entry.point.y+(grass_bottoms[entry.index]-entry.anchor.y)*float(entry.scale)
-			blades.append(entry)
-		if blades.is_empty(): return true
-		blades.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.sort_y<b.sort_y)
-		job.groups = _grass_depth_bands(blades,key)
-		grass_cells[key] = {"blades":blades,"bands":[]}
-		job.erase("state")
-		job.phase = 2
-		return false
-	# One bounded draw pair is the largest indivisible grass construction step.
-	var band: Array[Dictionary] = job.groups[job.group]
-	var offset := int(job.offset)
-	var end := mini(offset+MAX_GRASS_BATCH_INSTANCES,band.size())
-	var back := _grass_batch(band.slice(offset,end),key,false)
-	var front := _grass_batch(band.slice(band.size()-end,band.size()-offset),key,true)
-	cells[key].append_array([back.get_parent(),front.get_parent()])
-	grass_cells[key].bands.append({"blades":band,"offset":offset,"back":back,"front":front,"origin":Vector2(key)*CELL})
-	job.offset = end
-	if end == band.size():
-		job.group += 1
-		job.offset = 0
-	return job.group == job.groups.size()
-
 func _decorate_solid(_sprite: Sprite2D, _nodes: Array[Node]) -> void:
 	pass
 
 func _retire_cell(key: Vector2i) -> void:
 	for node: Node in cells[key]:
 		if node is Sprite2D: occluding_rocks.erase(node)
-	grass_cells.erase(key)
 	super._retire_cell(key)
 
 func _make_solid(entry: Dictionary, nodes: Array[Node]) -> void:
@@ -446,10 +270,6 @@ func _make_solid(entry: Dictionary, nodes: Array[Node]) -> void:
 	sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sprite.material = decoration_material
 	sprite.set_meta("scenery",entry)
-	# Low fallen logs share the grass depth bands. Their foreground tufts must
-	# cover the wood, while combat art and bodies retain their higher layers.
-	if entry.kind == "prop" and str(config.props[entry.index].get("id", "")) == "log":
-		CombatRenderWorld.set_world_layer(sprite, CombatRenderWorld.GRASS_Z)
 	roots.add_child(sprite)
 	nodes.append(sprite)
 	if entry.kind=="prop":
@@ -473,93 +293,10 @@ func _make_solid(entry: Dictionary, nodes: Array[Node]) -> void:
 			occluding_rocks.append(sprite)
 	_decorate_solid(sprite, nodes)
 
-func _grass_batch(blades: Array[Dictionary], key: Vector2i, reverse: bool) -> MultiMeshInstance2D:
-	var node := MultiMeshInstance2D.new()
-	node.z_as_relative = false
-	node.z_index = CombatRenderWorld.GRASS_Z
-	node.position = Vector2(key)*CELL
-	node.texture = grass_atlas
-	node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	node.material = grass_material
-	# Keep the existing band/prefix painter order within the grass layer.
-	# The absolute layer keeps every batch below attacks and actor bodies.
-	var anchor := Node2D.new()
-	anchor.set_meta("scenery",{"kind":"grass_batch","count":blades.size(),"reverse":reverse})
-	roots.add_child(anchor)
-	# All batches use the same immutable quad. Creating a new primitive mesh
-	# here can synchronously allocate GPU buffers during terrain streaming.
-	if _grass_quad == null:
-		_grass_quad = QuadMesh.new()
-		_grass_quad.size = Vector2(32,32)
-	var mesh := _grass_quad
-	var multi := MultiMesh.new()
-	multi.transform_format = MultiMesh.TRANSFORM_2D
-	multi.use_colors = true
-	multi.use_custom_data = true
-	multi.mesh = mesh
-	multi.instance_count = blades.size()
-	# Prefix visibility can leave the renderer's cached bounds empty/stale.
-	# Geometry is static: bound all instances once, including shader wind sway.
-	var quad_bounds := Rect2(-mesh.size*.5,mesh.size).grow(2.0)
-	var bounds := Rect2()
-	for i in blades.size():
-		var entry := blades[blades.size()-1-i if reverse else i]
-		var factor := float(entry.scale)
-		var scale_xy := Vector2(-factor if entry.flip else factor,factor)
-		var center: Vector2 = entry.point-node.position+(Vector2(16,16)-entry.anchor)*scale_xy
-		var transform := Transform2D(0.0,scale_xy,0.0,center)
-		multi.set_instance_transform_2d(i,transform)
-		var instance_bounds := transform*quad_bounds
-		bounds = instance_bounds if i==0 else bounds.merge(instance_bounds)
-		multi.set_instance_color(i,entry.tint)
-		multi.set_instance_custom_data(i,Color(float(entry.index),0,0,0))
-	multi.custom_aabb = AABB(Vector3(bounds.position.x,bounds.position.y,-1),Vector3(bounds.size.x,bounds.size.y,2))
-	node.multimesh = multi
-	node.set_meta("scenery",{"kind":"grass_batch","count":blades.size(),"reverse":reverse})
-	anchor.add_child(node)
-	return node
-
 func _update_area() -> void:
 	var started := Time.get_ticks_usec()
 	var previous_rect := cell_rect
 	super._update_area()
-	var grass_started := FrameProfiler.begin()
-	for key in grass_cells.keys():
-		if not cells.has(key): grass_cells.erase(key); continue
-		var group: Dictionary = grass_cells[key]
-		for band: Dictionary in group.bands:
-			# Most prefetched bands remain entirely in front of or behind the
-			# player. Reuse their split until the foot crosses either neighbor.
-			var previous_split := int(band.get("split",-1))
-			if previous_split>=0 and (previous_split==0 or band.blades[previous_split-1].sort_y<=proxy.global_position.y) and (previous_split==band.blades.size() or band.blades[previous_split].sort_y>proxy.global_position.y):
-				continue
-			# Binary search changes visibility and sort anchors, never buffers.
-			var low := 0
-			var high: int = band.blades.size()
-			while low<high:
-				var mid := (low+high)/2
-				if band.blades[mid].sort_y<=proxy.global_position.y: low = mid+1
-				else: high = mid
-			if low==band.get("split",-1): continue
-			band.split = low
-			var offset := int(band.get("offset",0))
-			band.back.multimesh.visible_instance_count = clampi(low-offset,0,band.back.multimesh.instance_count)
-			band.front.multimesh.visible_instance_count = clampi(band.blades.size()-low-offset,0,band.front.multimesh.instance_count)
-			# Pixel-snapped transforms can erase a .001 separation. Whole-pixel
-			# anchors preserve the ordering, including grass level with the feet.
-			# All chunks retain their original band's anchor and painter order.
-			var back_y := floorf(band.blades[maxi(0,low-1)].sort_y)-1.0
-			var front_y := ceilf(band.blades[mini(low,band.blades.size()-1)].sort_y)+1.0
-			for item: Array in [[band.back,back_y],[band.front,front_y]]:
-				var batch: MultiMeshInstance2D = item[0]
-				var anchor := batch.get_parent() as Node2D
-				anchor.position.y = item[1]
-				batch.position = band.origin-anchor.position
-	FrameProfiler.finish(&"terrain_grass_sort", grass_started)
-	if grass_material!=null:
-		grass_material.set_shader_parameter("view_size",horizon.view_size)
-		grass_material.set_shader_parameter("fade_start",horizon.far_height()*.62)
-		grass_material.set_shader_parameter("fade_end",horizon.ground_fade_end())
 	var shadow_started := FrameProfiler.begin()
 	_update_player_shadow()
 	FrameProfiler.finish(&"terrain_occlusion", shadow_started)
@@ -600,21 +337,11 @@ func _update_player_shadow() -> void:
 
 func population_stats() -> Dictionary:
 	var area: Rect2 = get_viewport().get_canvas_transform().affine_inverse()*get_viewport_rect()
-	var stats := {"cells":cells.size(),"grass_loaded":0,"grass_visible":0,"small_visible":0,
-		"large_visible":[],"grass_batch_nodes":0,"scenery_nodes":0,"minimum_suitability":1.0,"companion_grass":0}
-	for group: Dictionary in grass_cells.values():
-		stats.grass_batch_nodes += group.bands.size()*2
-		stats.grass_loaded += group.blades.size()
-		for entry: Dictionary in group.blades:
-			if entry.index!=3: stats.minimum_suitability = minf(stats.minimum_suitability,entry.suitability)
-			if entry.get("companion",false): stats.companion_grass += 1
-			var screen: Vector2 = world_to_ui*entry.point
-			if area.has_point(entry.point) and screen.y>horizon.reveal_at(screen.x): stats.grass_visible += 1
+	var stats := {"cells":cells.size(),"small_visible":0,"large_visible":[],"scenery_nodes":0}
 	for nodes: Array in cells.values():
 		stats.scenery_nodes += nodes.size()
 		for node: Node in nodes:
 			var entry: Dictionary = node.get_meta("scenery")
-			if entry.kind=="grass_batch": continue
 			if not area.has_point(entry.point): continue
 			if entry.kind=="prop": stats.large_visible.append(entry.index)
 			else:

@@ -7,24 +7,6 @@
   "facing": "right",
   "root_motion": false,
   "clips": {
-    "idle": {
-      "texture": "res://assets/sprites/player/actions/novice_96/idle.png",
-      "frames": 1,
-      "fps": 1,
-      "offset": [
-        0,
-        3
-      ]
-    },
-    "move": {
-      "texture": "res://assets/sprites/player/actions/novice_96/move.png",
-      "frames": 8,
-      "fps": 8,
-      "offset": [
-        0,
-        3
-      ]
-    },
     "attack": {
       "texture": "res://assets/sprites/player/actions/novice_96/attack.png",
       "frames": 7,

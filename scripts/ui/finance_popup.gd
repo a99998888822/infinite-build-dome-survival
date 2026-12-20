@@ -17,6 +17,7 @@ var flow: MainFlowCoordinator
 var payload: Dictionary = {}
 var main_panel: Panel
 var economy_log: EconomyLogPanel
+var show_economy_log := true
 var portrait: BankCounterPortrait
 var trade_presentation: GoblinTradePresentation
 var loan_presentation: GoblinLoanPresentation
@@ -93,8 +94,9 @@ func configure(next_payload: Dictionary) -> void:
 	_refresh.visible = not _quick_mode
 	_buy_all.visible = not _quick_mode
 	_workbench_dirty = true
-	economy_log.show()
-	economy_log.bind_journal(flow.get_economy_journal() if flow != null else null)
+	if economy_log != null:
+		economy_log.show()
+		economy_log.bind_journal(flow.get_economy_journal() if flow != null else null)
 	if _quick_mode:
 		_generation = -1
 		_active_tab = "enchant"
@@ -351,9 +353,10 @@ func _build() -> void:
 	FinanceUIStyle.bank_button(start_button, true, false)
 	start_button.pressed.connect(_request_next_wave)
 	_build_enchantment_notice()
-	economy_log = EconomyLogPanel.new()
-	economy_log.name = "FinanceLog"
-	main_panel.add_child(economy_log)
+	if show_economy_log:
+		economy_log = EconomyLogPanel.new()
+		economy_log.name = "FinanceLog"
+		main_panel.add_child(economy_log)
 	_build_sale_dialog()
 	_tooltip = PanelContainer.new()
 	_tooltip.add_theme_stylebox_override("panel", FinanceFrameSkin.box("panel", 12))
@@ -572,8 +575,9 @@ func _layout() -> void:
 	_place(_feedback, Rect2(84, footer_bottom - 50, maxf(50, w - 252), 38))
 	_feedback.visible = not short_window
 	_place(start_button, Rect2(w - 154, footer_bottom - 38 if short_window else footer_bottom - 50, 134, 30 if short_window else 36))
-	_place(economy_log, Rect2(Vector2.ZERO, main_panel.size))
-	economy_log.apply_finance_layout(Rect2(edge, body_y, w - edge * 2, body_bottom - body_y), Rect2(edge, start_button.position.y, 52, start_button.size.y))
+	if economy_log != null:
+		_place(economy_log, Rect2(Vector2.ZERO, main_panel.size))
+		economy_log.apply_finance_layout(Rect2(edge, body_y, w - edge * 2, body_bottom - body_y), Rect2(edge, start_button.position.y, 52, start_button.size.y))
 	var sale_size := Vector2(minf(560, w - 32), minf(440, h - 32))
 	_place(_sale_box, Rect2((Vector2(w, h) - sale_size) * 0.5, sale_size))
 	_select_tab(_active_tab)

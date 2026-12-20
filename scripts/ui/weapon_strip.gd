@@ -52,6 +52,7 @@ var _attachment_tooltip_label: Label
 var _hovered_attachment_id := ""
 var _tooltip_mouse_position := Vector2.ZERO
 var _rendered_row_state: Array = []
+var _standalone_weapon: WeaponInstance
 var _reserve_dialog: Control
 var _reserve_choices: VBoxContainer
 var _reserve_scroll: ScrollContainer
@@ -129,6 +130,8 @@ func _show_load_help() -> void:
 
 
 func set_loadout(loadout: WeaponLoadout, allow_attachment_editing: bool = false, allow_automation_editing: bool = false, allow_reordering: bool = false, allow_reserve_editing: bool = false) -> void:
+	if loadout != null:
+		_standalone_weapon = null
 	if _loadout != loadout and is_instance_valid(_loadout):
 		if _loadout.loadout_changed.is_connected(_on_loadout_changed):
 			_loadout.loadout_changed.disconnect(_on_loadout_changed)
@@ -146,6 +149,11 @@ func set_loadout(loadout: WeaponLoadout, allow_attachment_editing: bool = false,
 		_loadout.loadout_changed.connect(_on_loadout_changed)
 	_refresh_load_label()
 	_refresh_weapon_strip()
+
+
+func set_standalone_weapon(weapon: WeaponInstance) -> void:
+	_standalone_weapon = weapon
+	set_loadout(null, false, not MobileProfile.is_mobile())
 
 
 func _on_loadout_changed() -> void:
@@ -271,7 +279,8 @@ func _refresh_load_label() -> void:
 	if load_label == null:
 		return
 	if _loadout == null:
-		load_label.text = "ui.weapon.load_empty"
+		load_label.text = "ui.weapon.load_empty" if _standalone_weapon == null else L10n.text("ui.weapon.load") % [
+			_standalone_weapon.get_load_cost(), int(_standalone_weapon.owner_player.get_stat("load_capacity"))]
 		return
 	load_label.text = L10n.text("ui.weapon.load") % [_loadout.get_total_load_cost(), _loadout.get_load_capacity()]
 	if _reserve_editing_enabled and _loadout.reserve_capacity > 0:
@@ -285,13 +294,15 @@ func _refresh_weapon_strip() -> void:
 	var weapons: Array[WeaponInstance] = []
 	if _loadout != null:
 		weapons = _loadout.get_owned_weapons() if _reserve_editing_enabled else _loadout.get_weapon_instances()
+	elif _standalone_weapon != null:
+		weapons.append(_standalone_weapon)
 	# The buttons hold live WeaponInstances. Stats/attachments and cast policy
 	# can change without rebuilding the row; identity, order and layout cannot.
 	var row_state: Array = [slot_size, icon_size, icon_slot_theme, cast_mode_icon_size,
 		_attachment_editing_enabled, _automation_editing_enabled, _reordering_enabled,
 		_reserve_editing_enabled]
 	for weapon in weapons:
-		row_state.append([weapon, str(weapon.weapon_data.get("icon", "")), _loadout.is_weapon_equipped(weapon.weapon_id)])
+		row_state.append([weapon, str(weapon.weapon_data.get("icon", "")), _loadout == null or _loadout.is_weapon_equipped(weapon.weapon_id)])
 	if row_state == _rendered_row_state:
 		for mode in _cast_mode_buttons:
 			mode.sync_policy()
@@ -307,13 +318,11 @@ func _refresh_weapon_strip() -> void:
 		_cast_mode_layer.remove_child(mode)
 		mode.queue_free()
 	_cast_mode_buttons.clear()
-	if weapon_list == null or _loadout == null:
-		return
-	if not _loadout.has_weapon(_selected_weapon_id):
+	if _loadout != null and not _loadout.has_weapon(_selected_weapon_id):
 		_selected_weapon_id = "" if _loadout.weapon_instances.is_empty() else _loadout.weapon_instances[0].weapon_id
 	for index in weapons.size():
 		var weapon := weapons[index]
-		var equipped := _loadout.is_weapon_equipped(weapon.weapon_id)
+		var equipped := _loadout == null or _loadout.is_weapon_equipped(weapon.weapon_id)
 		var button := WEAPON_SLOT_BUTTON_SCRIPT.new() as WeaponSlotButton
 		if button == null:
 			continue
@@ -351,7 +360,7 @@ func _refresh_weapon_strip() -> void:
 				ItemIconArt.bind_button(button, texture, 32.0)
 		if _attachment_editing_enabled and not button.item_drop_requested.is_connected(_on_item_drop_requested):
 			button.item_drop_requested.connect(_on_item_drop_requested)
-		if _reordering_enabled and equipped:
+		if _loadout != null and _reordering_enabled and equipped:
 			button.set_drag_forwarding(_get_weapon_drag_data.bind(button), _can_drop_weapon.bind(button), _drop_weapon.bind(button))
 			var group := MarginContainer.new()
 			group.name = "Weapon_" + weapon.weapon_id

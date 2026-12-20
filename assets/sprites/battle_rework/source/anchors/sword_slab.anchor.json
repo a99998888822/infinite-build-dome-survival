@@ -1,0 +1,36 @@
+{
+ "subject": "giant sword stuck in a mossy cracked stone slab",
+ "kind": "sprite",
+ "size": 192,
+ "keep": [
+  "complete silhouette",
+  "internal details",
+  "outline and shadows inside the cutout"
+ ],
+ "drop": [
+  "fringe grass/ground outside the object",
+  "JPEG noise"
+ ],
+ "colors": [
+  "teal-grey stone",
+  "dark purple shadow",
+  "rust-brown wood/roots",
+  "muted green moss/grass",
+  "purple rune",
+  "pale blue water",
+  "near-black contour"
+ ],
+ "regions": [
+  {
+   "name": "whole",
+   "box": [
+    0.0,
+    0.0,
+    1.0,
+    1.0
+   ],
+   "detail": "medium"
+  }
+ ],
+ "faces": []
+}

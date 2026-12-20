@@ -182,8 +182,6 @@ func run() -> void:
 	ground.ground_material.set_shader_parameter("debug_mode", 1.0)
 	await frames(4)
 	await shot("battle_dither_mask")
-	# Field mask: white = grass, black = soil. The CPU port used for tuft placement is
-	# validated against this frame.
 	ground.ground_material.set_shader_parameter("debug_mode", 2.0)
 	await frames(4)
 	await shot("battle_field_mask")
@@ -299,16 +297,9 @@ func run() -> void:
 					"%d,%d" % [int(screen.x), int(screen.y)]])
 			await shot("obstacle_sheet_%s" % ("hero_left" if side < 0.0 else "hero_right"))
 	var kinds := {}
-	var multimeshes := 0
-	var blade_total := 0
 	for key: Vector2i in ground.cells:
 		for node: Node in ground.cells[key]:
-			if node is MultiMeshInstance2D:
-				multimeshes += 1
-				var mm := (node as MultiMeshInstance2D).multimesh
-				if mm != null:
-					blade_total += mm.instance_count
-			elif node is Sprite2D and node.has_meta("scenery"):
+			if node is Sprite2D and node.has_meta("scenery"):
 				var entry: Dictionary = node.get_meta("scenery")
 				var kind := str(entry.kind)
 				kinds[kind] = int(kinds.get(kind, 0)) + 1
@@ -316,7 +307,7 @@ func run() -> void:
 					print("[terrain_review] prop index=%d at %s screen=%s" % [
 						int(entry.index), str(node.global_position),
 						str(node.get_global_transform_with_canvas().origin)])
-	print("[terrain_review] scenery kinds: ", kinds, " grass_batches=", multimeshes, " blades=", blade_total)
+	print("[terrain_review] scenery kinds: ", kinds)
 	print("[terrain_review] done, ground shader=", ground.ground_material.shader.resource_path,
 		" tone_dim=", ground.ground_material.get_shader_parameter("tone_dim"))
 	flow.enter_start_page()

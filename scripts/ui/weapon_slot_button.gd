@@ -29,8 +29,6 @@ func _refresh_text() -> void:
 		text = ""
 		return
 	var weapon_name := L10n.source(str(weapon.weapon_data.get("display_name", weapon.weapon_id)))
-	if weapon is ProgramBow or weapon is ProgramDagger:
-		weapon_name = weapon.name_text()
 	var slot_count := weapon.get_attachment_slot_count()
 	if slot_count <= 0:
 		text = weapon_name

@@ -33,7 +33,7 @@ func _run() -> void:
 	for dimensions in [Vector2i(1152, 648), Vector2i(1184, 666), Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440)]:
 		window.size = dimensions
 		await frames()
-		check(window.content_scale_size == Vector2i(1920, 1080), "logical canvas changes at " + str(dimensions))
+		check(window.content_scale_size == Vector2i(960, 540), "base canvas stays fixed at " + str(dimensions))
 		check(settings.scale == Vector2.ONE, "settings uses a presentation scale at " + str(dimensions))
 		check(settings.get_global_rect().is_equal_approx(settings_bounds), "window resize moves native settings geometry at " + str(dimensions))
 		settings.select_page(0)

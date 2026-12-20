@@ -1,0 +1,35 @@
+{
+  "subject": "natural tree enclosure: a ring of tall dark conifers and bushes enclosing a mossy dirt clearing with a standing obelisk and a small wooden chest",
+  "kind": "sprite",
+  "size": 372,
+  "keep": [
+    "ring of conifer trees and bushes enclosing the clearing",
+    "interior dirt clearing with green grass patches",
+    "standing rune obelisk in the clearing center",
+    "small wooden chest near the left trees",
+    "layer of tree silhouettes, trunks and branches",
+    "outer tree line as the silhouette edge"
+  ],
+  "drop": [
+    "individual needles, grass blades and pebble specks",
+    "dark cave band above the tree line",
+    "outer grass fringe around the grove",
+    "faint cloud shadows"
+  ],
+  "colors": [
+    "dark green and purple conifer foliage",
+    "muted teal-green foliage highlights",
+    "rust-brown tree trunks",
+    "brown dirt clearing",
+    "teal-grey stone obelisk",
+    "crystal purple rune",
+    "near-black contours"
+  ],
+  "regions": [
+    {"name": "trees", "box": [0.03, 0.03, 0.99, 0.99], "detail": "medium"},
+    {"name": "clearing", "box": [0.3, 0.42, 0.86, 0.88], "detail": "coarse"},
+    {"name": "obelisk", "box": [0.44, 0.18, 0.62, 0.72], "detail": "fine"},
+    {"name": "chest", "box": [0.27, 0.38, 0.37, 0.47], "detail": "fine"}
+  ],
+  "faces": []
+}

@@ -60,12 +60,6 @@ func mark(stage: String) -> void:
 		row.hp = player.current_hp
 	if is_instance_valid(backdrop):
 		row.cells = backdrop.cells.size()
-		row.grass_draw_max = 0
-		row.grass_band_max = 0
-		for group: Dictionary in backdrop.grass_cells.values():
-			for band: Dictionary in group.bands:
-				row.grass_band_max = maxi(row.grass_band_max,band.blades.size())
-				row.grass_draw_max = maxi(row.grass_draw_max,band.back.multimesh.instance_count)
 	print("FIRST_WAVE_TRACE ", JSON.stringify(row))
 
 
@@ -213,11 +207,6 @@ func _apply_probe() -> void:
 			backdrop.hide()
 		"no-update": backdrop.set_process(false)
 		"no-ysort": backdrop.roots.y_sort_enabled = false
-		"no-grass":
-			for group: Dictionary in backdrop.grass_cells.values():
-				for band: Dictionary in group.bands:
-					band.back.hide()
-					band.front.hide()
 
 
 func _capture(label: String) -> void:

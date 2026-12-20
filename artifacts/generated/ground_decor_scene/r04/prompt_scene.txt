@@ -1,0 +1,32 @@
+One wide panoramic 2D game scene concept illustration: ONE complete environment, environment only. A reworked exploration battlefield ground plane for a top-down 2D game. GROUND DECORATION ONLY: a study of the ground and its small living details, with NO large objects. This must be a NEW, DIFFERENT set: do NOT repeat any decoration element or layout from earlier ground-decoration images. NO player character, NO enemies, NO monsters, NO NPCs, NO animals, NO HUD, NO buttons, NO icons, NO text, NO labels, NO watermark, NO border frame.
+
+GROUND COLOUR GATE (HIGHEST PRIORITY):
+- The ground must have EXACTLY the colours of REFERENCE 1's real gameplay ground.
+- GRASS: dark green, hue and value exactly like #1e301a (dominant), with #1b2618 and #151c14 in the shade and #25351e / #313d2c on the light blades. Grass must stay GREEN (green clearly greater than red); do NOT shift it to yellow, olive-brown, grey or teal.
+- DIRT / SOIL PATCHES: dark dull brown exactly like #3e3725 (dominant), with #473f2d and #564b35 in the light and #2d281e / #363023 in the shade. Dirt must be DULL BROWN; do NOT make it rosy, pink, orange or light tan.
+- The whole ground must be as DARK as REFERENCE 1's ground (average ground brightness roughly 19% of white). Do not brighten the scene.
+
+REFERENCE 1 (the original gameplay screenshot) provides: the orthographic top-down camera (about 41 degrees above the ground, no horizon), the dark purple-grey cave wall and ceiling band across the top with dark openings, and the exact ground colours above. Remove from it everything else: all HUD, the player, all monsters, loot, numbers, trees, rocks and structures.
+
+REFERENCE 2 (the processed theme sheet) provides ONLY the material language for the new small decorations: ancient grey-teal flat stone, faint purple rune glyphs (#7f498e, #b574c2), dark purple shadows (#2c222f), dull clay/rust tones. Do NOT copy any of its large assets.
+
+STRICTLY FORBIDDEN: any building, ruin structure, stone arch, stone wall, column, pillar, obelisk, statue, altar, brazier, chest, door, gate, cave entrance, hole or pit, bridge, fence, sign, lantern or lamp post, any tree, stump, giant mushroom, large boulder, rock outcrop, crystal cluster, vine wall or root wall; and any of these previous decoration types: puddles or water, reeds, cattails, lily pads, ferns, leaf piles or leaf drifts, pink clover, flagstone pavement pieces, rune tiles or rune chips, crystal slivers, pebbles or rubble piles, mushrooms, twigs, roots, sprouts. No medium or large objects at all; only low ground cover and the NEW small decorations listed below.
+
+NEW GROUND DECORATION (all small and low, separate clusters about 0.3 to 1.2 metres across with bare ground between them, each clearly cuttable):
+1. BROKEN RUNE RING FRAGMENT (upper-left area, the main accent): a partial broken arc (roughly a third of a low circular ring about 1.6 metres across) made of small flat carved grey-teal stones lying on the ground, half-sunk in grass and dirt, each with a thin carved groove glowing the faintest purple (#7f498e, #b574c2); two loose small rune stones lying detached beside the arc;
+2. CLAY POTTERY SHARDS (centre-left on a dirt patch): three to five small broken dull-clay shards, irregular flat pieces with chipped edges; one or two carry a faint pale painted line; their colour is dull clay brown (#6e5238, #8a6f50, #56402e);
+3. DIRT CRACKS (two or three dirt patches): thin hairline cracks spreading across the dirt like dry earth; two of them have the faintest purple glow deep in the crack;
+4. DANDELION PUFFS AND FLOWERS (right side): three or four low pale fluffy seed-head puffs on thin grey stems, and two small yellow flowers on low stems;
+5. PALE-BLUE STAR FLOWERS (bottom-centre and two small spots elsewhere): clusters of tiny pale blue-grey star-shaped flowers with thin green leaves;
+6. FALLEN ACORNS / NUTS: three or four small acorns or round brown nuts lying on the dirt and grass;
+7. GREEN GRASS TUFTS: a few short green grass tufts and two taller green grass tufts (no dry yellow grass);
+8. DRY SEED STALKS: a few thin upright dry stalks with tiny seed heads;
+9. a little moss only at two or three stone bases (minimal).
+
+COMPOSITION: wide open dark meadow filling the whole frame; the dark cave band is only along the top edge; the very bottom corners are only dark shadow (not rocks). Decoration clusters are scattered in a sparse, natural rhythm along a loose diagonal from upper-left to lower-right, with WIDE EMPTY GRASS LANES between them. Do not crowd the scene.
+
+STYLE: flat solid fills, crisp hard edges, two to three tones per face, thin near-black contour (#0c090d, #171717), chunky pixel-art look with large readable pixel steps, orthographic top-down; round ground elements (flowers, nuts, puffs) are wide 1.52:1 ellipses; vertical foreshortening about 0.75; no vanishing point, no horizon line. Soft dim top-down ambient light with small hard shadows directly under each object. No gradients, no soft blur, no airbrush, no depth of field, no speckle or noise, no dithering, no photorealistic 3D render, nothing floating in the air (everything lies on or stands low on the ground).
+
+PALETTE: ground grass #1e301a, #1b2618, #151c14, #25351e, #313d2c; ground dirt #3e3725, #473f2d, #564b35, #2d281e, #363023; cave dark #141219, #201d21, #2c222f; rune purple #7f498e, #b574c2; stone #4c5a5a, #586467; clay #6e5238, #8a6f50, #56402e; pale blue flowers #9fb8bd; pale seed puffs #cfd6cf; yellow flowers #b9a34a; contours #0c090d, #171717.
+
+The final image must read as the real gameplay scene's dark green-and-brown ground with the NEW small decoration set (broken rune ring, clay shards, cracked dirt, dandelions, pale-blue flowers, acorns), and no large objects.

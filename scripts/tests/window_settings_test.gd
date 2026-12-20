@@ -56,18 +56,25 @@ func _run() -> void:
 	manager.directory = directory
 	add_child(manager)
 	check(manager.get_resolution() == Vector2i(1920,1080), "fresh preferences default to the native 1080p resolution")
-	check(manager._find_resolution_index(Vector2i(2560,1440)) == 6, "saved higher resolutions remain available")
+	check(manager.get_resolution_presets() == [Vector2i(1920, 1080), Vector2i(2560, 1440)], "only supported resolutions are listed")
+	check(manager._resolve_saved_resolution_index(5, 2) == 0, "version 2 index retains 1080p")
+	check(manager._resolve_saved_resolution_index(6, 2) == 1, "version 2 index retains 1440p")
+	check(manager._resolve_saved_resolution_index(4, 1) == 1, "legacy index retains 1440p")
+	check(manager._resolve_saved_resolution_index(1, 3) == 0, "version 3 index retains 1080p")
+	check(manager._resolve_saved_resolution_index(2, 3) == 1, "version 3 index retains 1440p")
+	check(manager._find_resolution_index(Vector2i(1280, 720)) == 0, "removed lower resolution maps to 1080p")
+	check(manager._find_resolution_index(Vector2i(2560,1440)) == 1, "saved higher resolutions remain available")
 	var config := ConfigFile.new()
 	config.set_value("audio", "sentinel", 37)
 	config.save(manager._get_settings_path())
 	var original_size := get_tree().root.size
 	var notices := {"count":0}
 	manager.settings_changed.connect(func(): notices.count += 1)
-	manager.set_resolution_index(5)
+	manager.set_resolution_index(1)
 	manager.set_fullscreen(true)
-	manager.set_resolution_index(4)
+	manager.set_resolution_index(0)
 	manager.set_fullscreen(false)
-	manager.set_resolution_index(6)
+	manager.set_resolution_index(1)
 	manager.apply_current_settings()
 	check(get_tree().root.size == original_size and notices.count == 0, "selection callback neither resizes nor emits UI notifications")
 	check(manager.apply_count == 0, "no synchronous native apply")
@@ -85,40 +92,40 @@ func _run() -> void:
 	await frames()
 	check(get_tree().root.size == Vector2i(2560,1440) and manager.save_count == writes, "explicit reapply restores size without writing preferences")
 	# A native size_changed callback can submit a different target mid-apply.
-	manager.set_resolution_index(5)
+	manager.set_resolution_index(0)
 	await frames()
 	var callback_state := {"submitted":false}
 	var on_resize := func():
 		if not callback_state.submitted and get_tree().root.size == Vector2i(2560,1440):
 			callback_state.submitted = true
-			manager.set_resolution_index(4)
+			manager.set_resolution_index(0)
 	get_tree().root.size_changed.connect(on_resize)
 	writes = manager.save_count
 	var applies := manager.apply_count
-	manager.set_resolution_index(6)
+	manager.set_resolution_index(1)
 	await frames(12)
 	get_tree().root.size_changed.disconnect(on_resize)
-	check(callback_state.submitted and get_tree().root.size == Vector2i(1600,900), "resize callback queues its final target without losing it")
+	check(callback_state.submitted and get_tree().root.size == Vector2i(1920,1080), "resize callback queues its final target without losing it")
 	check(manager.apply_count == applies + 2 and manager.save_count == writes + 1, "superseded target is not saved")
 	config = saved_config()
-	check(config.get_value("display", "resolution_width") == 1600, "reentrant final preference persisted")
+	check(config.get_value("display", "resolution_width") == 1920, "reentrant final preference persisted")
 	check(manager.apply_depth == 0 and manager.max_apply_depth == 1, "native transactions never nest")
 	# UI observers may enqueue another choice while the completion signal fires.
 	var notify_state := {"submitted":false}
 	var on_notice := func():
 		if not notify_state.submitted:
 			notify_state.submitted = true
-			manager.set_resolution_index(5)
-			manager.set_resolution_index(6)
+			manager.set_resolution_index(0)
+			manager.set_resolution_index(1)
 	manager.settings_changed.connect(on_notice)
-	manager.set_resolution_index(3)
+	manager.set_resolution_index(0)
 	await frames(12)
 	manager.settings_changed.disconnect(on_notice)
 	check(get_tree().root.size == Vector2i(2560,1440), "settings observer requests are deferred and merged")
 	manager.set_fullscreen(true)
 	await frames()
 	manager.set_fullscreen(false)
-	manager.set_resolution_index(5)
+	manager.set_resolution_index(0)
 	await frames(12)
 	# The dummy headless display reports a fixed mode; check native mode on GPU.
 	var mode_ok := DisplayServer.get_name() == "headless" or get_tree().root.mode == Window.MODE_WINDOWED
@@ -142,10 +149,11 @@ func _run() -> void:
 	manager = TestSettings.new()
 	manager.directory = directory
 	add_child(manager)
-	manager.set_resolution_index(4)
+	manager.set_resolution_index(0)
+	manager.set_fullscreen(false)
 	manager._apply_startup_settings()
 	await frames()
-	check(manager.get_resolution() == Vector2i(1600,900) and get_tree().root.size == Vector2i(1600,900), "late startup cannot overwrite explicit input")
+	check(manager.get_resolution() == Vector2i(1920,1080) and get_tree().root.size == Vector2i(1920,1080), "late startup cannot overwrite explicit input")
 	var canvas_size := get_tree().root.content_scale_size
 	var canvas_mode := get_tree().root.content_scale_mode
 	var canvas_aspect := get_tree().root.content_scale_aspect

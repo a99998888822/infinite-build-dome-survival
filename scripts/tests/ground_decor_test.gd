@@ -124,7 +124,7 @@ func verify_litter_nodes() -> void:
 	var exact_pixels := true
 	var flat_lit := true
 	var no_children := true
-	var below_grass := true
+	var below_effects := true
 	var synced := true
 	for node: Sprite2D in nodes.values():
 		var entry: Dictionary = node.get_meta("scenery")
@@ -133,9 +133,9 @@ func verify_litter_nodes() -> void:
 		exact_pixels = exact_pixels and node.position == node.position.round() and entry.point == node.position
 		exact_pixels = exact_pixels and node.texture == ground.ground_decor_textures[entry.index]
 		no_children = no_children and node.get_child_count() == 0
-		below_grass = below_grass and node.get_parent() == ground.decals \
+		below_effects = below_effects and node.get_parent() == ground.decals \
 			and node.z_as_relative and node.z_index == 0 \
-			and ground.decals.z_index < CombatRenderWorld.GRASS_Z
+			and ground.decals.z_index < CombatRenderWorld.EFFECT_BASE_Z
 		var material := node.material as ShaderMaterial
 		flat_lit = flat_lit and material != null and material.shader.resource_path == nearest
 		flat_lit = flat_lit and material.get_shader_parameter("flat_ground") == true
@@ -144,7 +144,7 @@ func verify_litter_nodes() -> void:
 	check(exact_scale, "litter keeps the exact 2x grain with nearest filtering")
 	check(exact_pixels, "litter textures and contact points match the configuration")
 	check(no_children, "litter carries no collision body")
-	check(below_grass, "litter draws on the ground decal layer, below grass and actors")
+	check(below_effects, "litter draws on the ground decal layer, below effects and actors")
 	check(flat_lit, "litter uses the production decoration receiver with flat ground shading")
 	check(synced, "litter shares the current cloud time with every other receiver")
 	verify_ground_shadows(nodes, nearest)

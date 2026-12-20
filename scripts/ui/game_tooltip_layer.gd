@@ -71,7 +71,8 @@ func _bind_flow() -> void:
 	while ancestor != null:
 		if ancestor is GameRoot:
 			_flow = ancestor.get_main_flow_coordinator()
-			_flow.state_changed.connect(_on_flow_changed)
+			if _flow != null:
+				_flow.state_changed.connect(_on_flow_changed)
 			_sync_visibility()
 			return
 		ancestor = ancestor.get_parent()

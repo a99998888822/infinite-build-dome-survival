@@ -1,0 +1,22 @@
+One wide panoramic 2D game scene concept illustration: ONE complete environment, not an object board and not a grid of props. A reworked exploration battlefield for a top-down 2D game, environment only: NO player character, NO enemies, NO monsters, NO NPCs, NO animals, NO HUD, NO buttons, NO icons, NO text, NO labels, NO watermark, NO border frame.
+
+REFERENCE USE
+- Image 1 (gameplay screenshot) sets the overall composition and camera: a vast green meadow inside a cavern, a dark rocky cave rim across the top, dark jagged rock clusters with purple crystals framing the bottom-left and bottom-right corners, orthographic top-down camera about 41 degrees above the ground.
+- Image 2 (approved reworked scene concept) is the current look to keep: the same palette, the same flat hard-edged chunky pixel-art style, the same meadow and cavern layering, the ruin wall courtyard on the left, the rune obelisk on its round dais at center-left, the ring of conifers and bushes around a clearing at center-right, the timber-framed mine entrance at the lower right.
+- Image 3 (prop board) shows nine new props to integrate into the scene: mine-cave entrance, sealed stone door with chains, stone brazier altar, closed chest, open chest, purple crystal vein, straight broken stone wall, corner broken stone wall, chained sealed boulder. Use ONLY their designs and colours; do NOT copy the board layout or its white background; place the props naturally into the landscape as separate objects standing on the ground.
+
+COMPOSITION (wide 21:9, keep the open meadow feel)
+- Top band: dark purple-grey rocky cave wall and ceiling with dark openings and small purple crystal glints.
+- Upper-left: an enclosed ruin courtyard made of broken low stone walls (teal-grey tops, purple-grey sides, gaps) with an open gap entrance; inside it a stone brazier altar, a closed wooden chest with iron bands, cracked grey flagstone paving, grass and bushes.
+- Center-left: the standalone ancient stone obelisk on a round stepped dais with a faint glowing purple rune ring drawn as a wide ellipse; worn dirt paths lead to it.
+- Center-right: a natural enclosure: a ring of tall dark conifers and dense bushes around a dirt clearing; inside the clearing a smaller rune obelisk and a chest among the tree roots.
+- Lower-right: the mine-cave entrance: dark arched hole framed by chunky rock boulders and rust-brown timber posts and lintel, a short rail stub entering the dark opening, a purple crystal vein beside it.
+- Lower-middle: a sealed stone door slab (upright, about 2 m tall) with crossed rust-iron chains, a lock and a purple rune, standing half-buried in the grass; nearby a chained sealed boulder with a purple rune.
+- Scattered along a dirt trail: a few broken low stone wall segments (straight and corner pieces) forming a broken boundary; an open wooden chest with a small gold glint near one wall; a crystal vein outcrop on the right.
+- Ground: muted green meadow with brown dirt patches, worn dirt paths connecting the landmarks, patches of cracked grey flagstone at the courtyard and around the obelisk, small pebbles and grass tufts, sparse conifers and boulders. Keep the wide walkable center open; landmarks spaced apart, not crowded.
+
+STYLE: flat solid fills, crisp hard edges, two to three tones per face, six to ten chunky planes per object, one thin near-black contour, chunky pixel-art look with large readable pixel steps. Orthographic top-down: every upright object shows its front plus top face; round ground features are wide 1.52:1 ellipses; vertical foreshortening about 0.75 of true height; no vanishing point, no horizon line. Hard flat stepped shadows. No gradients, no soft blur, no bloom, no airbrush, no depth of field, no speckle or noise, no dithering, no photorealistic 3D render.
+
+PALETTE: deep purple-black rock #15111c and #2e2131; cool grey-teal stone #3d3e44, #465d5b, #537a73, #779a96; crystal purple #382340, #713b8f, #b574c2; rust-brown wood and iron #4d3133, #693d3a; dull bone highlight #a09a8f; muted grass greens and earthy browns as in image 2; near-black contours #0c090d and #020104.
+
+The new props must sit on the ground at the correct scale relative to the existing trees, obelisk and walls, lit by the same soft daylight from above, with the same palette and outline weight so they read as part of the same world.

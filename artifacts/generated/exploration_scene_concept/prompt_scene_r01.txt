@@ -1,0 +1,28 @@
+Single wide panoramic 2D pixel-art game scene concept illustration: ONE complete, finished scene, NOT an object sheet and NOT a board of separate props.
+
+REFERENCE USE
+Image 1 is the current in-game screenshot. Use it ONLY for: overall composition (wide green meadow inside a cavern, dark rocky cave rim across the top, dark jagged rock clusters with purple crystals framing the bottom-left and bottom-right corners), camera angle, lighting mood, ground colors and the chunky pixel-art look. Image 2 and Image 3 are prop style boards (ruin altar, chains, mine cart, brazier, broken pillar, timber mine support, iron gate, crates, cave entrance, sealed hall corner): use them ONLY as the style reference for how broken stone walls, obelisks, mine entrances, altars and crystals are drawn flat and chunky. Do NOT reproduce their object-board layout.
+
+ABSOLUTE EXCLUSIONS
+No player character, no hero, no enemies, no monsters, no creatures, no NPCs, no animals, no HUD, no health bars, no buttons, no icons, no numbers, no text, no labels, no UI panels, no arrows, no watermark, no border frame. Do NOT copy the HUD or characters from the reference screenshot. Environment only.
+
+KEEP THE SAME STRUCTURE AS THE REFERENCE
+- Camera: orthographic, about 41 degrees above the ground, looking straight ahead; every upright object shows its front face plus a top face; round ground shapes are wide 1.5:1 ellipses, never circles; vertical edges stay vertical; no vanishing point, no horizon line.
+- Top edge: dark rocky cave wall and ceiling band with a few dark cave openings and tiny purple crystal clusters, as in the reference.
+- Middle: a large open green grassland with muted brown dirt patches, scattered dark conifers, low boulders and small grass tufts. Keep the wide open walkable center; do not fill the field with clutter.
+- Bottom-left and bottom-right corners: dark jagged rock clusters with purple crystals, framing the scene like the reference corners.
+- Palette: deep purple-black rock, cool grey-teal stone, muted grass greens, earthy browns, crystal purple accents, rust-brown wood. Muted, low saturation, like the reference screenshot.
+
+REWORK THE GROUND AND OBSTACLES (the new landmarks, all readable and well spaced)
+1. LEFT SIDE: a broken low stone ruin wall (about 1.5 m high, flat rectangular stone blocks, teal-grey top faces, dark purple sides, one collapsed gap used as an entrance) that encloses a small courtyard. Inside the courtyard: a stone brazier altar with a dim ember glow, a small wooden treasure chest, and cracked grey flagstone paving on the ground. Grass and small bushes grow over the wall base.
+2. CENTER-RIGHT: a natural enclosure made by a ring of tall dark conifers and dense bushes around a mossy clearing. In the middle: a standalone tall stone obelisk (about 3 m, stepped base, teal-grey lit face, dark side, a faintly glowing purple rune inlay near the top) and a small wooden chest tucked among the tree roots.
+3. CENTER-LEFT OPEN GROUND: a standalone ancient obelisk on a round stepped stone dais, with a faint purple rune circle on the ground around its base (a wide ellipse). Worn dirt paths lead from it toward the ruin courtyard, the tree grove and the cave entrance.
+4. RIGHT / LOWER-RIGHT: a dark cave-mine entrance cut into a low rock ledge: timber door frame, dark interior, a short broken rail with a small mine cart, purple crystals glinting inside; low broken stone wall segments run along the ledge. Nearby: a cluster of crystal outcrops and a wooden supply crate.
+5. LOWER-CENTER-LEFT: a small sealed stone door pillar wrapped in dark iron chains, half sunk in the grass, standing as a sealed interactive point.
+6. GROUND: worn brown dirt trails connecting the landmarks, patches of cracked grey flagstone paving at the ruin courtyard and around the obelisks, trampled darker grass near the landmarks, small pebbles and grass tufts. The rest stays open green grass. No tile grid, no repeated pattern.
+
+STYLE
+Flat solid fills, crisp hard edges, 2 to 3 tones per face, 6 to 10 chunky planes per object, one thin near-black contour. Chunky pixel-art look with large readable pixel steps (like the reference screenshot, but clean and detailed enough for a concept). Hard stepped shadows, dark and flat. Muted daylight from above with few soft cloud-shadow patches. No gradients, no airbrush, no soft blur, no bloom, no depth of field, no speckle or noise, no dithering, no photorealistic 3D render.
+
+COMPOSITION
+Quiet overgrown meadow ruins inside a vast cavern. Landmarks sit in the middle distance and edges, each clearly separated with wide walkable grass between them. The center of the frame stays mostly open walkable grass, as in the reference. The scene must read instantly as the same game world, reworked with walls, tree enclosures, obelisks and interactive points of interest.

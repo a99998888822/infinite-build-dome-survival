@@ -1,6 +1,8 @@
 extends Control
 class_name ActiveCombatWeaponBar
 signal slot_pressed(index: int)
+
+var allow_automatic_slot_press := false
 ## Battle-only display; the existing Esc WeaponStrip remains independent.
 
 const COOLDOWN_SHADER := preload("res://shaders/ui/weapon_cooldown.gdshader")
@@ -251,7 +253,7 @@ func _gui_input(event: InputEvent) -> void:
 			if i < cast_mode_icons.size() and cast_mode_icons[i].get_rect().has_point(event.position):
 				accept_event()
 				return
-			var manual_entry := weapons[i].is_mobility_weapon() or not CombatSettings.is_weapon_automatic(weapons[i])
+			var manual_entry := allow_automatic_slot_press or weapons[i].is_mobility_weapon() or not CombatSettings.is_weapon_automatic(weapons[i])
 			if manual_entry and Rect2(cards[i].position, cards[i].size).has_point(event.position):
 				slot_pressed.emit(i)
 				accept_event()

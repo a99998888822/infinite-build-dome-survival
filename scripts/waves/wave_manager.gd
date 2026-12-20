@@ -38,8 +38,6 @@ var current_wave_index: int = -1
 var current_wave: Dictionary = {}
 var wave_time_left: float = 0.0
 var spawn_timers_ms: Array[float] = []
-var stress_enemy_limit := 0
-var stress_normal_hp_multiplier := 1.0
 var crowd_mode := 0
 var _enemy_spawn_remainder_units: int = 0
 ## Enemy ids owed while the population limit was full, oldest first.
@@ -442,8 +440,6 @@ func spawn_enemy_in_sector(enemy_id: String, angle: float = NAN) -> EnemyControl
 
 
 func _spawn_enemy(enemy_id: String, position: Vector2, debt_target: bool, spawn_angle: float) -> EnemyController:
-	if stress_enemy_limit > 0 and get_living_enemy_count() >= stress_enemy_limit:
-		return null
 	if running and is_final_wave() and wave_time_left <= 0.0:
 		return null
 	var evacuation_spawn: bool = position.is_finite() and is_instance_valid(evacuation) and evacuation.allows_spawn(position)
@@ -491,8 +487,6 @@ func _spawn_enemy(enemy_id: String, position: Vector2, debt_target: bool, spawn_
 	for stat in ["max_hp", "melee_damage", "ranged_damage", "element_damage", "move_speed"]:
 		var key := "health" if stat == "max_hp" else ("speed" if stat == "move_speed" else "damage")
 		var multiplier := float(_difficulty[key])
-		if stat == "max_hp" and str(enemy_data.get("enemy_type", "")) == "normal":
-			multiplier *= stress_normal_hp_multiplier
 		runtime_modifiers.append({"id": "difficulty_" + stat, "source_type": "difficulty", "source_id": difficulty_id,
 			"target_scope": "enemy", "stat": stat, "operation": Modifier.OPERATION_MULTIPLY,
 			"value": multiplier, "duration": Modifier.PERMANENT_DURATION, "stack_rule": Modifier.STACK_RULE_UNIQUE})
@@ -934,8 +928,6 @@ func ordinary_enemy_count() -> int:
 
 ## Population slots left for ordinary wave bodies.
 func ordinary_spawn_room() -> int:
-	if stress_enemy_limit > 0:
-		return maxi(0, stress_enemy_limit - get_living_enemy_count())
 	return maxi(0, int(_difficulty.enemy_limit) - ordinary_enemy_count())
 
 
@@ -972,9 +964,7 @@ func _drain_pending_spawns(limit := PENDING_SPAWN_DRAIN_PER_FRAME, deadline := 0
 		return
 	if cleanup_active and not evacuating_phase:
 		return
-	var room := ordinary_spawn_room()
-	if evacuating_phase and stress_enemy_limit <= 0:
-		room = maxi(0, int(_difficulty.enemy_limit) - get_living_enemy_count())
+	var room := maxi(0, int(_difficulty.enemy_limit) - get_living_enemy_count()) if evacuating_phase else ordinary_spawn_room()
 	var budget := mini(mini(room, _pending_spawns.size()), limit)
 	if budget <= 0:
 		return
@@ -1192,8 +1182,6 @@ func calculate_enemy_spawn_count(base_count: int) -> float:
 	var spawn_rate_percent := player.get_stat("enemy_spawn_rate_percent") if player != null else 0.0
 	var wave_multiplier := 1.0 + float(_difficulty.count_growth) * float(maxi(current_wave_index, 0)) / 100.0
 	var scaled_count := maxi(0, int(ceil(float(maxi(base_count, 0)) * float(_difficulty.spawn_count) * wave_multiplier)))
-	if stress_enemy_limit > 0:
-		scaled_count *= 5
 	# A read-only expected count: only real scheduled batches consume the fraction.
 	var erosion_multiplier := float(_wave_erosion_pressure.get("spawn_count_multiplier", 1.0))
 	return StatDefinitions.calculate_enemy_spawn_count(scaled_count, spawn_rate_percent) * erosion_multiplier * int(_difficulty.spawn_count_multiplier)
@@ -1212,10 +1200,7 @@ func _take_enemy_spawn_count(base_count: int) -> int:
 func calculate_spawn_interval(base_interval_ms: float) -> float:
 	var wave_growth := float(_difficulty.interval_growth) * float(maxi(current_wave_index, 0)) / 100.0
 	var density := BattleDifficulty.SPAWN_DENSITY_CURVE[clampi(current_wave_index, 0, BattleDifficulty.SPAWN_DENSITY_CURVE.size() - 1)]
-	var interval := maxf(base_interval_ms, 0.0) * float(_difficulty.spawn_interval) / (1.0 + wave_growth) / density
-	if stress_enemy_limit > 0:
-		interval *= 0.25
-	return maxf(MIN_SPAWN_INTERVAL_MS, interval)
+	return maxf(MIN_SPAWN_INTERVAL_MS, maxf(base_interval_ms, 0.0) * float(_difficulty.spawn_interval) / (1.0 + wave_growth) / density)
 
 
 func calculate_enemy_erosion_pressure(erosion: float) -> Dictionary:

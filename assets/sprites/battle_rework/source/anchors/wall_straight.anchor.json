@@ -1,0 +1,24 @@
+{
+  "subject": "short broken low stone wall segment, two courses of chunky grey-teal blocks with a stepped right end, cut with generous grass margin",
+  "kind": "sprite",
+  "size": 96,
+  "keep": [
+    "broken low stone wall silhouette with stepped right end",
+    "teal-grey lit top faces and purple-grey sides",
+    "block seams and chipped corners"
+  ],
+  "drop": [
+    "meadow grass and dirt margin around the wall",
+    "loose pebble and grass blades at the edges",
+    "JPEG noise"
+  ],
+  "colors": [
+    "grey-teal lit stone",
+    "dark purple stone shadow",
+    "near-black contours"
+  ],
+  "regions": [
+    {"name": "wall", "box": [0.0, 0.0, 1.0, 1.0], "detail": "medium"}
+  ],
+  "faces": []
+}

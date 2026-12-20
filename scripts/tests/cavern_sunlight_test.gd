@@ -12,21 +12,13 @@ var failures: Array[String] = []
 var captures: Array[Dictionary] = []
 var weapon_fires := 0
 var population_report: Dictionary = {}
-var depth_only := false
 
 func _ready() -> void:
 	WindowSettings._startup_applied = true
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture-dir="): output = arg.trim_prefix("--capture-dir=")
 		if arg == "--record": record = true
-		if arg == "--depth-only": depth_only = true
-	get_tree().node_added.connect(_enable_review_grass)
 	_run.call_deferred()
-
-func _enable_review_grass(node: Node) -> void:
-	if node is CavernSunlightBackdrop and not node.is_node_ready():
-		check(not node.grass_clusters_enabled, "production battle disables grass clusters by default")
-		node.grass_clusters_enabled = true
 
 func frames(count: int = 6) -> void:
 	for i in count: await get_tree().process_frame
@@ -113,59 +105,17 @@ func verify_receivers() -> void:
 	check(valid and expected == ground.lit_objects.size(), "streamed objects share current production lighting without stale receivers")
 	check(props == colliders, "every large obstacle retains its collision body")
 	check(ground.ground_material.shader == preload("res://shaders/terrain/meadow_ground.gdshader"), "ground receiver uses the production terrain shader")
-	check(ground.grass_material.shader == preload("res://shaders/battle/meadow/sunlight/grass.gdshader"), "grass receiver uses the production sunlight shader")
 	check(ground.hero_material.shader == preload("res://shaders/battle/meadow/sunlight/player.gdshader"), "hero receiver uses the production sunlight shader")
-	for material: ShaderMaterial in [ground.ground_material, ground.grass_material, ground.hero_material]:
+	for material: ShaderMaterial in [ground.ground_material, ground.hero_material]:
 		check(material.get_shader_parameter("cloud_texture") == CavernSunlightBackdrop.CLOUD_TEXTURE, "receiver uses the imported cloud texture")
 	var visible_world: Rect2 = ground.get_viewport().get_canvas_transform().affine_inverse()*ground.get_viewport_rect()
 	var streamed := visible_world.grow(ground._stream_margin())
 	var cell_limit := (ceili(streamed.size.x/CavernBattleBackdrop.CELL.x)+1)*(ceili(streamed.size.y/CavernBattleBackdrop.CELL.y)+1)
 	check(ground.cells.size() <= cell_limit, "streaming stays bounded by the visible world and margin")
-	var bounded_batches := true
-	var complete_grass := true
-	var ordered_chunks := true
-	var complete_bounds := true
-	var shared_meshes := {}
-	var instance_buffers := {}
-	var batch_count := 0
-	var quad_size_matches := true
-	var gpu := DisplayServer.get_name() != "headless"
-	for group: Dictionary in ground.grass_cells.values():
-		var visible_blades := 0
-		var next_offset := 0
-		for band: Dictionary in group.bands:
-			var offset := int(band.get("offset",0))
-			if offset == 0: next_offset = 0
-			ordered_chunks = ordered_chunks and offset == next_offset
-			for batch: MultiMeshInstance2D in [band.back,band.front]:
-				shared_meshes[batch.multimesh.mesh.get_instance_id()] = true
-				instance_buffers[batch.multimesh.get_instance_id()] = true
-				batch_count += 1
-				quad_size_matches = quad_size_matches and batch.multimesh.mesh is QuadMesh and (batch.multimesh.mesh as QuadMesh).size == Vector2(32,32)
-				var count := batch.multimesh.instance_count
-				bounded_batches = bounded_batches and count > 0 and count <= CavernPopulationBackdrop.MAX_GRASS_BATCH_INSTANCES
-				visible_blades += batch.multimesh.visible_instance_count
-				complete_bounds = complete_bounds and batch.multimesh.custom_aabb.has_volume()
-				# The dummy renderer returns identity instance transforms. Verify
-				# actual GPU transforms, including maximum sway of hidden blades.
-				if gpu:
-					for i in count:
-						var transform := batch.multimesh.get_instance_transform_2d(i)
-						for corner in [Vector2(-17.25,-16),Vector2(17.25,-16),Vector2(-17.25,16),Vector2(17.25,16)]:
-							var point: Vector2 = transform*corner
-							complete_bounds = complete_bounds and batch.multimesh.custom_aabb.has_point(Vector3(point.x,point.y,0))
-			next_offset += band.back.multimesh.instance_count
-		complete_grass = complete_grass and visible_blades == group.blades.size()
-	check(bounded_batches, "grass draw counts stay within the tested ANGLE batch bound")
-	check(batch_count > 1 and shared_meshes.size() == 1 and quad_size_matches, "streamed grass shares one immutable quad with the original dimensions")
-	check(instance_buffers.size() == batch_count, "grass front/back batches keep independent instance buffers and visibility")
-	check(complete_grass and ordered_chunks, "chunked depth bands draw every grass blade exactly once in order")
-	check(complete_bounds, "fixed grass bounds cover every instance including wind sway and hidden prefixes" if gpu else "fixed grass bounds are set (instance transforms require GPU verification)")
-
 func solid_signature(backdrop: CavernPopulationBackdrop) -> Array:
 	var result: Array = []
 	for y in range(-2,3):
-		for x in range(-2,3): result.append(backdrop._solid_plan(Vector2i(x,y)).entries)
+		for x in range(-2,3): result.append(backdrop._solid_plan(Vector2i(x,y)))
 	return result
 
 func verify_horizon() -> void:
@@ -250,14 +200,11 @@ func verify_population() -> void:
 	var probe := CavernGrasslandBackdrop.new()
 	probe.config = ground.config
 	probe.battle_obstacle_catalog_path = ground.battle_obstacle_catalog_path
-	probe.grass_clusters_enabled = ground.grass_clusters_enabled
-	probe.surface_context = ground.surface_context
-	probe.sample_offset = ground.sample_offset
 	probe.population_seed = ground.population_seed
 	probe.obstacle_seed = ground.obstacle_seed
 	check(ground.population_seed != 0, "normal battle chooses its own population seed")
 	for cell in [Vector2i.ZERO,Vector2i(-1,0),Vector2i(2,-3)]:
-		check(probe._plan_cell(cell) == ground._plan_cell(cell), "same seed reproduces grass and objects " + str(cell))
+		check(probe._plan_cell(cell) == ground._plan_cell(cell), "same seed reproduces objects " + str(cell))
 	var original := solid_signature(probe)
 	probe.obstacle_seed += 1
 	probe.population_seed += 1
@@ -352,7 +299,7 @@ func verify_population() -> void:
 	# empty by design, so sample a run of them.
 	var far_streamers := 0
 	for far_step in range(12):
-		for entry: Dictionary in probe._solid_plan(Vector2i(45 + far_step, 50)).entries:
+		for entry: Dictionary in probe._solid_plan(Vector2i(45 + far_step, 50)):
 			if entry.kind == "prop": far_streamers += 1
 	check(far_streamers >= 4, "far cells stream their own clusters instead of going empty (%d in 12 cells)" % far_streamers)
 	population_report = {"first_seed": ground.population_seed, "sampled_layouts": sampled_layouts,
@@ -364,94 +311,6 @@ func _battle_footprint(entry: Dictionary) -> Rect2:
 	var radius: Vector2 = entry.collision_radius
 	var center: Vector2 = entry.point + Vector2(0.0, -radius.y * 1.1)
 	return Rect2(center - radius * 2.0, radius * 4.0)
-
-func depth_crop() -> Image:
-	await RenderingServer.frame_post_draw
-	var center := player.sprite.get_global_transform_with_canvas().origin
-	return player.get_viewport().get_texture().get_image().get_region(Rect2i(Vector2i(center)-Vector2i(48,64),Vector2i(96,128)))
-
-func verify_grass_depth() -> void:
-	await move_to(Vector2.ZERO)
-	GameGlobal.set_runtime_flag("battle_runtime_paused",true)
-	ground.environment_time = 12.0
-	player.action_animator.reset()
-	var source := player.sprite
-	var original_scale := source.scale
-	var original_facing := player.visual_anchor.scale
-	var saved_groups := ground.grass_cells
-	# The contact marker shares z=-1 with the forced-behind reference.
-	# Hide it only in the fixture so the reference changes grass/player order alone.
-	player.get_node("GroundMarker").hide()
-	var hidden: Array[CanvasItem] = []
-	for nodes: Array in ground.cells.values():
-		for node: CanvasItem in nodes:
-			if node.visible: hidden.append(node); node.hide()
-	for factor in [.5,.75]:
-		source.scale = Vector2.ONE*factor
-		player.visual_anchor.scale.x = -1.0 if factor==.75 else 1.0
-		ground._update_area()
-		var bounds := source.texture.get_image().get_used_rect()
-		var feet: Vector2 = source.global_transform*(source.get_rect().position+Vector2(bounds.position.x+bounds.size.x*.5,bounds.end.y))
-		check(absf(ground.proxy.global_position.y-feet.y)<.01,"sort anchor matches rendered feet at sprite scale " + str(factor))
-		for delta in [-4.0,0.0,4.0]:
-			var point := Vector2(player.global_position.x,feet.y+delta)
-			var entry := ground._placement("grass",1,point,1.25,false)
-			entry.tint = Color(.65,.73,.70)
-			# This is the real dense grass asset; its alpha bottom is at anchor 26.
-			entry.sort_y = point.y
-			var blades: Array[Dictionary] = [entry]
-			var back := ground._grass_batch(blades,Vector2i.ZERO,false)
-			var front := ground._grass_batch(blades,Vector2i.ZERO,true)
-			ground.grass_cells = {Vector2i.ZERO:{"blades":blades,"bands":[{"blades":blades,"back":back,"front":front,"origin":Vector2.ZERO}]}}
-			ground._update_area()
-			await frames(2)
-			if DisplayServer.get_name() != "headless":
-				var label := "grass_%d_%s" % [int(factor*100),"behind" if delta<0 else ("equal" if delta==0 else "front")]
-				var actual: Image = await depth_crop()
-				await capture(label)
-				if not output.is_empty(): actual.save_png(output.path_join(label+"_crop.png"))
-				# Force both alternatives without changing art, position or lighting.
-				# The expected image proves draw order, independently of CPU anchors.
-				for batch in [back,front]: batch.get_parent().z_index = -1 if delta<=0 else 1
-				await frames(2)
-				var expected: Image = await depth_crop()
-				for batch in [back,front]: batch.get_parent().z_index = 1 if delta<=0 else -1
-				await frames(2)
-				var opposite: Image = await depth_crop()
-				if not output.is_empty():
-					expected.save_png(output.path_join(label+"_expected.png"))
-					opposite.save_png(output.path_join(label+"_opposite.png"))
-				check(expected.get_data()!=opposite.get_data(),label+" fixture has visible overlapping pixels")
-				check(actual.get_data()==expected.get_data(),label+" GPU pixels match the required front/back order")
-			back.get_parent().free()
-			front.get_parent().free()
-			ground.grass_cells = saved_groups
-	source.scale = original_scale
-	player.visual_anchor.scale = original_facing
-	player.get_node("GroundMarker").show()
-	for node: CanvasItem in hidden: node.show()
-	ground.grass_cells = saved_groups
-	ground._update_area()
-	GameGlobal.set_runtime_flag("battle_runtime_paused",false)
-	# Animation and sprite transforms must refresh the foot without rebuilding
-	# thousands of grass instances, including a frame change on the same sheet.
-	var frames_valid := true
-	var stationary := true
-	for clip in ["idle","move","attack","sustain","move_sustain","jump_forward","jump_backward"]:
-		var count: int = player.action_animator._clips[clip].get("frames",1)
-		for frame in count:
-			player.action_animator._show(clip,frame)
-			var before := source.global_transform
-			ground._update_area()
-			stationary = stationary and source.global_transform.is_equal_approx(before)
-			var frame_size := source.texture.get_size()/Vector2(source.hframes,source.vframes)
-			var bounds := source.texture.get_image().get_region(Rect2i(Vector2(source.frame_coords)*frame_size,frame_size)).get_used_rect()
-			var feet: Vector2 = source.global_transform*(source.get_rect().position+Vector2(0,bounds.end.y))
-			frames_valid = frames_valid and absf(ground.proxy.global_position.y-feet.y)<.01
-	check(frames_valid,"all action frames sort at their actual scaled feet")
-	check(stationary,"refreshing foot anchors never moves player artwork")
-	player.action_animator.reset()
-	ground._update_area()
 
 func _run() -> void:
 	if not output.is_empty(): DirAccess.make_dir_recursive_absolute(output)
@@ -492,11 +351,6 @@ func _run() -> void:
 	player.set_physics_process(false)
 	player._clear_move_input()
 	await wait_for_stream()
-	await verify_grass_depth()
-	if depth_only:
-		print("CAVERN_DEPTH_REVIEW_COMPLETE checks=",checks," failures=",failures)
-		get_tree().quit(0 if failures.is_empty() else 1)
-		return
 	await verify_framing()
 	verify_population()
 	await verify_horizon()

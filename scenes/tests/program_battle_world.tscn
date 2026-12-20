@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/battle/battle_presentation.tscn" id="1_battle"]
+
+[node name="BattleRoot" instance=ExtResource("1_battle")]
+
+[node name="EnemyRoot" type="Node2D" parent="CombatRenderWorld"]
+y_sort_enabled = true

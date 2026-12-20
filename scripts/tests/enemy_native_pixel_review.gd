@@ -85,7 +85,7 @@ func _run() -> void:
 		for node: Node in nodes:
 			if node is CanvasItem and node.has_meta("scenery"):
 				var kind := str(node.get_meta("scenery").get("kind", ""))
-				if kind in ["prop","grass","grass_batch","contact","cast_shadow"]: node.hide()
+				if kind in ["prop","contact","cast_shadow"]: node.hide()
 	var note := Label.new()
 	note.text = "主体像素审阅 · 临时隐藏遮挡草丛／石块 · 相机1倍"
 	note.position = Vector2(565,245)

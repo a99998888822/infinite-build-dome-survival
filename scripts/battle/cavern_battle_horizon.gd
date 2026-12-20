@@ -33,13 +33,20 @@ func _ready() -> void:
 	add_child(foreground_layer)
 	foreground_root = Node2D.new()
 	foreground_layer.add_child(foreground_root)
-	for row: Dictionary in config.foreground:
+	set_foreground(config.foreground)
+
+func set_foreground(rows: Array) -> void:
+	config.foreground = rows
+	for child in foreground_root.get_children():
+		foreground_root.remove_child(child)
+		child.queue_free()
+	for row: Dictionary in rows:
 		var sprite := Sprite2D.new()
 		sprite.texture = load(row.texture)
 		sprite.centered = false
 		sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		foreground_root.add_child(sprite)
-	configure_view(view_size,0.0,1.0)
+	configure_view(view_size,camera_x,camera_scale)
 
 func configure_view(size: Vector2, x: float, zoom_scale: float) -> void:
 	view_size = size

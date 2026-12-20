@@ -1,5 +1,4 @@
 {
-  "surface_context": "res://assets/sprites/background/meadow/pit-ground-context.png",
   "floor_color": [
     0.26,
     0.28,
@@ -8,40 +7,6 @@
   ],
   "ground": [],
   "details": [],
-  "grass": [
-    {
-      "id": "G09_grass_short-32",
-      "texture": "res://assets/sprites/background/green_ground/G09_grass_short-32.png",
-      "anchor": [
-        16.0,
-        24
-      ]
-    },
-    {
-      "id": "G10_grass_dense-32",
-      "texture": "res://assets/sprites/background/green_ground/G10_grass_dense-32.png",
-      "anchor": [
-        16.0,
-        26
-      ]
-    },
-    {
-      "id": "G11_grass_long-32",
-      "texture": "res://assets/sprites/background/green_ground/G11_grass_long-32.png",
-      "anchor": [
-        16.0,
-        25
-      ]
-    },
-    {
-      "id": "G12_grass_dry_mix-32",
-      "texture": "res://assets/sprites/background/green_ground/G12_grass_dry_mix-32.png",
-      "anchor": [
-        16.0,
-        28
-      ]
-    }
-  ],
   "rubble": [
     {
       "id": "loose_stone_0",
@@ -62,59 +27,11 @@
       ]
     },
     {
-      "id": "decal_single_brick",
-      "texture": "res://assets/sprites/background/wetland/decal_single_brick.png",
-      "anchor": [
-        32.0,
-        46
-      ]
-    },
-    {
       "id": "decal_stacked_bricks",
       "texture": "res://assets/sprites/background/wetland/decal_stacked_bricks.png",
       "anchor": [
         32.0,
         43
-      ]
-    },
-    {
-      "id": "decal_brick_fragments",
-      "texture": "res://assets/sprites/background/wetland/decal_brick_fragments.png",
-      "anchor": [
-        32.0,
-        43
-      ]
-    },
-    {
-      "id": "decal_scattered_stones",
-      "texture": "res://assets/sprites/background/wetland/decal_scattered_stones.png",
-      "anchor": [
-        31.5,
-        36
-      ]
-    },
-    {
-      "id": "decal_high_rubble",
-      "texture": "res://assets/sprites/background/wetland/decal_high_rubble.png",
-      "anchor": [
-        32.5,
-        46
-      ]
-    },
-    {
-      "id": "decal_low_rubble",
-      "texture": "res://assets/sprites/background/wetland/decal_low_rubble.png",
-      "anchor": [
-        32.0,
-        48
-      ]
-    },
-    {
-      "id": "decal_flat_stones",
-      "texture": "res://assets/sprites/background/wetland/decal_flat_stones.png",
-      "anchor": [
-        32.5,
-        41
       ]
     }
   ],

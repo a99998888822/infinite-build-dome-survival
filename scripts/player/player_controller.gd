@@ -24,8 +24,8 @@ const CAMERA_SUBJECT_Y: float = 0.57
 const REVIVE_WINGS_SCRIPT = preload("res://scripts/effects/revive_angel_wings.gd")
 const PLAYER_VISUAL_SCALE: float = 1.0
 # Defaults share the approved beginner sheets with the action animator.
-const PLAYER_IDLE_TEXTURE: Texture2D = preload("res://assets/sprites/player/actions/novice_96/idle.png")
-const PLAYER_WALK_TEXTURE: Texture2D = preload("res://assets/sprites/player/actions/novice_96/move.png")
+const PLAYER_IDLE_TEXTURE: Texture2D = preload("res://assets/sprites/player/actions/novice_48/idle.png")
+const PLAYER_WALK_TEXTURE: Texture2D = preload("res://assets/sprites/player/actions/novice_48/move.png")
 const ITEM_INVENTORY_SCRIPT = preload("res://scripts/items/item_inventory.gd")
 const WALK_AUDIO = preload("res://assets/audio/sfx/player/player_walk.wav")
 const LOOP_AUDIO = preload("res://scripts/audio/gameplay_loop.gd")
@@ -35,7 +35,7 @@ var walk_audio: AudioStreamPlayer
 @export var auto_initialize_on_ready: bool = true
 @export var invincibility_seconds: float = DEFAULT_INVINCIBILITY_SECONDS
 @export var walk_animation_fps: float = 8.0
-@export var walk_frame_count: int = 8
+@export var walk_frame_count: int = 4
 
 var character_data: Dictionary = {}
 var modifier_stack: ModifierStack = ModifierStack.new()
@@ -87,6 +87,7 @@ var _stationary_thresholds: Array[float] = []
 var _stationary_position := Vector2.ZERO
 var _starting_relics_granted: int = 0
 var _idle_texture: Texture2D = PLAYER_IDLE_TEXTURE
+var _idle_frame_count := 4
 var _walk_texture: Texture2D = PLAYER_WALK_TEXTURE
 var _enemy_overlap_query := PhysicsShapeQueryParameters2D.new()
 var action_animator := PlayerActionAnimator.new()
@@ -423,7 +424,7 @@ func get_combat_frame_layouts() -> Array[Dictionary]:
 	if action_animator.enabled:
 		return action_animator.get_frame_layouts()
 	var layouts: Array[Dictionary] = []
-	if _idle_texture != null: layouts.append({"texture": _idle_texture, "grid": Vector2i.ONE})
+	if _idle_texture != null: layouts.append({"texture": _idle_texture, "grid": Vector2i(_idle_frame_count, 1)})
 	if _walk_texture != null: layouts.append({"texture": _walk_texture, "grid": Vector2i(walk_frame_count, 1)})
 	return layouts
 
@@ -964,14 +965,16 @@ func _configure_character_visuals(visuals: Dictionary) -> void:
 	action_animator.configure(sprite, visuals)
 	_configure_visual_body(visuals)
 	_idle_texture = PLAYER_IDLE_TEXTURE
+	_idle_frame_count = 4
 	_walk_texture = PLAYER_WALK_TEXTURE
 	var idle_path := str(visuals.get("idle", ""))
 	var walk_path := str(visuals.get("walk", ""))
 	if not idle_path.is_empty() and ResourceLoader.exists(idle_path):
 		_idle_texture = load(idle_path) as Texture2D
+		_idle_frame_count = maxi(1, int(visuals.get("idle_frames", 1)))
 	if not walk_path.is_empty() and ResourceLoader.exists(walk_path):
 		_walk_texture = load(walk_path) as Texture2D
-	walk_frame_count = maxi(1, int(visuals.get("walk_frames", 6)))
+	walk_frame_count = maxi(1, int(visuals.get("walk_frames", 4)))
 	walk_animation_fps = maxf(0.0, float(visuals.get("walk_fps", 6.0)))
 	_walk_animation_time = 0.0
 	facing_right = true
@@ -1053,7 +1056,7 @@ func _apply_idle_visual() -> void:
 		action_animator.reset()
 		return
 	sprite.texture = _idle_texture
-	sprite.hframes = 1
+	sprite.hframes = _idle_frame_count
 	sprite.frame = 0
 
 

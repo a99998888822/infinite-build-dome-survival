@@ -1,0 +1,13 @@
+attached(prev): all L 21.22 RGB [55.8 49.6 52.5]
+  grass: frac 0.239 L 23.14 a -6.27 b 8.03
+  dirt: frac 0.125 L 30.03 a 5.91 b 9.81
+  stone: frac 0.099 L 28.97 a -0.20 b -1.03
+r02 concept: all L 29.02 RGB [73.  69.  61.5]
+  grass: frac 0.281 L 36.73 a -11.04 b 14.90
+  dirt: frac 0.185 L 43.94 a 5.68 b 16.22
+  stone: frac 0.072 L 30.36 a -0.51 b -0.55
+r03 new graded: all L 23.70 RGB [56.6 57.6 53.8]
+  grass: frac 0.276 L 22.48 a -5.91 b 7.78
+  dirt: frac 0.090 L 30.68 a 5.55 b 9.37
+  stone: frac 0.196 L 31.48 a -1.41 b -1.34
+palette v2 entries: 92; used colors: 49

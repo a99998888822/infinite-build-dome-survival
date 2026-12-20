@@ -4,11 +4,10 @@ class_name CombatRenderWorld
 ## Shared visual host for one battle viewport. Simulation owners keep their
 ## existing nodes; rendering distinguishes ground, actor-local and foreground art.
 
-# Grass stays behind actors. Legacy authored offsets are retained for ground art;
+# Legacy authored offsets are retained for ground art;
 # new callers select a semantic final Z or join the actor-local sorting group.
 const GROUND_Z := -256
 const GROUND_DECALS_Z := -240
-const GRASS_Z := -192
 const EFFECT_BASE_Z := -128
 const SHADOW_Z := -32
 const TELEGRAPH_Z := -8

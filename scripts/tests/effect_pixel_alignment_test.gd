@@ -43,7 +43,7 @@ func run() -> void:
 			status._process(0.01)
 			preload("res://scripts/effects/enemy_status_visual_queue.gd").flush()
 			check(status._foot_frost.visible and not status._body_ice.visible,"slowed draws ground ice only")
-			check(not status._foot_frost.z_as_relative and status._foot_frost.z_index>CombatRenderWorld.GRASS_Z and status._foot_frost.z_index<0,"ground frost stays above grass and below the body independently of status icons")
+			check(not status._foot_frost.z_as_relative and status._foot_frost.z_index>CombatRenderWorld.GROUND_DECALS_Z and status._foot_frost.z_index<0,"ground frost stays above ground decorations and below the body independently of status icons")
 			enemy.apply_freeze(1.0)
 			status._process(0.01)
 			preload("res://scripts/effects/enemy_status_visual_queue.gd").flush()

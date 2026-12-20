@@ -76,8 +76,9 @@ static func arrange(ui) -> void:
 	place(ui._feedback, Rect2(feedback_x, footer_y + 13, maxf(100, right - feedback_x - 263), 40))
 	ui._feedback.show()
 	place(ui.start_button, Rect2(right - 250, footer_y + 10, 240, 47))
-	place(ui.economy_log, Rect2(Vector2.ZERO, viewport))
-	ui.economy_log.apply_finance_layout(Rect2(bank_x, 357 * sy, right - bank_x, footer_y - 367 * sy), Rect2(bank_x + 10, footer_y + 10, 93, 47))
+	if ui.economy_log != null:
+		place(ui.economy_log, Rect2(Vector2.ZERO, viewport))
+		ui.economy_log.apply_finance_layout(Rect2(bank_x, 357 * sy, right - bank_x, footer_y - 367 * sy), Rect2(bank_x + 10, footer_y + 10, 93, 47))
 	# A temporary trade sits above the form. Its scrollable terms and choices
 	if ui.trade_presentation != null and ui.trade_presentation.is_active():
 		var height: float = minf(ui.trade_presentation.get_preferred_height(bank_w), bank_y - 82)

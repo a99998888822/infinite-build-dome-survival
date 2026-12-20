@@ -86,6 +86,10 @@ func pointer_world() -> Vector2:
 	var world := player.get_viewport()
 	var pointer := _pointer_position if _has_pointer_position else window.get_mouse_position()
 	var point := pointer * world.get_visible_rect().size / window.get_visible_rect().size.max(Vector2.ONE)
+	var game_root := battle._find_game_root()
+	if game_root != null and world != window:
+		var surface := game_root.get_world_presentation_surface()
+		point = surface.get_global_transform_with_canvas().affine_inverse() * pointer
 	return world.get_canvas_transform().affine_inverse() * point
 
 
@@ -180,9 +184,6 @@ func _press_weapon(weapon: WeaponInstance) -> void:
 	## the pointer at once; with it off the skill becomes the aimed weapon and the
 	## next left click confirms. A ready mobility return stays a single press.
 	if weapon == null:
-		return
-	if weapon is ProgramBow:
-		loadout.cast_weapon(weapon, Vector2.ZERO)
 		return
 	if CombatSettings.is_weapon_automatic(weapon) and not weapon.is_mobility_weapon():
 		return

@@ -1,5 +1,5 @@
 extends Control
-## Damage is recorded by the wave, so opening UI or rebinding the HUD cannot reset it.
+## Displays damage supplied by the battle.
 
 const ROW_HEIGHT := 40.0
 const ROW_GAP := 12.0
@@ -14,6 +14,7 @@ var _elapsed := 0.0
 var _entries: Array[Dictionary] = []
 var _icons: Dictionary = {}
 var _frame := PixelTooltipStyle.new()
+var _single_weapon: Dictionary = {}
 
 
 func _ready() -> void:
@@ -43,6 +44,16 @@ func _mark_dirty() -> void:
 	_dirty = true
 
 
+func set_single_weapon(weapon_name: String, icon: Texture2D) -> void:
+	_single_weapon = {"name": weapon_name, "icon": icon, "damage": 0, "color": COLORS[0]}
+	refresh()
+
+
+func add_single_weapon_damage(damage: int) -> void:
+	_single_weapon.damage += damage
+	_mark_dirty()
+
+
 func _process(delta: float) -> void:
 	_elapsed += delta
 	if _dirty and _elapsed >= 0.1:
@@ -53,6 +64,11 @@ func refresh() -> void:
 	_dirty = false
 	_elapsed = 0.0
 	_entries.clear()
+	if not _single_weapon.is_empty():
+		_entries.append(_single_weapon.duplicate())
+		size.y = HEADER_HEIGHT + ROW_HEIGHT + ROW_GAP
+		queue_redraw()
+		return
 	if not is_instance_valid(_manager) or not is_instance_valid(_loadout):
 		queue_redraw()
 		return

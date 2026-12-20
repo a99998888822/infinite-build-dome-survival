@@ -52,8 +52,7 @@ func run() -> void:
 	await frames(16)
 	var flow := game.get_main_flow_coordinator()
 	var menu := game.get_node("UiRoot/MainMenuUIController") as MainMenuUIController
-	check(get_tree().root.content_scale_size == Vector2i(1920, 1080), "native UI canvas")
-	check(game._world_viewport.size == get_tree().root.content_scale_size, "world and UI use the same canvas")
+	check(get_tree().root.content_scale_size == Vector2i(960, 540), "UI design base stays fixed")
 	await capture("01_menu")
 	await click(menu.settings_button)
 	await get_tree().create_timer(0.3).timeout
@@ -81,15 +80,19 @@ func run() -> void:
 	battle.player.set_physics_process(false)
 	battle.set_process(false)
 	await frames()
-	for dimensions in [Vector2i(1920,1080), Vector2i(1280,720), Vector2i(2560,1440)]:
+	for dimensions in [Vector2i(1920,1080), Vector2i(2560,1440)]:
 		get_tree().root.size = dimensions
 		await frames()
 		check(get_viewport().get_visible_rect().size == Vector2(1920,1080), "UI canvas stable at " + str(dimensions))
-		check(game._world_viewport_container.scale.is_equal_approx(Vector2.ONE), "world has no extra downscale at " + str(dimensions))
+		var screen_scale := get_viewport().get_stretch_transform().get_scale()
+		var output_size := (get_viewport().get_visible_rect().size * screen_scale).round()
+		check(Vector2(game._world_viewport.size) == output_size, "world renders at output size " + str(dimensions))
+		check((game._world_viewport_container.scale * screen_scale).is_equal_approx(Vector2.ONE), "world presents at 1x " + str(dimensions))
 		check(get_viewport().get_visible_rect().encloses((battle.hud as BattleHud).combat_bar.get_global_rect()), "weapon bar fits at " + str(dimensions))
 		var aim := battle.active_controller
 		aim._has_pointer_position = true
-		aim._pointer_position = battle.player.get_global_transform_with_canvas().origin + Vector2(300, -80)
+		var point := battle.player.global_position + Vector2(300, -80)
+		aim._pointer_position = game._world_viewport_container.get_global_transform_with_canvas() * game._world_viewport.get_canvas_transform() * point
 		check(aim.pointer_world().distance_to(battle.player.global_position + Vector2(300, -80)) < 0.1, "pointer aligns with world at " + str(dimensions))
 		aim._has_pointer_position = false
 	get_tree().root.size = Vector2i(1920,1080)

@@ -1,0 +1,29 @@
+{
+  "subject": "ancient stone obelisk with a glowing purple rune inlay, standing on a round stepped stone dais with a purple rune ring on the ground",
+  "kind": "sprite",
+  "size": 192,
+  "keep": [
+    "tall tapering obelisk silhouette with pointed top",
+    "round stepped dais drawn as a wide ellipse",
+    "purple rune ring inlay around the obelisk base",
+    "lit teal-grey left face and dark purple right face",
+    "thin dark contour"
+  ],
+  "drop": [
+    "background grass, dirt and cloud shadows",
+    "JPEG noise and speckle",
+    "fine stone cracks below target resolution"
+  ],
+  "colors": [
+    "grey-teal lit stone",
+    "dark purple shadow stone",
+    "crystal purple rune",
+    "near-black contours"
+  ],
+  "regions": [
+    {"name": "dais", "box": [0.04, 0.5, 0.96, 0.99], "detail": "medium"},
+    {"name": "column", "box": [0.35, 0.02, 0.64, 0.62], "detail": "medium"},
+    {"name": "rune_ring", "box": [0.22, 0.55, 0.8, 0.82], "detail": "fine"}
+  ],
+  "faces": []
+}

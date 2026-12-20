@@ -12,6 +12,7 @@
 | 附魔 | [提示与配置](main/enchantment_tooltip_inventory.md) |
 | 交易与挑战 | [完整交易清单](../goblin_trades_list.md)、[新增交易规则](main/goblin_trade_expansion.md)、[合同](main/goblin_contracts.md)、[挑战](main/challenge_expansion.md) |
 | 界面 | [布局坐标](main/hud_native_1920.md)、[正式样式](asset/hud_style.md) |
+| 场景视觉 | [探索玩法与视觉设计](main/exploration_gameplay_design_20261217.md)、[地面动态视觉效果提案](main/ground_dynamic_vfx_proposal_20261218.md) |
 | 素材 | [分辨率与缩放清单](../art_asset_resolution_and_scale_audit.md)、[规则](asset/asset_rules_summary.md)、[精灵与碰撞](asset/combat_sprite_clarity.md)、[环境](asset/battle_environment.md)、[特效](asset/combat_effects.md) |
 | 性能 | [当前状态与维护边界](../battle_performance_optimization_checklist.md) |
 | 数据与语言 | [配置目录](../data_config/README.md)、[本地化维护](../localization/README.md)、[术语表](localization/glossary.md) |

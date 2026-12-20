@@ -162,16 +162,6 @@ func _append_rolled_parameter_lines(lines: Array[String]) -> void:
 		rolled_parameters = item_instance.get("effect_parameters", {})
 	if not (rolled_parameters is Dictionary):
 		return
-	match str(item_instance.get("base_item_id", "")):
-		ProgramPlan.LIGHTNING:
-			if rolled_parameters.has("chain_damage"):
-				lines.append("本卡雷伤倍率 %.0f%%" % (100.0 * float(rolled_parameters.chain_damage)))
-		ProgramPlan.ICE:
-			if rolled_parameters.has("frost_damage"):
-				lines.append("本卡霜伤倍率 %.0f%%" % (100.0 * float(rolled_parameters.frost_damage)))
-		ProgramPlan.VOLLEY:
-			if rolled_parameters.has("spread_reduction"):
-				lines.append("本卡散射缩小 %.0f°" % float(rolled_parameters.spread_reduction))
 	if rolled_parameters.has("chain_count"):
 		lines.append(L10n.text("ui.item.tooltip.chain_count") % [TOOLTIP_LABEL_COLOR, int(rolled_parameters["chain_count"])])
 	if rolled_parameters.has("chain_interval"):

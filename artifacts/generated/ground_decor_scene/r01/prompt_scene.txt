@@ -1,0 +1,29 @@
+One wide panoramic 2D game scene concept illustration: ONE complete environment, environment only. A reworked exploration battlefield ground plane for a top-down 2D game. GROUND DECORATION ONLY: this is a study of the ground and its small living details, with NO large objects. NO player character, NO enemies, NO monsters, NO NPCs, NO animals, NO HUD, NO buttons, NO icons, NO text, NO labels, NO watermark, NO border frame.
+
+REFERENCE 1 (the original gameplay screenshot) is the BASE SCENE for structure: keep the same orthographic top-down view (camera about 41 degrees above the ground, no horizon), the same dark purple-grey rocky cave wall and ceiling band across the top with dark openings and a few purple crystal glints, the same wide muted dark-olive meadow with brown dirt patches and worn dirt trails, the same flat hard-edged chunky pixel-art look. From it REMOVE: every HUD element, the player, all monsters, all loot orbs, all numbers, all trees, all rocks, all structures.
+
+REFERENCE 2 (the approved reworked scene) is the TONE AND PALETTE reference: use the same dim, desaturated palette and lighting: dark muted olive grass (#31382a, #3e4335, #505f40), earthy brown dirt (#523f36, #5f4d40, #806950), cool grey-teal stone (#51565c, #586568, #647475), pale dusty water blue-grey (#8fb6bc, muted), tiny purple accents (#7f498e, #b574c2), warm rust-brown leaves (#7a5a3f), near-black contours (#0c090d). Keep the same dark ambient light; do not brighten it.
+
+STRICTLY FORBIDDEN: do NOT draw any building, ruin, stone arch, stone wall or wall segment, column, pillar, obelisk, statue, statue head, altar, brazier, chest, door, gate, cave entrance, hole or pit entrance, bridge, fence, sign, lantern or lamp post, any tree or conifer, any dead tree or stump, any giant mushroom, any large boulder or rock outcrop, any crystal cluster, any vine wall or root wall. No medium or large objects at all. Only low ground cover and small ground decoration.
+
+GROUND: keep the wide, open, walkable meadow (dark olive grass) with brown dirt patches and worn dirt trails, plus a few flat, half-buried broken flagstone fragments and moss patches lying flat on the ground (no raised walls, no columns). Two or three small shallow muddy puddles (each about 1.5 to 2.5 metres wide) sit flush with the ground, with pale dusty-blue water, muddy rims, small reeds and cattails at their edges, and a few lily pads floating on them.
+
+SCATTERED GROUND DECORATION (many small clusters, spaced apart with clear ground between them, each cluster about 0.3 to 1.2 metres across, each one readable and separate so it can be cut out later):
+- grass tufts of varied kinds: short dense clumps, tall blades, dry yellowed clumps, lush wide clumps;
+- small wildflower clusters: tiny purple flowers, tiny white or pale blossoms, clover with small pink-white heads;
+- fallen leaves: single brown or rust leaves and small drifts of three to five leaves;
+- small fern fronds and young sprouts;
+- small mushrooms in little clusters (tiny, a few centimetres tall, NOT giant);
+- moss and lichen patches on the ground and on the flat half-buried stone fragments;
+- small pebble clusters and a few single pebbles (no big rocks);
+- reeds and cattail clusters around the small puddles, with a few lily pads and small floating leaves;
+- a few scattered pale flower petals and tiny seeds on the dirt.
+Every decoration item is low to the ground, small, and clearly separated from its neighbours by at least a couple of metres of bare ground.
+
+COMPOSITION: the whole wide frame is an open meadow filling most of the image, with the cave ceiling dark band only along the top edge and slight dark shadowed edges at the very bottom corners (no rocks there). Decorations are spread across the meadow in a natural, sparse rhythm, leaving wide open empty grass lanes between them. Do not crowd the scene.
+
+STYLE: flat solid fills, crisp hard edges, two to three tones per face, thin near-black contour, chunky pixel-art look with large readable pixel steps, orthographic top-down; round ground elements (lily pads, puddles, flower heads) are wide 1.52:1 ellipses; vertical foreshortening about 0.75; no vanishing point, no horizon line. Soft top-down ambient light with small hard shadows directly under each tuft. No gradients, no soft blur, no airbrush, no depth of field, no speckle or noise, no dithering, no photorealistic 3D render, no motion blur, no falling petals in the air (everything lies on the ground).
+
+PALETTE: deep purple-black cave #15111c and #201327; dark olive grass #31382a, #3e4335, #505f40; dirt #523f36, #5f4d40, #806950; grey-teal stone #51565c, #586568, #647475; dusty water blue-grey #6f9aa3 and #94bfc5 (muted, darker than bright cyan); purple accents #7f498e and #b574c2; rust leaves #7a5a3f; near-black contours #0c090d and #171717.
+
+The final image must read as a dark, quiet, richly detailed ground-level meadow with many small scattered living ground details and no large objects.

@@ -1,0 +1,30 @@
+{
+  "subject": "opened wooden treasure chest full of gold, flanked by grey rock slabs, a dark bush and a broken low stone wall behind it, cut with generous grass margin",
+  "kind": "sprite",
+  "size": 96,
+  "keep": [
+    "opened wooden chest with raised lid, iron bands and lock plate",
+    "gold and purple loot inside the chest",
+    "broken low stone wall behind the chest to the right",
+    "grey rock slabs on the left and dark bush at the front corner"
+  ],
+  "drop": [
+    "meadow grass and dirt margin around the piece",
+    "tiny grass blade texture",
+    "JPEG noise"
+  ],
+  "colors": [
+    "rust-brown chest wood",
+    "dull gold loot",
+    "grey-teal stone",
+    "dark purple stone shadow",
+    "muted grass green",
+    "near-black contours"
+  ],
+  "regions": [
+    {"name": "margin", "box": [0.0, 0.0, 1.0, 1.0], "detail": "coarse"},
+    {"name": "chest", "box": [0.27, 0.11, 0.66, 0.73], "detail": "fine"},
+    {"name": "wall", "box": [0.64, 0.18, 0.91, 0.48], "detail": "medium"}
+  ],
+  "faces": []
+}

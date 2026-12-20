@@ -1,0 +1,26 @@
+One wide panoramic 2D game scene concept illustration: ONE complete environment, not an object board and not a grid of props. A reworked exploration battlefield for a top-down 2D game, environment only: NO player character, NO enemies, NO monsters, NO NPCs, NO animals, NO HUD, NO health bar, NO buttons, NO icons, NO arrows, NO text, NO labels, NO watermark, NO border frame.
+
+REFERENCE 1 (the original gameplay screenshot) is the BASE SCENE. Keep its composition, camera, terrain and palette exactly: the same orthographic top-down view (camera about 41 degrees above the ground, no horizon), the same dark purple-grey rocky cave wall and ceiling band across the top, the same dark jagged rock clusters with purple crystals framing the bottom-left and bottom-right corners, the same wide muted-green meadow with brown dirt patches and worn dirt trails, the same flat hard-edged chunky pixel-art look. From this screenshot REMOVE completely: every HUD element (health bar, timers, weapon bar, stat panels, buttons, joystick, arrows), the player character, all monsters, all loot orbs, all floating numbers and markers. Keep ONLY the terrain environment.
+
+REFERENCE 2 (the asset sheet) shows 13 approved reworked scene pieces. These are FINAL approved designs: place them into the scene with their exact shapes, silhouettes, colours and proportions as drawn. Do NOT redesign, restyle, recolour or redraw them. Do NOT reproduce the sheet layout, its grey background or its empty grid. The pieces are:
+TOP ROW: (1) a ruin courtyard enclosure: broken low stone walls forming a rough rectangle with a gap entrance, inside it a stone brazier altar, a closed wooden chest, cracked grey flagstone paving, grass and bushes; (2) a rune obelisk standing on a round stepped stone dais with a purple rune ring; (3) a natural tree enclosure: a ring of tall dark conifers and dense bushes around a dirt clearing with a smaller rune obelisk and a chest inside; (4) a sealed chained stone pillar.
+SECOND ROW: (5) a mine-cave entrance: dark arched hole in chunky rock boulders, rust-brown timber post-and-lintel frame, a short iron rail stub entering the opening; (6) a sealed stone door slab with crossed rust-iron chains and a big square lock; (7) a stone brazier altar with a dark ember bowl; (8) a purple crystal vein growing from dark rock; (9) a chained sealed boulder with a purple rune.
+BOTTOM ROW: (10) a closed wooden treasure chest with iron bands; (11) an open wooden treasure chest with a small gold glint inside; (12) a straight broken low stone wall segment; (13) a corner broken low stone wall segment.
+
+PLACEMENT (keep the reference 1 composition and its open walkable center):
+- Upper-left, where the screenshot shows the left tree cluster and open grass: the ruin courtyard enclosure.
+- Center-left of the open field: the rune obelisk on its stepped dais, with a worn dirt path leading to it.
+- Center-right, around where the screenshot shows the pines and the boulder: the natural tree enclosure, replacing those trees.
+- Lower-right, where the screenshot shows the crystal rock corner: the mine-cave entrance with its timber frame and rail, with a crystal vein and a wooden crate near it.
+- Lower-middle along a dirt path: the sealed stone door and the chained sealed boulder side by side; scatter the straight and corner broken wall segments, one open chest and one closed chest along that path; the sealed chained stone pillar stands near the lower-left trail.
+- Add a worn dirt path network linking these landmarks. Keep the wide open center readable, as in the screenshot.
+
+SCALE: the ruin courtyard and the tree enclosure are large landmarks (each about one fifth of the screen width); the obelisk with dais is about two tree-heights tall; the mine entrance is about as tall as the courtyard walls; the chests, brazier, crystal vein and wall segments are small ground props at true scale relative to the trees and the original character. Do not make the props tiny or giant.
+
+LIGHTING: the same soft top-down daylight and flat hard stepped shadows as reference 1. Purple crystal and rune accents only where the assets have them. No glow bloom, no lens flare.
+
+STYLE: flat solid fills, crisp hard edges, two to three tones per face, thin near-black contour, chunky pixel-art look with large readable pixel steps, orthographic top-down; every upright object shows its front plus top face; round ground features are wide 1.52:1 ellipses; vertical foreshortening about 0.75; no vanishing point, no horizon line. No gradients, no soft blur, no airbrush, no depth of field, no speckle or noise, no dithering, no photorealistic 3D render.
+
+PALETTE: deep purple-black rock #15111c and #2e2131; cool grey-teal stone #3d3e44, #465d5b, #537a73, #779a96; crystal purple #382340, #713b8f, #b574c2; rust-brown wood and iron #4d3133, #693d3a; dull bone highlight #a09a8f; muted grass greens and earthy browns as in reference 1; near-black contours #0c090d and #020104.
+
+The final image must read as the original main battle scene reworked with these approved pieces standing naturally on its terrain, in one coherent world.

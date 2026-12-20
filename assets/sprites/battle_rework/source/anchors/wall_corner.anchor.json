@@ -1,0 +1,25 @@
+{
+  "subject": "broken low stone wall corner segment: a tall left end block, a collapsed middle gap and an L-shaped right arm of grey-teal blocks, cut with generous grass margin",
+  "kind": "sprite",
+  "size": 128,
+  "keep": [
+    "L-shaped broken wall corner silhouette",
+    "collapsed gap in the left arm",
+    "teal-grey lit top faces and purple-grey sides",
+    "block seams and chipped corners"
+  ],
+  "drop": [
+    "meadow grass margin around the wall",
+    "loose pebbles and grass below the wall",
+    "JPEG noise"
+  ],
+  "colors": [
+    "grey-teal lit stone",
+    "dark purple stone shadow",
+    "near-black contours"
+  ],
+  "regions": [
+    {"name": "wall", "box": [0.0, 0.0, 1.0, 1.0], "detail": "medium"}
+  ],
+  "faces": []
+}

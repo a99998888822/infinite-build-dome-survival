@@ -125,8 +125,6 @@
     "pixel_changes_during_install": false
   },
   "clip_atlases": {
-    "idle": "res://assets/sprites/player/actions/novice_96/idle.png",
-    "move": "res://assets/sprites/player/actions/novice_96/move.png",
     "attack": "res://assets/sprites/player/actions/novice_96/attack.png",
     "sustain": "res://assets/sprites/player/actions/novice_96/sustain.png",
     "move_sustain": "res://assets/sprites/player/actions/novice_96/move_sustain.png",

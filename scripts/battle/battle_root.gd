@@ -3,12 +3,10 @@ class_name BattleRoot
 
 const PLAYER_START_POSITION := Vector2.ZERO
 
-@export var program_bow_enabled := false
-var program_bow_attributes: Dictionary = {}
-
 @onready var player: PlayerController = get_node_or_null("Player")
 @onready var loadout: WeaponLoadout = get_node_or_null("Loadout")
 @onready var wave_manager: WaveManager = get_node_or_null("WaveManager")
+@onready var enemy_root: Node2D = wave_manager.enemy_root if wave_manager != null else get_node_or_null("CombatRenderWorld/EnemyRoot")
 @onready var hud: CanvasLayer = get_node_or_null("HUD")
 @onready var esc_overlay: EscOverlay = get_node_or_null("EscLayer/EscOverlay")
 @onready var utility_overlay: BattleUtilityOverlay = get_node_or_null("BattleUtilityOverlay")
@@ -29,36 +27,37 @@ func _ready() -> void:
 	if wave_manager != null:
 		if not args.has("--crowd-original"):
 			wave_manager.crowd_mode = 1 if args.has("--crowd-route-only") else 2
-	if loadout != null:
-		loadout.program_bow_enabled = program_bow_enabled
-		loadout.program_bow_attributes = program_bow_attributes
 	if player != null:
 		player.position = PLAYER_START_POSITION
 	_attach_world_nodes_to_low_resolution_viewport()
+	if player != null and not MobileProfile.is_mobile() and player.get_viewport() is SubViewport:
+		player.action_animator.apply_display_scale(2.0)
 	var game_root := _find_game_root()
 	if game_root != null and player != null:
 		var layers: Array[CanvasLayer] = []
 		var sky := get_node_or_null("BattleSky") as CanvasLayer
 		if sky != null: layers.append(sky)
 		CombatHitFeedback.bind_battle(player.get_viewport(), layers, game_root.get_world_presentation_surface())
-	if wave_manager != null:
-		wave_manager.drop_reward_system.augmentation_drops_enabled = not program_bow_enabled
-		EnemyController.prepare_damage_number_pool(wave_manager.enemy_root)
+	if enemy_root != null:
+		EnemyController.prepare_damage_number_pool(enemy_root)
 	_bind_mobile_joystick()
 	_bind_to_flow()
 	if wave_manager != null and player != null:
 		var evacuation := NightEvacuation.new()
 		wave_manager.add_child(evacuation)
 		evacuation.initialize(wave_manager,player)
-	active_controller = ActiveCombatController.new()
-	add_child(active_controller)
-	active_controller.initialize(self)
-	var input_receivers: Array[Node] = [player, active_controller]
+	var input_receivers: Array[Node] = [player]
+	if loadout != null:
+		active_controller = ActiveCombatController.new()
+		add_child(active_controller)
+		active_controller.initialize(self)
+		input_receivers.append(active_controller)
 	if mobile_joystick != null: input_receivers.append(mobile_joystick)
 	CombatHitFeedback.set_input_receivers(input_receivers)
-	combat_guide = CombatGuideOverlay.new()
-	add_child(combat_guide)
-	combat_guide.initialize(self, _main_flow_coordinator)
+	if wave_manager != null:
+		combat_guide = CombatGuideOverlay.new()
+		add_child(combat_guide)
+		combat_guide.initialize(self, _main_flow_coordinator)
 
 
 func _exit_tree() -> void:
@@ -81,6 +80,8 @@ func _attach_world_nodes_to_low_resolution_viewport() -> void:
 		node.reparent(_low_resolution_world_parent, false)
 	if backdrop != null and backdrop.has_method("set_world_context"):
 		backdrop.set_world_context(player, wave_manager)
+		if wave_manager == null:
+			backdrop.enemy_sort_root = enemy_root
 
 
 func restore_world_nodes() -> void:
@@ -120,7 +121,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 	var state := _main_flow_coordinator.get_current_state()
-	if state == MainFlowCoordinator.STATE_WAVE_COMBAT or state == MainFlowCoordinator.STATE_BATTLE_PREPARE:
+	if state in [MainFlowCoordinator.STATE_FREE_COMBAT, MainFlowCoordinator.STATE_WAVE_COMBAT, MainFlowCoordinator.STATE_BATTLE_PREPARE]:
 		_main_flow_coordinator.request_esc_overlay()
 	elif state == MainFlowCoordinator.STATE_ESC_OVERLAY:
 		_main_flow_coordinator.close_esc_overlay()
@@ -174,7 +175,7 @@ func _bind_mobile_joystick() -> void:
 
 
 func _apply_mobile_controls(state: String) -> void:
-	var should_enable := MobileProfile.is_mobile() and state == MainFlowCoordinator.STATE_WAVE_COMBAT
+	var should_enable := MobileProfile.is_mobile() and state in [MainFlowCoordinator.STATE_FREE_COMBAT, MainFlowCoordinator.STATE_WAVE_COMBAT]
 	if mobile_joystick != null:
 		mobile_joystick.set_mobile_input_enabled(should_enable)
 	if not should_enable and player != null:
@@ -184,7 +185,7 @@ func _apply_mobile_controls(state: String) -> void:
 func _on_mobile_joystick_direction_changed(direction: Vector2) -> void:
 	if player == null:
 		return
-	var can_move := _main_flow_coordinator != null and _main_flow_coordinator.get_current_state() == MainFlowCoordinator.STATE_WAVE_COMBAT
+	var can_move := _main_flow_coordinator != null and _main_flow_coordinator.get_current_state() in [MainFlowCoordinator.STATE_FREE_COMBAT, MainFlowCoordinator.STATE_WAVE_COMBAT]
 	player.set_mobile_move_direction(direction if can_move else Vector2.ZERO)
 
 

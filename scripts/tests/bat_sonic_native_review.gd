@@ -55,7 +55,7 @@ func _run() -> void:
 		for node: Node in nodes:
 			if node is CanvasItem and node.has_meta("scenery"):
 				var kind := str(node.get_meta("scenery").get("kind", ""))
-				if kind in ["prop","grass","grass_batch","contact","cast_shadow"]: node.hide()
+				if kind in ["prop","contact","cast_shadow"]: node.hide()
 	var layer := CanvasLayer.new()
 	layer.layer = 100
 	add_child(layer)

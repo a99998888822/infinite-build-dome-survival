@@ -93,8 +93,6 @@ func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
 		if bool(weapon_data.get("release_locked", false)):
 			continue
 		var weapon_id := str(weapon_data.get("id", ""))
-		if bool(context.get("program_bow_only", false)):
-			continue
 		if weapon_id.is_empty() or owned_weapon_ids.has(weapon_id):
 			continue
 		if not MobileProfile.weapon_available(weapon_id):
@@ -160,8 +158,6 @@ func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
 		}))
 
 	for weapon_data in _get_equipped_weapon_data(context):
-		if bool(context.get("program_bow_only", false)):
-			break
 		if bool(weapon_data.get("release_locked", false)):
 			continue
 		var weapon_id := str(weapon_data.get("id", ""))

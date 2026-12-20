@@ -2,7 +2,6 @@ extends Node
 class_name GameRoot
 
 const MAIN_FLOW_COORDINATOR_SCENE: PackedScene = preload("res://scenes/core/main_flow_coordinator.tscn")
-const WORLD_RENDER_SIZE := Vector2i(1920, 1080)
 
 var core_root: Node = null
 var world_root: Node2D = null
@@ -75,8 +74,7 @@ func _configure_content_scale() -> void:
 		int(ProjectSettings.get_setting("display/window/size/viewport_width")),
 		int(ProjectSettings.get_setting("display/window/size/viewport_height")),
 	)
-	if MobileProfile.is_mobile():
-		MobileProfile.apply_to_window(window)
+	MobileProfile.apply_to_window(window)
 
 
 func _notification(what: int) -> void:
@@ -94,7 +92,7 @@ func _handle_android_back_request() -> void:
 	if flow == null:
 		return
 	match flow.get_current_state():
-		MainFlowCoordinator.STATE_WAVE_COMBAT, MainFlowCoordinator.STATE_BATTLE_PREPARE:
+		MainFlowCoordinator.STATE_FREE_COMBAT, MainFlowCoordinator.STATE_WAVE_COMBAT, MainFlowCoordinator.STATE_BATTLE_PREPARE:
 			flow.request_esc_overlay()
 		MainFlowCoordinator.STATE_ESC_OVERLAY:
 			flow.close_esc_overlay()
@@ -172,9 +170,7 @@ func _setup_world_viewport() -> void:
 	add_child(_world_viewport_layer)
 	_world_viewport_container = SubViewportContainer.new()
 	_world_viewport_container.name = "WorldViewportContainer"
-	# World and UI share the native 1920x1080 canvas. Window stretching is
-	# applied once by the root viewport, including on smaller displays.
-	_world_viewport_container.size = Vector2(WORLD_RENDER_SIZE)
+	# Render the world at output pixel density while the HUD keeps its layout units.
 	_world_viewport_container.stretch = true
 	_world_viewport_container.stretch_shrink = 1
 	_world_viewport_container.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -182,7 +178,6 @@ func _setup_world_viewport() -> void:
 	_world_viewport_layer.add_child(_world_viewport_container)
 	_world_viewport = SubViewport.new()
 	_world_viewport.name = "WorldViewport"
-	_world_viewport.size = WORLD_RENDER_SIZE
 	_world_viewport.canvas_item_default_texture_filter = Viewport.DEFAULT_CANVAS_ITEM_TEXTURE_FILTER_NEAREST
 	_world_viewport.snap_2d_transforms_to_pixel = true
 	_world_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
@@ -200,21 +195,12 @@ func _fit_world_viewport() -> void:
 	if not is_instance_valid(_world_viewport_container):
 		return
 	var canvas_size := get_viewport().get_visible_rect().size
-	var render_size := WORLD_RENDER_SIZE
-	if MobileProfile.is_mobile() and canvas_size.x > 0.0 and canvas_size.y > 0.0:
-		# A 20:9 phone expands the canvas horizontally. Stretching the 16:9 world
-		# target into it made the container scale x 0.86 / y 0.69, so every sprite
-		# rendered 25% wider (squashed). Matching the world target to the phone
-		# aspect keeps the scale uniform: more battlefield, one world unit still
-		# one physical pixel.
-		render_size = Vector2i(
-			int(round(float(WORLD_RENDER_SIZE.y) * canvas_size.x / canvas_size.y)),
-			WORLD_RENDER_SIZE.y,
-		)
-	if _world_viewport != null and _world_viewport.size != render_size:
-		_world_viewport.size = render_size
+	var screen_scale := get_viewport().get_stretch_transform().get_scale()
+	var render_size := Vector2i((canvas_size * screen_scale).round())
+	if render_size.x <= 0 or render_size.y <= 0:
+		return
 	_world_viewport_container.size = Vector2(render_size)
-	_world_viewport_container.scale = Vector2.ONE * (canvas_size.y / float(render_size.y))
+	_world_viewport_container.scale = Vector2.ONE / screen_scale
 
 
 

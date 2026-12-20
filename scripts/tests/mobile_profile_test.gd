@@ -33,7 +33,7 @@ func _run() -> void:
 	check(MobileProfile.weapon_available("weapon_void_blade"), "ordinary weapons stay available everywhere")
 	check(MobileProfile.bottom_inset() > 0.0 if mobile else is_equal_approx(MobileProfile.bottom_inset(), 0.0), "bottom inset follows the profile")
 	# The profile reaches the real window, not just the widgets.
-	check(is_equal_approx(get_tree().root.content_scale_factor, MobileProfile.ui_scale), "window content scale follows the profile")
+	check(is_equal_approx(get_tree().root.content_scale_factor, MobileProfile.ui_scale * MobileProfile.UI_LAYOUT_SCALE), "window content scale follows the profile")
 	var expected_aspect := Window.CONTENT_SCALE_ASPECT_EXPAND if mobile else Window.CONTENT_SCALE_ASPECT_KEEP
 	check(get_tree().root.content_scale_aspect == expected_aspect, "window aspect follows the profile")
 

@@ -4,7 +4,7 @@ signal station_requested(station: String)
 
 const ART_DIR := "res://assets/sprites/background/bunker/"
 const OUTLINE := preload("res://shaders/ui/finance_station_outline.gdshader")
-const PLAYER_SCALE := 1.5
+const PLAYER_SCALE := 2.0
 const ENTRY_BANNER := preload("res://shaders/ui/finance_entry_banner.gdshader")
 
 var _stations: Dictionary = {}
@@ -22,7 +22,8 @@ func _ready() -> void:
 	$Backdrop.layer = -2
 	z_index = 1
 	$RoomPlate.texture = load(ART_DIR + "finance_room_plate_clean.png")
-	player.action_animator.apply_display_scale(PLAYER_SCALE)
+	get_viewport().size_changed.connect(_fit_player_scale)
+	_fit_player_scale()
 	player.z_index = 1
 	player.collision_layer = 0
 	player.collision_mask = 16
@@ -78,8 +79,13 @@ func _show_entry_banner() -> void:
 
 func configure_character(id: String) -> void:
 	player.initialize_from_character(id)
-	player.action_animator.apply_display_scale(PLAYER_SCALE)
+	_fit_player_scale()
 	player.collision_mask = 16
+
+
+func _fit_player_scale() -> void:
+	var screen_scale := get_viewport().get_stretch_transform().get_scale().y
+	player.action_animator.apply_display_scale(PLAYER_SCALE / screen_scale)
 
 
 func _add_station(id: String, filename: String, source_origin: Vector2, anchor: Vector2) -> void:

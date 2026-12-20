@@ -38,8 +38,7 @@ func _run() -> void:
 	get_window().size = Vector2i(1280,720)
 	get_tree().node_added.connect(func(node: Node):
 		if node is CavernGrasslandBackdrop:
-			node.population_seed = 20261022
-			node.grass_clusters_enabled = true)
+			node.population_seed = 20261022)
 	game = load("res://scenes/core/game_root.tscn").instantiate() as GameRoot
 	get_window().add_child(game)
 	get_tree().current_scene = game
@@ -53,7 +52,7 @@ func _run() -> void:
 	for i in 1200:
 		if ground.is_initial_stream_ready(): break
 		await frames(1)
-	check(ground.is_initial_stream_ready(), "production grass streaming ready")
+	check(ground.is_initial_stream_ready(), "production scenery streaming ready")
 	battle.set_process(false)
 	battle.wave_manager.set_process(false)
 	battle.wave_manager.clear_battle_entities()
@@ -84,18 +83,10 @@ func _run() -> void:
 	if is_instance_valid(FIRE.clock):
 		for batch: MultiMeshInstance2D in FIRE.clock.batches.values():
 			check(_effective_z(batch) < 0, "viewport-owned fire batch below actors")
-	check(ground.ground.z_index < ground.decals.z_index and ground.decals.z_index < CombatRenderWorld.GRASS_Z, "floor and ground decorations stay behind grass")
-	var grass_valid := true
-	var grass_batches := 0
-	for group: Dictionary in ground.grass_cells.values():
-		for band: Dictionary in group.bands:
-			for batch: MultiMeshInstance2D in [band.back,band.front]:
-				grass_batches += 1
-				grass_valid = grass_valid and _effective_z(batch) == CombatRenderWorld.GRASS_Z
-	check(grass_batches > 0 and grass_valid, "all streamed grass batches use the layer below effects")
+	check(ground.ground.z_index < ground.decals.z_index and ground.decals.z_index < CombatRenderWorld.ATTACK_Z, "floor and ground decorations stay behind attacks")
 	for surface in surfaces:
-		check(_effective_z(surface) > CombatRenderWorld.GRASS_Z and _effective_z(surface) < _effective_z(enemy.sprite),
-			"effect between grass and actors: " + str(surface.get_path()))
+		check(_effective_z(surface) > ground.decals.z_index and _effective_z(surface) < _effective_z(enemy.sprite),
+			"effect between ground decorations and actors: " + str(surface.get_path()))
 	if DisplayServer.get_name() != "headless":
 		for player_y in [-120,120]:
 			battle.player.global_position = Vector2(-150,player_y)
@@ -170,28 +161,16 @@ func _effective_z(item: CanvasItem) -> int:
 
 func _check_drawables(node: Node) -> void:
 	if node is CanvasItem and (node is Sprite2D or node is MultiMeshInstance2D or node.has_method("_draw")):
-		check(_effective_z(node) > CombatRenderWorld.GRASS_Z and _effective_z(node) <= CombatRenderWorld.REACTION_Z, "render role is independent of high simulation parent: "+str(node.get_path()))
+		check(_effective_z(node) > ground.decals.z_index and _effective_z(node) <= CombatRenderWorld.REACTION_Z, "render role is independent of high simulation parent: "+str(node.get_path()))
 	for child in node.get_children(): _check_drawables(child)
 
 func _collect_surfaces(node: Node) -> void:
-	if node is CanvasItem and not node.z_as_relative and node.z_index > CombatRenderWorld.GRASS_Z and node.z_index < 0:
+	if node is CanvasItem and not node.z_as_relative and node.z_index > ground.decals.z_index and node.z_index < 0:
 		surfaces.append(node)
 	for child in node.get_children(): _collect_surfaces(child)
 
 func _effects_visible(value: bool) -> void:
 	for surface in surfaces: surface.visible = value
-
-func _grass_visible(value: bool) -> void:
-	for group: Dictionary in ground.grass_cells.values():
-		for band: Dictionary in group.bands:
-			band.back.visible = value
-			band.front.visible = value
-
-func _grass_layer(value: int) -> void:
-	for group: Dictionary in ground.grass_cells.values():
-		for band: Dictionary in group.bands:
-			band.back.z_index = value
-			band.front.z_index = value
 
 func _image() -> Image:
 	await frames()
@@ -206,26 +185,17 @@ func _check_gpu(id: String) -> void:
 	ground.ground.hide()
 	ground.decals.hide()
 	viewport.transparent_bg = true
-	var foreground_mask := await _image()
-	_grass_visible(false)
 	var actor_mask := await _image()
-	ground.roots.hide()
-	_effects_visible(true)
-	var effect_mask := await _image()
-	ground.roots.show()
 	viewport.transparent_bg = false
 	ground.ground.show()
 	ground.decals.show()
-	var no_grass := await _image()
-	_grass_visible(true)
+	_effects_visible(true)
 	var layered := await _image()
 	var area := Rect2i(viewport.get_canvas_transform()*Rect2(-30,-110,310,270))
 	area = area.intersection(Rect2i(Vector2i.ZERO,reference.get_size()))
 	var covered := 0
 	var leaked := 0
 	var visible_effect := 0
-	var grass_overlaps := 0
-	var grass_leaks := 0
 	for y in range(area.position.y,area.end.y):
 		for x in range(area.position.x,area.end.x):
 			var delta := reference.get_pixel(x,y)-layered.get_pixel(x,y)
@@ -234,26 +204,13 @@ func _check_gpu(id: String) -> void:
 				covered += 1
 				if changed: leaked += 1
 			elif changed: visible_effect += 1
-			if foreground_mask.get_pixel(x,y).a > 0.999 and actor_mask.get_pixel(x,y).a < 0.01 and effect_mask.get_pixel(x,y).a > 0.999:
-				grass_overlaps += 1
-				var grass_delta := layered.get_pixel(x,y)-no_grass.get_pixel(x,y)
-				if absf(grass_delta.r)+absf(grass_delta.g)+absf(grass_delta.b)>0.025: grass_leaks += 1
 	check(covered > 300, "opaque enemy pixels tested " + id)
 	check(leaked == 0, "effects never cover opaque enemies " + id + " leaks=" + str(leaked))
 	check(visible_effect > 100, "effects remain visible in the battlefield " + id)
-	check(grass_overlaps > 30, "opaque effects overlap real grass " + id + " pixels=" + str(grass_overlaps))
-	check(grass_leaks == 0, "grass never covers opaque effects " + id + " leaks=" + str(grass_leaks))
 	if not output.is_empty():
 		DirAccess.make_dir_recursive_absolute(output)
 		reference.save_png(output.path_join("reference_"+id+".png"))
 		layered.save_png(output.path_join("layered_"+id+".png"))
-		# Recreate the previous grass/actor plane, changing only grass depth.
-		_grass_layer(0)
-		var previous := await _image()
-		previous.save_png(output.path_join("below_grass_"+id+".png"))
-		_grass_layer(CombatRenderWorld.GRASS_Z)
-
-
 func _hide_foreground(node: Node) -> void:
 	# This existing GPU fixture isolates ground art; foreground and actor-local
 	# occlusion are covered by combat_layer_semantics_test.

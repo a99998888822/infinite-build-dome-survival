@@ -37,7 +37,6 @@ var last_stream_steps := 0
 var _stream_urgent := false
 var ground_textures: Array = []
 var prop_textures: Array[Texture2D] = []
-var grass_textures: Array[Texture2D] = []
 var detail_textures: Array[Texture2D] = []
 var rubble_textures: Array[Texture2D] = []
 ## Flat ground litter (slabs, pebbles, brick scatter). Decoration only: the surface
@@ -70,7 +69,6 @@ func _setup() -> void:
 		for path: String in row.textures: variants.append(load(path))
 		ground_textures.append(variants)
 	for row: Dictionary in config.props: prop_textures.append(load(row.texture))
-	for row: Dictionary in config.grass: grass_textures.append(load(row.texture))
 	for row: Dictionary in config.details: detail_textures.append(load(row.texture))
 	for row: Dictionary in config.rubble: rubble_textures.append(load(row.texture))
 	for row: Dictionary in config.get("ground_decor", []): ground_decor_textures.append(load(row.texture))
@@ -205,8 +203,7 @@ func _update_area() -> void:
 			for x in range(first.x,last.x):
 				var key := Vector2i(x,y)
 				if not cells.has(key) or _cell_jobs.has(key): _pending_cells.append(key)
-		# Establish cheap prop/collision skeletons before spending time on grass.
-		# A dash must never enter an unblocked rock while its grass is pending.
+		# Initialize cell jobs before advancing the streaming budget.
 		var cell_init_started := FrameProfiler.begin()
 		for key in _pending_cells:
 			if not _cell_jobs.has(key): _cell_jobs[key] = _begin_cell_job(key)
@@ -304,14 +301,6 @@ func _plan_cell(key: Vector2i) -> Array[Dictionary]:
 		var flip := rng.randf()<.5
 		plan.append({"kind":"ground","material":0,"variant":0,
 			"point":center,"scale":PATCH_SCALE,"flip":flip,"alpha":1.0})
-		# Anchors were sampled from actual green regions of 01. Grass stands
-		# upright at those roots and uses its original, unfiltered pixel artwork.
-		for anchor: Array in config.grass_anchors:
-			if rng.randf()>.72: continue
-			var offset := Vector2(float(anchor[0]),float(anchor[1]))
-			if flip: offset.x = -offset.x
-			plan.append({"kind":"grass","index":rng.randi_range(0,grass_textures.size()-1),
-				"point":center+offset*PATCH_SCALE,"scale":2.0,"flip":rng.randf()<.5})
 	# Small, infrequent groups leave generous open fighting space. The starting
 	# clearing is a world-space feature, not scenery that dodges the camera.
 	if rng.randf()<.22:
@@ -346,13 +335,6 @@ func _surface_is_clear(point: Vector2) -> bool:
 func _add_surface_details(key: Vector2i, plan: Array[Dictionary]) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(key.x*83492791 ^ key.y*297121507 ^ 13102027)
-	var companions: Array[Dictionary] = []
-	for entry: Dictionary in plan:
-		if entry.kind=="grass" and rng.randf()<.38:
-			companions.append({"kind":"grass","index":rng.randi_range(0,grass_textures.size()-1),
-				"point":entry.point+Vector2(rng.randf_range(16,30),rng.randf_range(3,8)),
-				"scale":1.0,"flip":rng.randf()<.5})
-	plan.append_array(companions)
 	var placed: Array[Vector2] = []
 	for attempt in 5:
 		if placed.size()>=2: break
@@ -367,14 +349,10 @@ func _add_surface_details(key: Vector2i, plan: Array[Dictionary]) -> void:
 		placed.append(point)
 		plan.append({"kind":"detail","index":rng.randi_range(0,detail_textures.size()-1),
 			"point":point,"scale":1.0,"flip":rng.randf()<.5})
-		if rng.randf()<.65:
+		if not rubble_textures.is_empty() and rng.randf()<.65:
 			plan.append({"kind":"rubble","index":rng.randi_range(0,rubble_textures.size()-1),
 				"point":point+Vector2(rng.randf_range(-26,26),rng.randf_range(6,17)),
 				"scale":2.0 if rng.randf()<.35 else 1.0,"flip":rng.randf()<.5})
-		if rng.randf()<.58:
-			plan.append({"kind":"grass","index":rng.randi_range(0,grass_textures.size()-1),
-				"point":point+Vector2(rng.randf_range(25,46),rng.randf_range(1,12)),
-				"scale":1.0 if rng.randf()<.5 else 2.0,"flip":rng.randf()<.5})
 
 func _make_cell(key: Vector2i) -> void:
 	var nodes: Array[Node] = []
@@ -398,13 +376,6 @@ func _make_cell(key: Vector2i) -> void:
 		elif entry.kind == "rubble":
 			sprite.texture = rubble_textures[entry.index]
 			sprite.scale /= float(config.rubble[entry.index].get("texture_density",1.0))
-			sprite.flip_h = entry.flip
-			sprite.offset.y = -sprite.texture.get_height()*.5
-			roots.add_child(sprite)
-		elif entry.kind == "grass":
-			sprite.texture = grass_textures[entry.index]
-			sprite.z_as_relative = false
-			sprite.z_index = CombatRenderWorld.GRASS_Z
 			sprite.flip_h = entry.flip
 			sprite.offset.y = -sprite.texture.get_height()*.5
 			roots.add_child(sprite)

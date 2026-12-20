@@ -1,0 +1,27 @@
+One wide panoramic 2D game scene concept illustration: ONE complete environment, environment only. A reworked exploration battlefield ground plane for a top-down 2D game. GROUND DECORATION ONLY: a study of the ground and its small living details, with NO large objects. NO player character, NO enemies, NO monsters, NO NPCs, NO animals, NO HUD, NO buttons, NO icons, NO text, NO labels, NO watermark, NO border frame.
+
+REFERENCE 1 (the processed theme sheet) shows the APPROVED reworked assets and their theme: ancient mossy grey-teal stone ruins (arch, column, carved spiral block, statue head, sword slab, cave entrance stones), a rune-purple accent language, pale dusty-blue spring water, teal-capped mushrooms, rust-brown roots and leaves, warm lantern glints, and small ground litter (pebble clusters, flat slabs, rubble). Match THIS tone, palette and material language exactly. Do not copy the large assets; only echo their materials, colours and motifs in ground-level decoration.
+
+REFERENCE 2 is the original gameplay screenshot: keep its orthographic top-down camera (about 41 degrees above the ground, no horizon) and its dark purple-grey cave wall and ceiling band across the top with dark openings and a few purple crystal glints.
+
+REFERENCE 3 is the previous ground-decoration scene: keep the same kind of open, dark, quiet meadow layout, with wide empty walkable grass lanes between separated decoration clusters and nothing tall in the frame.
+
+STRICTLY FORBIDDEN: do NOT draw any building, ruin, stone arch, stone wall or wall segment, column, pillar, obelisk, statue, statue head, altar, brazier, chest, door, gate, cave entrance, hole or pit entrance, bridge, fence, sign, lantern or lamp post, any tree or conifer, any dead tree or stump, any giant mushroom, any large boulder or rock outcrop, any crystal cluster, any vine wall or root wall. No medium or large objects at all. Only low ground cover and small ground decoration.
+
+GROUND: an open meadow of dark muted olive grass (#31382a, #3e4335, #505f40) with earthy brown dirt patches (#523f36, #5f4d40, #806950) and worn dirt trails. The whole frame is the ground plane; the dark cave band is only along the top edge and the very bottom corners are only dark shadow, not rocks.
+
+THEME-MATCHED GROUND DECORATION (small, low, separated clusters about 0.3 to 1.2 metres across, each cluster clearly cuttable with bare ground around it):
+- RUIN-ECHO STONE LITTER: a few flat, half-buried broken flagstone fragments (cool grey-teal stone #51565c, #586568, #647475, mossy joints, chipped corners); two or three tiny flat carved stone chips with a faint purple rune groove (#7f498e, #b574c2) — very small, low to the ground, lying flat;
+- small pebble clusters and a little scattered rubble in the same grey-teal and purple-grey stone as the theme sheet (no big rocks);
+- small patches of moss and lichen on dirt and on the flat stone fragments;
+- FLORA: grass tufts of varied kinds (short dense, tall blades, dry yellowed, lush wide clumps); small wildflower clusters (tiny purple flowers, tiny pale white blossoms, clover with small pink-white heads); small fern fronds and young sprouts; small clusters of little mushrooms with rounded teal-grey caps and pale stems (echoing the giant mushrooms of the theme sheet, but only a few centimetres tall);
+- FALLEN LEAVES: single rust-brown and dull-gold leaves and small drifts of three to five leaves;
+- SPRING-ECHO PUDDLES: two or three small shallow muddy puddles (each about 1.5 to 2.5 metres wide) flush with the ground, with pale dusty-blue water (#6f9aa3, #94bfc5), muddy rims, small reeds and cattails at their edges, and a few flat teal-green lily pads floating on them; a few tiny wet pebbles at the rims.
+
+COMPOSITION: decorations are spread across the meadow in a natural, sparse rhythm, with wide open empty grass lanes between clusters. Do not crowd the scene. Every cluster is separated from its neighbours by at least a couple of metres of bare ground.
+
+STYLE: flat solid fills, crisp hard edges, two to three tones per face, thin near-black contour (#0c090d, #171717), chunky pixel-art look with large readable pixel steps, orthographic top-down; round ground elements (lily pads, puddles, flower heads) are wide 1.52:1 ellipses; vertical foreshortening about 0.75; no vanishing point, no horizon line. Soft dim top-down ambient light with small hard shadows directly under each tuft. No gradients, no soft blur, no airbrush, no depth of field, no speckle or noise, no dithering, no photorealistic 3D render, no motion blur, no falling petals in the air (everything lies on the ground).
+
+PALETTE: deep purple-black cave #15111c and #201327; dark olive grass #31382a, #3e4335, #505f40; dirt #523f36, #5f4d40, #806950; grey-teal stone #51565c, #586568, #647475; dusty water blue-grey #6f9aa3 and #94bfc5; purple accents #7f498e and #b574c2; rust leaves #7a5a3f and dull gold #8a7443; near-black contours #0c090d and #171717.
+
+The final image must read as the same dark, quiet ground-level meadow as the approved reworked scene, with many small scattered living ground details and no large objects.

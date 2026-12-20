@@ -16,11 +16,9 @@ const PAPER_WIDTH := 323.720930
 const FOOT_ANCHOR := Vector2(962.790698, 800.930233)
 const STARTING_WEAPON_ICON_SIZE := Vector2(36, 36)
 const STARTING_ENCHANTMENT_ICON_SIZE := Vector2(32, 32)
-const BREATH_PERIOD := 3.0
-const BREATH_STRETCH := 0.025
 const IDLE_FRAME_SECONDS := 0.6
 const MOVE_FRAME_SECONDS := 0.3
-const PREVIEW_SCALE := 3.0
+const PREVIEW_SCALE := 4.0
 const BREATH_SHADER := preload("res://assets/shaders/character_select_breathing.gdshader")
 const ROSTER_ART := preload("res://scripts/ui/character_roster_art.gd")
 const ROSTER_CARD_SIZE := Vector2(234.418605, 63.488372)
@@ -56,7 +54,6 @@ var _walk: AtlasTexture
 var _walk_frames := 1
 var _walk_frame_size := Vector2.ONE
 var _elapsed := 0.0
-var _breath_elapsed := 0.0
 var _character_rest_position := Vector2.ZERO
 var _breath_material: ShaderMaterial
 var _hovered := false
@@ -197,6 +194,7 @@ func _ready() -> void:
 	error_label = _label(canvas, "", Vector2(418.604651,879.069767), 24, Color("#ffc0a0"), 977, false, true)
 	error_label.visible = false
 	resized.connect(_fit_composition)
+	get_viewport().size_changed.connect(_fit_composition)
 	visibility_changed.connect(func():
 		if not is_visible_in_tree(): reset_animation()
 	)
@@ -213,6 +211,19 @@ func _fit_composition() -> void:
 	var space := _space_scale()
 	canvas.scale = Vector2.ONE * space
 	canvas.position = ((size - DESIGN_SIZE * space) * 0.5).round()
+	var screen_scale := get_viewport().get_stretch_transform().get_scale()
+	var output := (size * screen_scale).round()
+	var source := background.texture.get_size()
+	var multiple := ceilf(maxf(output.x / source.x, output.y / source.y))
+	var extent := source * multiple
+	background.size = extent / (screen_scale * space)
+	background.position = (((output - extent) * 0.5).floor() / screen_scale - canvas.position) / space
+	var wide_crop := not MobileProfile.is_mobile() and output.x >= 2560.0
+	var dossier := canvas.get_node("DossierBody") as Control
+	dossier.position.x = 1554.0 if wide_crop else 1520.930233
+	dossier.size.x = 302.0 if wide_crop else 334.883721
+	roster_scroll.position.x = 38.0 if wide_crop else 72.55814
+	_position_character()
 	ItemIconArt.refresh_branch(canvas)
 
 
@@ -463,11 +474,14 @@ func _hide_item_tooltip() -> void:
 func _position_character() -> void:
 	if _idle == null: return
 	var used := _idle.get_image().get_used_rect()
-	_breath_material.set_shader_parameter("foot_y", float(used.end.y) / _idle.get_height())
-	character_icon.size = _idle.get_size() * PREVIEW_SCALE
+	var screen_transform := get_viewport().get_stretch_transform() * canvas.get_global_transform_with_canvas()
+	var output := (get_viewport().get_visible_rect().size * get_viewport().get_stretch_transform().get_scale()).round()
+	var multiple := 6.0 if output.x >= 2560.0 and not MobileProfile.is_mobile() else PREVIEW_SCALE
+	character_icon.size = _idle.get_size() * multiple / screen_transform.get_scale()
 	var pixel_scale := character_icon.size / _idle.get_size()
 	var foot := Vector2(_idle.get_width() * 0.5, used.end.y)
-	character_icon.position = (FOOT_ANCHOR - foot * pixel_scale).round()
+	var origin := FOOT_ANCHOR - foot * pixel_scale
+	character_icon.position = screen_transform.affine_inverse() * (screen_transform * origin).round()
 	_character_rest_position = character_icon.position
 	var name_y := character_icon.position.y + snappedf(used.position.y * pixel_scale.y, ART_PIXEL_PITCH) - 55.813953
 	name_label.position = Vector2(FOOT_ANCHOR.x - name_label.size.x / 2.0, name_y)
@@ -498,8 +512,6 @@ func reset_animation() -> void:
 
 
 func _reset_breathing() -> void:
-	_breath_elapsed = 0.0
-	if _breath_material != null: _breath_material.set_shader_parameter("breath_amount", 0.0)
 	if character_icon != null: character_icon.position = _character_rest_position
 
 
@@ -536,8 +548,6 @@ func _process(delta: float) -> void:
 			_elapsed += delta
 			_set_idle_frame(int(_elapsed / IDLE_FRAME_SECONDS + 0.000001) % _idle_frames)
 			return
-		_breath_elapsed = fmod(_breath_elapsed + delta, BREATH_PERIOD)
-		_breath_material.set_shader_parameter("breath_amount", BREATH_STRETCH * sin(TAU * _breath_elapsed / BREATH_PERIOD))
 		return
 	_elapsed += delta
 	walk_frame = int(_elapsed / MOVE_FRAME_SECONDS + 0.000001) % _walk_frames

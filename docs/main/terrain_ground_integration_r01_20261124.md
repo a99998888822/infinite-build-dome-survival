@@ -19,7 +19,7 @@
 | 文件 | 职责 |
 | --- | --- |
 | `shaders/terrain/noise.gdshaderinc` | 纯 ALU 的哈希 / 值噪声 / fBm / Bayer（GL Compatibility 可用） |
-| `shaders/terrain/ground_field.gdshaderinc` | 地表场：草土分块、接缝散点、草簇与沙粒、浅沙斑块、调色板 |
+| `shaders/terrain/ground_field.gdshaderinc` | 地表场：草土分块、接缝散点、沙粒、浅沙斑块、调色板 |
 | `shaders/terrain/meadow_ground.gdshader` | **正式地表着色器**：光照三档 + 棋盘边界 + 远景渐隐 |
 | `shaders/terrain/ground_field.gdshader` | 实验台入口（同一份 include，便于调参） |
 | `scripts/battle/cavern_sunlight_backdrop.gd` | 挂载正式着色器并写入全部参数 |
@@ -69,67 +69,6 @@
 ## 沙地与草地细节
 
 - 沙地：单一 `dirt_mid` 底色 + **浅沙斑块**（低频掩码 + 散点过渡）+ 浅色颗粒。
-- 草地：单一底色 + 3 种浅色草点（横着两格、竖着两格、3×3 的"丫"字形草芽）。
-  点色只比地块亮半步（`tuft_tone 0.85` 向地块色拉回）；撒点用**三套错开的格子**
-  （位移 `(0,0)` / `(3,2)` / `(5,4)` 美术像素，各自独立哈希），格内抖动铺满整格，
-  所以密集处是散落的点而不是行列棋盘。密处再单独用 `tuft_dense 0.33` 压薄，
-  疏处与中密度处不受影响。
-- 点缀物受 `litter` 权重控制：阴影内部权重降低，避免亮点浮在暗处。
-
-## 小草簇与草地点缀（本轮新增）
-
-### 四个草簇素材
-
-参考图里的 4 个小草簇从 `artifacts/reference/grass_assets/grass_list.png` 切出，去掉网格线后
-单独存成 4 个透明 PNG：
-
-| 素材 | 尺寸 | 说明 |
-| --- | --- | --- |
-| `grass_tuft_a.png` | 6×5 | 双叶带高光 |
-| `grass_tuft_b.png` | 2×4 | 细叶 |
-| `grass_tuft_c.png` | 1×3 | 单点细芽 |
-| `grass_tuft_d.png` | 3×5 | 双叶 |
-
-配色按"相对地面"给定，而不是固定色值，这样它随地面色调一起走：
-
-| 部位 | 颜色 | 相对地面 |
-| --- | --- | --- |
-| 草杆（原描边像素） | `(32,50,25)` | 地面 ×0.75（加深，2026-11-30 由 ×0.84 改为 ×0.75） |
-| 草叶（原高光像素） | `(52,80,40)` | 地面 ×1.20（略浅，未改） |
-
-> 地面基准 = `grass_low × tone_dim = (43,66,33)`。原始素材的 `(13,23,9)` / `(70,128,45)`
-> 对比过强，实机看起来像黑块，所以按上面的比例重涂了 4 张 PNG。草杆再加深一档后，草簇读成
-> "暗草杆 + 浅草尖"，和参考图里的小草簇一致；4 张图仍各只有 2 个颜色，像素位置没有改动
-> （重涂脚本：`scripts/tools/recolor_grass_tufts.py`）。
->
-> 对比图：[grass_dots_r20_review.png](../../artifacts/previews/terrain_review/turf_r20/grass_dots_r20_review.png)
-> —— 密处与疏处各 2x 的前后对照（密处点数减半、疏处未动）、三种形态，
-> 以及 4 个小草素材放大 16x。
-
-摆放时按 `TUFT_SCALE = 4` 放大（与地面 4×4 美术像素同格），不额外消耗 RNG
-（用 `TerrainField.hash12` 定位）。
-
-### 放置规则（`cavern_meadow_backdrop.gd`）
-
-- 每个 cell 内按 `TUFT_STEP (112,104)` 布候选点，`TUFT_CHANCE 0.8` 决定是否放；
-  `TUFT_PAIR_CHANCE 0.3` 决定是否在旁边再放一个（两两组合）。
-- **只放在草地地块上**：`_on_grass()` 用 CPU 版地表场 `scripts/battle/terrain_field.gd`
-  在中心 + 上下左右 26px 五点上判定，必须全部 ≥ `TUFT_GRASS_MARGIN (0.06)`。
-  用五点而不是单点，是为了即便 CPU 移植与着色器有像素级偏差，也不会骑在草土交界上。
-- 草丛作为 `kind = "tuft"` 进入 `cells`，带 `decoration.gdshader` 光照，随 cell 一起回收。
-
-### 草地点缀像素（着色器）
-
-`ground_field.gdshaderinc` 的 `spark_rate` / `spark_color`：在草地上撒极稀疏的单像素点，
-颜色用的就是素材高光 `(0.275,0.502,0.176)`。
-
-| 项 | 值 | 对比 |
-| --- | --- | --- |
-| 草地点缀 `spark_rate` | **0.0015** | 土地沙点 `grain_rate` 是 0.02，约 1/27 |
-| 点缀色 | `(0.204,0.314,0.157)` = 地面 ×1.20 | 与草叶同色 |
-
-点缀同样受 `litter` 权重影响，阴影内部会淡出。
-
 ### 场一致性自检
 
 新增调试模式 `debug_mode`：
@@ -140,8 +79,7 @@
 | 1 | 抖动自检（红=亮/暗边界，蓝=深/浅边界） |
 | 2 | **草土场掩码**（白=草、黑=土） |
 
-截图脚本每次都会输出 `battle_field_mask.png`，草簇是否落在草地上可以直接对照这张图。
-实机实测草地占比 66%（着色器），CPU 场在同一区域约 61%（采样区域与地平线渐隐不同）。
+截图脚本每次都会输出 `battle_field_mask.png`。
 ## 每局随机（重要）
 
 地表、草、云影现在**每局都不同**：
@@ -149,7 +87,6 @@
 | 项 | 来源 | 代码 |
 | --- | --- | --- |
 | 草土地块 | 地面着色器 `seed` | `cavern_sunlight_backdrop.gd::apply_environment()` |
-| 草簇摆放 | 同一个 `seed`（CPU 场必须同步，否则草丛会落到土上） | `cavern_meadow_backdrop.gd::terrain_seed` |
 | 云影图案 | `cloud_shift`（云纹理整体偏移） | `sunlight.gdshaderinc` |
 | 云影相位 | `phase_start`（开局 `sun_time`） | 同上 |
 
@@ -165,13 +102,6 @@ phase_start  = rng.randf_range(0, 240)
 `randomize()`，所以两局的地表和云影都不一样。
 
 > 摆件（石头 / 碎石 / 大草丛）本来就有独立随机，不受这套影响。
-
-### CPU 场必须和着色器同单位（踩过的坑）
-
-地面着色器在**美术像素**空间（世界坐标 ÷ `art_px = 4`）计算场，`ground_scale` / `block_scale` /
-`warp_px` 都是美术像素单位。`TerrainField.grass_amount()` 一开始直接吃了世界坐标，等于频率高
-4 倍，草丛会成片落在土地上。现在函数内部先 `/ art_px`，实测草地占比 CPU 65.2% vs 着色器 66.1%
-（采样区域略有差别），基本一致。
 
 ### 多局审阅
 
@@ -225,9 +155,6 @@ phase_start  = rng.randf_range(0, 240)
 | 浅沙斑块更多 | `sand_patch_threshold`（0.54，调低 → 更多） |
 | 每局地形差异更大/更小 | `apply_environment()` 里 `terrain_seed` 的范围 |
 | 关掉每局随机（固定地形） | `_setup()` 里 `roll_environment(...)` 换成固定值 |
-| 草簇更密/更疏 | `TUFT_CHANCE`（0.8）/ `TUFT_STEP`（112,104） |
-| 草丛大小 | `TUFT_SCALE`（4） |
-| 草地点缀更少 | `spark_rate`（0.0015） |
 | 投影更长/更短 | `reach` 里的 240 除数 |
 | 投影更斜 | `lean` 系数（0.42 / 0.62） |
 | 遮挡比例 | `cover`（0.10） |
@@ -259,10 +186,7 @@ phase_start  = rng.randf_range(0, 240)
 
 仍然保留、不要误删：
 
-- `assets/sprites/background/meadow/pit-ground-context.png` —— 草簇 / 道具**落点**的湿度图，删了草地上就没有草簇；
 - `pit-contact-shadow.png` —— 碎石 / 灌木的接地椭圆；
-- `assets/sprites/background/meadow/grass_tufts/` —— 四个草簇素材（本轮新增）；
-- `artifacts/reference/grass_assets/grass_list.png` —— 草簇原始素材表；
 - `artifacts/reference/final_target/` —— 最终参考帧与并排对照图。
 
 旧洞穴布景审阅依赖已移除的 `BattleEnvironment` 脚本类型，整套旧入口已移出项目审阅场景；使用 `scenes/tests/terrain_battle_review.tscn` 审阅现行地表。

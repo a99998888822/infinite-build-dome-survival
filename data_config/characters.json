@@ -9,15 +9,15 @@
       "starter"
     ],
     "icon": "res://assets/ui/icons/characters/icon_void_hunter.png",
-    "display_sprite": "res://assets/sprites/player/actions/novice_72/idle.png",
+    "display_sprite": "res://assets/sprites/player/actions/novice_48/idle.png",
     "combat_visuals": {
-      "idle": "res://assets/sprites/player/actions/novice_72/idle.png",
+      "idle": "res://assets/sprites/player/actions/novice_48/idle.png",
       "idle_frames": 4,
       "idle_fps": 2.5,
-      "walk": "res://assets/sprites/player/actions/novice_72/move.png",
+      "walk": "res://assets/sprites/player/actions/novice_48/move.png",
       "walk_frames": 4,
       "walk_fps": 5,
-      "action_animations": "res://assets/sprites/player/actions/novice_72/animations.json",
+      "action_animations": "res://assets/sprites/player/actions/novice_48/animations.json",
       "locomotion_only": true,
       "action_scale_percent": 100,
       "body_scale_percent": 150,
@@ -63,16 +63,16 @@
     "tags": ["character", "water", "ice"],
     "icon": "res://assets/ui/icons/characters/icon_tidewalker.png",
     "combat_visuals": {
-      "idle": "res://assets/sprites/player/actions/tidewalker_72/idle.png",
+      "idle": "res://assets/sprites/player/actions/tidewalker_48/idle.png",
       "idle_frames": 4,
       "idle_fps": 2.5,
-      "walk": "res://assets/sprites/player/actions/tidewalker_72/move.png",
+      "walk": "res://assets/sprites/player/actions/tidewalker_48/move.png",
       "walk_frames": 4,
       "walk_fps": 5,
       "locomotion_only": true,
       "action_scale_percent": 200,
       "body_scale_percent": 150,
-      "action_offset": [0, -20]
+      "action_offset": [0, 3]
     },
     "display_stats": ["max_hp", "move_speed", "load_capacity", "humanity", "divinity"],
     "base_stats": {
