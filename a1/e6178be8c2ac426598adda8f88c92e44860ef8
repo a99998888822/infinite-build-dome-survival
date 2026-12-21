@@ -1,0 +1,152 @@
+data_config/augmentations.json
+  s_b2f2b8ecd8fb91::t_00622c73e065ba 3,6-7,11,15-17,20,23-24,28-29,31,34-36,39,41-43,47-48,51-53
+scripts/battle/active_combat_controller.gd
+  s_b2f2b8ecd8fb91::t_02537755b299aa 105
+scripts/weapons/weapon_instance.gd
+  s_b2f2b8ecd8fb91::t_fd46dbf2329e4d 70,76-77,81,191,194,238,244,266,275,294,298,302,313,394
+  s_b2f2b8ecd8fb91::t_2792acef7c2c72 192-193
+scripts/weapons/program_weapon_casting.gd.uid
+  s_b2f2b8ecd8fb91::t_2fa8bc6b537564 1
+scripts/items/item_inventory.gd
+  s_b2f2b8ecd8fb91::t_4c0450ad63d06e 47-48
+data_config/weapons.json
+  s_b2f2b8ecd8fb91::t_b062c5a67cccff 15-16,20,22,24
+  s_b2f2b8ecd8fb91::t_cb989441fbfb03 39
+scripts/ui/esc_overlay.gd
+  s_b2f2b8ecd8fb91::t_4414d98083f15c 172
+battle_scene_design_reset.md
+  s_57f93b594593a6::t_f2138e6b19093c 9-11
+  s_57f93b594593a6::t_e3f1b37400bf78 53-59
+  s_57f93b594593a6::t_0824afa8bbe1b5 1-3
+  s_57f93b594593a6::t_253d719515c11f 44
+scripts/ui/weapon_cast_mode_icon.gd
+  s_b2f2b8ecd8fb91::t_78f9a8744bf6b7 79
+scripts/effects/combat_hit_render_warmup.gd
+  s_b2f2b8ecd8fb91::t_54d79ffc822c4d 6-8
+scripts/ui/enchantment_workbench.gd
+  s_b2f2b8ecd8fb91::t_fc2a19add84eb4 203
+  s_b2f2b8ecd8fb91::t_c16d2de86e021d 229
+  s_b2f2b8ecd8fb91::t_2d356f0e26c6fc 155-157
+  s_b2f2b8ecd8fb91::t_fe3f642ed83692 175
+  s_b2f2b8ecd8fb91::t_f14e65477cc0d6 179
+  s_b2f2b8ecd8fb91::t_25a1ea55130465 219
+  s_b2f2b8ecd8fb91::t_a3c652b2f80793 345
+scripts/effects/lightning_particle_effect.gd
+  s_b2f2b8ecd8fb91::t_d610a78aa83da8 3,14-15,18,35-37,52,54,57-58,61-62,65,67,77,79-80,83,87-88,94-102,116,121-123
+scripts/battle/battle_root.gd
+  s_b2f2b8ecd8fb91::t_a8fa2459414946 103
+scripts/weapons/program_wooden_bow.gd
+  s_b2f2b8ecd8fb91::t_f9aee81d94916c 2,9-10,13-17,20-66,69,71-76,78-89,92-93,95-109
+  s_b2f2b8ecd8fb91::t_5c50cdb37d16bf 67-68
+scripts/weapons/weapon_loadout.gd
+  s_b2f2b8ecd8fb91::t_100033b5e3edd6 411-415
+  s_b2f2b8ecd8fb91::t_8bcfd563ddbcb6 28-32,35-36,38,50,390,444
+  s_b2f2b8ecd8fb91::t_169a44c56c9898 13,20,34,37,39-40
+  s_b2f2b8ecd8fb91::t_5ab0660186704e 21
+  s_b2f2b8ecd8fb91::t_4b962d90bc329a 33
+scripts/ui/shop_offer_generator.gd
+  s_b2f2b8ecd8fb91::t_9830240724fa30 69
+  s_b2f2b8ecd8fb91::t_53e86db6693419 218-221
+autoloads/mobile_profile.gd
+  s_b2f2b8ecd8fb91::t_b20d019490046d 136
+scripts/weapons/program_weapon_casting.gd
+  s_b2f2b8ecd8fb91::t_0a5a069f039718 45-47
+  s_b2f2b8ecd8fb91::t_0f11eb4f975180 2,5-6,9-12,20,24-26,28,38-44,48,50,52-53,55-56,58-65,68-71,73-75,77-95
+  s_b2f2b8ecd8fb91::t_e87ee58b0b6b9b 66-67
+  s_b2f2b8ecd8fb91::t_7204ea6e129b83 57
+  s_b2f2b8ecd8fb91::t_f83eab93a4320f 3-4,23,30-35,49
+scripts/battle/attack_footprint.gd
+  s_b2f2b8ecd8fb91::t_0cef6c3c00519e 3,68,120
+scripts/core/bootstrap.gd
+  s_b2f2b8ecd8fb91::t_ffa0bc19b58a52 813
+  s_b2f2b8ecd8fb91::t_f99a13bac0ce26 90
+  s_b2f2b8ecd8fb91::t_0321410e8fa8f2 598,600,603,605,623-627,631-633
+  s_b2f2b8ecd8fb91::t_97faac3c81e47f 629-630
+  s_b2f2b8ecd8fb91::t_79d2f47b1a45f3 622
+  s_b2f2b8ecd8fb91::t_b02571c90b55c6 862
+scripts/tests/arrow_spell_battle.gd
+  s_b2f2b8ecd8fb91::t_1a25ea6a4a0e0b 1-4,7-18,23-24,27-30,33-35,38-66,69-70,73-77,79-94,99-138,140,143-147,150,152-154,156-169,171-173,175-179,181-182,184-185,187-192,194-199,201-214,218-220,223-227,230,233,235-236,239-259,268-269
+  s_b2f2b8ecd8fb91::t_51d9125b01e182 95-98
+  s_b2f2b8ecd8fb91::t_f91e3c64848ba8 193
+  s_b2f2b8ecd8fb91::t_d31326fbbd11a8 234
+  s_b2f2b8ecd8fb91::t_4931cdc38b3f38 186
+  s_b2f2b8ecd8fb91::t_5dfe51b85864aa 215-217
+  s_b2f2b8ecd8fb91::t_1fd3ba7197e6f3 149,151,155
+  s_b2f2b8ecd8fb91::t_6224d855ed97e7 67-68,78
+  s_b2f2b8ecd8fb91::t_742c6d9d9212cf 170,174,180,183,200
+  s_b2f2b8ecd8fb91::t_071ed89b13726a 148
+scripts/player/player_controller.gd
+  s_b2f2b8ecd8fb91::t_e45a36ed8f513a 1077-1078,1087
+scripts/effects/weapon_render_warmup.gd
+  s_b2f2b8ecd8fb91::t_44a298245abac4 4-5,20-26
+scripts/debug/recording_session.gd
+  s_b2f2b8ecd8fb91::t_3b2b0aac8c441d 26
+  s_b2f2b8ecd8fb91::t_848b8099277b08 33
+scripts/weapons/program_wooden_arrow.gd
+  s_b2f2b8ecd8fb91::t_698cdc9e8ceebe 98
+  s_b2f2b8ecd8fb91::t_b9a7d6c7785ddf 86
+  s_b2f2b8ecd8fb91::t_5f4fb1d084feef 15
+  s_b2f2b8ecd8fb91::t_85707ed7ad0246 25-26,30
+assets/sprites/battle_rework/processed/obstacle/pond1.png.import
+  s_b2f2b8ecd8fb91::t_f0799e3d3a4acb 1-40
+scripts/ui/battle_hud.gd
+  s_b2f2b8ecd8fb91::t_fcc082c9ec6c8f 485
+docs/main/exploration_gameplay_design_20261217.md
+  s_57f93b594593a6::t_64746c5a55bd26 83-86
+  s_57f93b594593a6::t_5437d70908c60c 551-556
+  s_57f93b594593a6::t_6002fb1031cac8 100-101
+  s_57f93b594593a6::t_e2ec4ac3df57da 276
+  s_57f93b594593a6::t_2f9614aa88bb8a 326-331
+scripts/weapons/arrow_spell_program.gd
+  s_b2f2b8ecd8fb91::t_1a70922bf7e273 2
+  s_b2f2b8ecd8fb91::t_31b3b892be79a2 6-8,10,25-29,33-44,47,49,51-53,56,59,62-63,65,70-78
+  s_b2f2b8ecd8fb91::t_eba34dfe0d09b6 14,21-24,45-46,57-58,64,66-69
+scripts/ui/dungeon_loading_screen.gd
+  s_b2f2b8ecd8fb91::t_bf532608baf99a 148-149,151
+scripts/effects/wood_arrow_visual.gd
+  s_b2f2b8ecd8fb91::t_ec33d775d9273d 2-3,6-10,43,45-48,51,57-61
+weapon_spell_system_design.md
+  s_b2f2b8ecd8fb91::t_0ecc6dec791f6b 799-804,806,809
+  s_b2f2b8ecd8fb91::t_f19ec815ead4bb 805,807-808
+scripts/player/player_action_animator.gd
+  s_b2f2b8ecd8fb91::t_5882a3e4b41056 181
+data_config/characters.json
+  s_b2f2b8ecd8fb91::t_2bfc6c22b3a3fa 47
+  s_b2f2b8ecd8fb91::t_272985af7ffe6d 91
+  s_b2f2b8ecd8fb91::t_b6365f8a37ad3c 53
+scripts/ui/active_combat_weapon_bar.gd
+  s_b2f2b8ecd8fb91::t_ad026d36525555 221
+  s_b2f2b8ecd8fb91::t_b10079dc81eebb 253
+data_config/drop_tables.json
+  s_b2f2b8ecd8fb91::t_cb8f29a7b1c59e 21-23,50-52
+scripts/effects/enchantment_render_warmup.gd
+  s_b2f2b8ecd8fb91::t_96afb37effe36b 2
+scripts/ui/weapon_strip.gd
+  s_b2f2b8ecd8fb91::t_a8818d6049ca2e 274
+todo.md
+  s_b2f2b8ecd8fb91::t_e099c28329f6a7 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a1e6178be8c2ac426598adda8f88c92e44860ef8",
+  "prompts": {},
+  "sessions": {
+    "s_57f93b594593a6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6ac21c90-5595-422c-92d3-22d707f87942",
+        "model": "anthropic/claude-haiku-5-5"
+      },
+      "human_author": "fuchengyu <fuchengyu@xiaomi.com>"
+    },
+    "s_b2f2b8ecd8fb91": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35073999-2a3a-45d1-9604-3d55038aeb5a",
+        "model": "anthropic/claude-haiku-5-5"
+      },
+      "human_author": "fuchengyu <fuchengyu@xiaomi.com>"
+    }
+  }
+}
