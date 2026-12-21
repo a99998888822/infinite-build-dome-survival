@@ -1,0 +1,69 @@
+weapon_spell_system_design.md
+  s_b2f2b8ecd8fb91::t_83d54d5584244f 214
+  s_b2f2b8ecd8fb91::t_14166fb227a524 704
+  s_b2f2b8ecd8fb91::t_3886f2ed372b2b 808-809,814,816
+  s_b2f2b8ecd8fb91::t_fbd99f9f966d02 217-219
+  s_b2f2b8ecd8fb91::t_d8d6c010a443f3 843-846
+  s_b2f2b8ecd8fb91::t_63bea91a1dba6c 413
+  s_b2f2b8ecd8fb91::t_b800e32c55097f 265,373-383
+  s_b2f2b8ecd8fb91::t_b0e89ab2472f0c 779,782
+  s_b2f2b8ecd8fb91::t_4a082983c37e02 49
+  s_b2f2b8ecd8fb91::t_e3faa274f1da14 605-617
+  s_b2f2b8ecd8fb91::t_c7aa08ca7c6867 95,108,114-132
+  s_b2f2b8ecd8fb91::t_8354742e1061ef 170
+  s_b2f2b8ecd8fb91::t_2bd66ea00cb073 476-478,480-484,486,488-490
+  s_b2f2b8ecd8fb91::t_f1b30f91c70802 221
+  s_b2f2b8ecd8fb91::t_9a7fa0ffb51958 822-827,831-835,838
+  s_b2f2b8ecd8fb91::t_90feacef2bcada 401,403,405,407-412,417-421,423-424,429-430,434-435,437-447,449,453,457-458,468,470
+  s_b2f2b8ecd8fb91::t_ce1d2359525fca 600
+  s_b2f2b8ecd8fb91::t_48dfd2935c8d25 325-332
+  s_b2f2b8ecd8fb91::t_c8b9961f920746 266-275,277-305,309,313-315,317-324
+  s_b2f2b8ecd8fb91::t_17ddb96a054b45 784,786
+  s_b2f2b8ecd8fb91::t_c4353094626711 229
+  s_b2f2b8ecd8fb91::t_40545cdbb68312 171-173,176,230,234,334,336,338,364-371
+  s_b2f2b8ecd8fb91::t_5fe175d71b6ba3 425,431-432
+  s_b2f2b8ecd8fb91::t_d1925a4dc65d14 6,8
+  s_b2f2b8ecd8fb91::t_fdf9eddb5c0652 575-586,589-590,596-599,601,625,630,633-642
+  s_b2f2b8ecd8fb91::t_237afcc646ee17 211
+  s_b2f2b8ecd8fb91::t_613c37b1ac670c 660,662
+  s_b2f2b8ecd8fb91::t_e5c4ded1e2d9c2 755
+  s_b2f2b8ecd8fb91::t_44a3457c3a74ad 828-830,836-837
+  s_b2f2b8ecd8fb91::t_cb5b4bed5fcb1d 702
+  s_b2f2b8ecd8fb91::t_26792fc0670319 264
+  s_b2f2b8ecd8fb91::t_5bbc21a5ecba8e 258
+  s_b2f2b8ecd8fb91::t_b550053a4b40aa 213,215-216,220
+  s_b2f2b8ecd8fb91::t_b66559ee312e53 276
+  s_b2f2b8ecd8fb91::t_08490dae69ba2e 181-183,187-198,202-204
+  s_b2f2b8ecd8fb91::t_9df17511ca57b3 306-308,310-312
+  s_b2f2b8ecd8fb91::t_0d89f49ad98087 316
+  s_b2f2b8ecd8fb91::t_570f1ee241cf98 261
+  s_b2f2b8ecd8fb91::t_ca9f8acff6caed 162-163
+  s_b2f2b8ecd8fb91::t_b075a4cb091b7d 39-48,50-51,54
+  s_b2f2b8ecd8fb91::t_16d96096315afd 644-652
+  s_b2f2b8ecd8fb91::t_6e268650cea430 501
+  s_b2f2b8ecd8fb91::t_86b29c777a0b1e 333,335,337,339-363
+  s_b2f2b8ecd8fb91::t_637b68f1a8855a 537-538,540-541
+  s_b2f2b8ecd8fb91::t_5d6b7cc04c4102 707
+  s_b2f2b8ecd8fb91::t_70066de40d6e99 506
+  s_b2f2b8ecd8fb91::t_3af4c0950d2615 133
+  s_b2f2b8ecd8fb91::t_cb213609c0c4ec 205
+  s_b2f2b8ecd8fb91::t_4f2d2f5e82f42b 372
+  s_b2f2b8ecd8fb91::t_f26d088b134753 643
+  s_b2f2b8ecd8fb91::t_2e4b02c2c96565 415
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "933ec043ea66765d142ebe8b1d3cff1c2e5e2af6",
+  "prompts": {},
+  "sessions": {
+    "s_b2f2b8ecd8fb91": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35073999-2a3a-45d1-9604-3d55038aeb5a",
+        "model": "anthropic/claude-haiku-5-5"
+      },
+      "human_author": "fuchengyu <fuchengyu@xiaomi.com>"
+    }
+  }
+}
