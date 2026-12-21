@@ -1,10 +1,13 @@
 extends Node2D
-## Shared atlas and a short trail sampled in world space.
-const ART=preload("res://scripts/effects/approved_weapon_vfx.gd")
+## 木箭载体的像素视觉与短拖尾；元素箭使用同一图集重新着色。
+const ARROW := preload("res://assets/effects/approved_weapons/arrow.png")
 const PALETTES = preload("res://scripts/effects/weapon_element_palettes.gd")
 const TRAIL_SPACING := 12.0
-var elapsed:=0.0
-var frame:=-1
+const FRAME_COUNT := 3
+const FRAME_SIZE := Vector2(92, 20)
+const FRAME_ORIGIN := Vector2(-72, -10)
+var elapsed := 0.0
+var frame := -1
 var element := ""
 var _atlas: Texture2D
 var _trail_colors: Array = []
@@ -37,16 +40,22 @@ func sample_trail(from: Vector2, to: Vector2) -> void:
 			_trail = _trail.slice(_trail.size() - 3)
 	queue_redraw()
 
+
 func advance(delta: float) -> void:
-	elapsed+=delta
-	var next:=0 if elapsed<0.02 else 1 if elapsed<0.06 else 2
-	if next!=frame:
-		frame=next
+	elapsed += delta
+	var next := 0 if elapsed < 0.02 else 1 if elapsed < 0.06 else 2
+	if next != frame:
+		frame = next
 		queue_redraw()
+
 
 func _draw() -> void:
 	for index in _trail.size():
 		var size_px := float((index + 1) * 2) / 2.0
 		draw_rect(Rect2(to_local(_trail[index]) - Vector2.ONE * size_px * 0.5,
 			Vector2.ONE * size_px), _trail_colors[mini(index, 2)])
-	ART.draw(self, "arrow", maxi(frame, 0), Transform2D.IDENTITY, Vector2.ONE, Color.WHITE, -INF, _atlas)
+	var texture: Texture2D = _atlas if _atlas != null else ARROW
+	var frame_index := clampi(maxi(frame, 0), 0, FRAME_COUNT - 1)
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	draw_texture_rect_region(texture, Rect2(FRAME_ORIGIN, FRAME_SIZE),
+		Rect2(Vector2(frame_index * FRAME_SIZE.x, 0.0), FRAME_SIZE))

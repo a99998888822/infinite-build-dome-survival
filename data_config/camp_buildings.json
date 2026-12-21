@@ -106,70 +106,6 @@
           -460
         ],
         "requires_upgrade": "camp_upgrade_quick_shop"
-      },
-      {
-        "id": "camp_upgrade_unlock_meteor_flail",
-        "feature": "unlock_weapon",
-        "weapon_id": "weapon_meteor_flail",
-        "name": "流星摆锤",
-        "description": "解锁武器：流星摆锤",
-        "currency": "camp_currency",
-        "cost": 100,
-        "max_level": 1,
-        "icon": "res://assets/ui/icons/weapons/weapon_meteor_flail.png",
-        "tree_position": [
-          -230,
-          -320
-        ],
-        "requires_upgrade": ""
-      },
-      {
-        "id": "camp_upgrade_unlock_furnace",
-        "feature": "unlock_weapon",
-        "weapon_id": "weapon_furnace",
-        "name": "刚焰炉",
-        "description": "解锁武器：刚焰炉",
-        "currency": "camp_currency",
-        "cost": 120,
-        "max_level": 1,
-        "icon": "res://assets/ui/icons/weapons/weapon_furnace.png",
-        "tree_position": [
-          -390,
-          -460
-        ],
-        "requires_upgrade": "camp_upgrade_unlock_meteor_flail"
-      },
-      {
-        "id": "camp_upgrade_unlock_copper_lamp",
-        "feature": "unlock_weapon",
-        "weapon_id": "weapon_copper_lamp",
-        "name": "赤铜炉灯",
-        "description": "解锁武器：赤铜炉灯",
-        "currency": "camp_currency",
-        "cost": 140,
-        "max_level": 1,
-        "icon": "res://assets/ui/icons/weapons/weapon_copper_lamp.png",
-        "tree_position": [
-          -550,
-          -600
-        ],
-        "requires_upgrade": "camp_upgrade_unlock_furnace"
-      },
-      {
-        "id": "camp_upgrade_unlock_mutant_tentacle",
-        "feature": "unlock_weapon",
-        "weapon_id": "weapon_mutant_tentacle",
-        "name": "异化触手",
-        "description": "解锁武器：异化触手",
-        "currency": "camp_currency",
-        "cost": 160,
-        "max_level": 1,
-        "icon": "res://assets/ui/icons/weapons/weapon_mutant_tentacle.png",
-        "tree_position": [
-          -710,
-          -740
-        ],
-        "requires_upgrade": "camp_upgrade_unlock_copper_lamp"
       }
     ],
     "icon": "res://assets/ui/talents/armory.png",
@@ -431,38 +367,6 @@
           600
         ],
         "requires_upgrade": "camp_upgrade_damage_area_size"
-      },
-      {
-        "id": "camp_upgrade_unlock_kunyu_tome",
-        "feature": "unlock_weapon",
-        "weapon_id": "weapon_kunyu_ritual_tome",
-        "name": "坤舆秘仪书",
-        "description": "解锁武器：坤舆秘仪书",
-        "currency": "camp_currency",
-        "cost": 100,
-        "max_level": 1,
-        "icon": "res://assets/ui/icons/weapons/weapon_kunyu_ritual_tome.png",
-        "tree_position": [
-          540,
-          48
-        ],
-        "requires_upgrade": ""
-      },
-      {
-        "id": "camp_upgrade_unlock_plasma_cannon",
-        "feature": "unlock_weapon",
-        "weapon_id": "weapon_plasma_cannon",
-        "name": "电浆炮",
-        "description": "解锁武器：电浆炮",
-        "currency": "camp_currency",
-        "cost": 120,
-        "max_level": 1,
-        "icon": "res://assets/ui/icons/weapons/weapon_plasma_cannon_v2.png",
-        "tree_position": [
-          540,
-          320
-        ],
-        "requires_upgrade": "camp_upgrade_unlock_kunyu_tome"
       }
     ],
     "icon": "res://assets/ui/talents/range.png",

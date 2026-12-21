@@ -133,4 +133,4 @@ func weapon_available(weapon_id: String) -> bool:
 	var data := DataRegistry.get_record("weapons", weapon_id)
 	if data.is_empty():
 		return true
-	return str(data.get("projectile_behavior", "")) not in WeaponInstance.MOBILITY_BEHAVIORS
+	return not bool(data.get("mobility_weapon", false))

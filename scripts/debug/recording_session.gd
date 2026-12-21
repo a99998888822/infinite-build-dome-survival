@@ -23,14 +23,14 @@ static func default_config() -> Dictionary:
 	return {"wave": 5, "difficulty": "1", "character": "character_void_hunter",
 		"level": 10, "gold": 200, "sanity_delta": 0, "erosion_delta": 0,
 		"countdown": 3, "hud": true, "entry": "combat", "player_stats": {},
-		"weapons": [{"id": "weapon_nightwatch_spear", "level": 3, "attachments": ["scroll_split", "scroll_fire"]}],
+		"weapons": [{"id": "weapon_void_blade", "level": 3, "attachments": ["spell_crit", "chain_lightning", "terminal_echo"]}],
 		"relics": [{"id": "relic_steel_vault", "count": 1}]}
 
 
 static func presets() -> Dictionary:
 	var combat := default_config()
 	var bank := default_config()
-	bank.merge({"entry": "bank", "gold": 0, "weapons": [{"id": "weapon_rentier_purse", "level": 3, "attachments": ["scroll_lightning"]}]}, true)
+	bank.merge({"entry": "bank", "gold": 0, "weapons": [{"id": "weapon_void_blade", "level": 3, "attachments": ["chain_lightning"]}]}, true)
 	var erosion := default_config()
 	erosion.merge({"wave": 8, "level": 18, "erosion_delta": 30, "relics": [
 		{"id": "relic_steel_vault", "count": 1}, {"id": "relic_sleepless_ledger", "count": 1},

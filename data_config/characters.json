@@ -44,14 +44,13 @@
     },
     "max_hp_per_level": 1,
     "start_weapons": [
-      "weapon_void_blade",
-      "weapon_dash_blade"
+      "weapon_void_blade"
     ],
     "passive_modifiers": [],
     "start_weapon_attachments": [
       {
         "weapon_id": "weapon_void_blade",
-        "item_id": "scroll_lightning"
+        "item_id": "chain_lightning"
       }
     ]
   },
@@ -89,10 +88,7 @@
     "max_hp_per_level": 0,
     "start_weapons": ["weapon_void_blade"],
     "start_weapon_slots": {"weapon_void_blade": 2},
-    "start_weapon_attachments": [
-      {"weapon_id": "weapon_void_blade", "item_id": "scroll_bounce"},
-      {"weapon_id": "weapon_void_blade", "item_id": "scroll_water"}
-    ],
+    "start_weapon_attachments": [],
     "traits": [
       {
         "effect_id": "frost_apprentice",

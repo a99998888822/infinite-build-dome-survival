@@ -145,10 +145,10 @@ func _enter(ticket: int, character: String, modifiers: Array, difficulty: String
 		sprite.material = player.sprite.material
 		_samples.add_child(sprite)
 	for weapon in loadout.weapon_instances:
-		var texture := loadout._load_weapon_texture(weapon, "projectile_texture")
-		if texture != null:
+		var projectile_path := str(weapon.weapon_data.get("projectile_texture", ""))
+		if not projectile_path.is_empty() and ResourceLoader.exists(projectile_path):
 			var sprite := Sprite2D.new()
-			sprite.texture = texture
+			sprite.texture = load(projectile_path)
 			_samples.add_child(sprite)
 	var particles := PARTICLES.new()
 	_samples.add_child(particles)

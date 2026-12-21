@@ -146,22 +146,15 @@ func _ready() -> void:
 	_inventory_scroll.resized.connect(_layout_inventory)
 
 
-var standalone_weapon: WeaponInstance
-
-
 func refresh() -> void:
 	if flow == null or _weapon_row == null: return
 	_stop_weapon_scroll()
 	tooltip_hidden.emit()
 	var loadout := flow.get_bound_loadout()
 	var player := flow.get_bound_player()
-	if player == null or (loadout == null and standalone_weapon == null): return
-	var weapons: Array[WeaponInstance] = []
-	if standalone_weapon != null:
-		weapons.append(standalone_weapon)
-	else:
-		weapons = loadout.get_owned_weapons()
-	if standalone_weapon != null or loadout.get_weapon_instance(selected_weapon_id) == null:
+	if player == null or loadout == null: return
+	var weapons: Array[WeaponInstance] = loadout.get_owned_weapons()
+	if loadout.get_weapon_instance(selected_weapon_id) == null:
 		selected_weapon_id = weapons[0].weapon_id if not weapons.is_empty() else ""
 	_clear(_weapon_row)
 	for weapon in weapons:
@@ -179,12 +172,11 @@ func refresh() -> void:
 		button.add_theme_font_size_override("font_size", EnchantmentInventoryCard.caption_font_size())
 		ItemIconArt.bind_button(button, button.icon, 32.0)
 		button.pressed.connect(_select_weapon.bind(weapon.weapon_id))
-		if standalone_weapon == null:
-			button.item_drop_requested.connect(_drop_item)
+		button.item_drop_requested.connect(_drop_item)
 		if not MobileProfile.is_mobile():
 			button.mouse_entered.connect(func(): tooltip_requested.emit(weapon.build_full_stats_text()))
 			button.mouse_exited.connect(func(): tooltip_hidden.emit())
-	var current := standalone_weapon if standalone_weapon != null else loadout.get_weapon_instance(selected_weapon_id)
+	var current := loadout.get_weapon_instance(selected_weapon_id)
 	ItemIconArt.bind_texture(_weapon_icon, FinanceUIStyle.item_icon(str(current.weapon_data.get("icon", "")), "weapons", current.weapon_id) if current != null else null, false, 36.0, null, 36.0)
 	_weapon_name.text = "%s · Lv.%d" % [L10n.source(str(current.weapon_data.get("display_name", ""))), current.level] if current != null else "尚无武器"
 	_weapon_name.tooltip_text = ""
@@ -208,12 +200,9 @@ func refresh() -> void:
 			var slot := EnchantmentSlotCard.new()
 			_slots.add_child(slot)
 			slot.configure_slot(index, item)
-			if standalone_weapon == null:
-				slot.slot_drop_requested.connect(_drop_into_slot)
+			slot.slot_drop_requested.connect(_drop_into_slot)
 			slot.item_tooltip_requested.connect(_show_item_hover_tooltip)
 			slot.item_tooltip_hidden.connect(_hide_item_hover_tooltip)
-			if standalone_weapon != null:
-				continue
 			if item.is_empty():
 				slot.pressed.connect(func(): _operate("attach", selected_weapon_id, selected_item_id))
 			else:
@@ -227,8 +216,7 @@ func refresh() -> void:
 	for item in player.item_inventory.get_items():
 		if not str(item.get("equipped_weapon_id", "")).is_empty(): continue
 		var card := _item_card(item, _inventory)
-		if standalone_weapon == null:
-			card.pressed.connect(_select_item.bind(str(item.get("item_instance_id", ""))))
+		card.pressed.connect(_select_item.bind(str(item.get("item_instance_id", ""))))
 	if _inventory.get_child_count() == 0:
 		var empty := Label.new()
 		empty.name = "EmptyEnchantmentLabel"
@@ -238,13 +226,7 @@ func refresh() -> void:
 		empty.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		FinanceUIStyle.label(empty, 20 if MobileProfile.is_mobile() else 17, Color("8b9089"))
 		_inventory.add_child(empty)
-	if standalone_weapon != null:
-		_apply.hide()
-		_move_left.hide()
-		_move_right.hide()
-		_selection.hide()
-	else:
-		_update_selection()
+	_update_selection()
 	_sync_weapon_scroll_buttons.call_deferred()
 
 
@@ -360,7 +342,7 @@ func _select_weapon(id: String) -> void:
 	selected_weapon_id = id
 	refresh()
 	if MobileProfile.is_mobile() and flow != null:
-		var weapon := standalone_weapon if standalone_weapon != null else flow.get_bound_loadout().get_weapon_instance(id)
+		var weapon := flow.get_bound_loadout().get_weapon_instance(id)
 		if weapon != null: tooltip_requested.emit(weapon.build_full_stats_text())
 
 

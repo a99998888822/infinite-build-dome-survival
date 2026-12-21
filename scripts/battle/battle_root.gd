@@ -100,7 +100,7 @@ func restore_world_nodes() -> void:
 func _process(delta: float) -> void:
 	if _main_flow_coordinator == null or loadout == null:
 		return
-	if _main_flow_coordinator.get_current_state() != MainFlowCoordinator.STATE_WAVE_COMBAT:
+	if _main_flow_coordinator.get_current_state() not in [MainFlowCoordinator.STATE_WAVE_COMBAT, MainFlowCoordinator.STATE_FREE_COMBAT]:
 		return
 	loadout.tick(delta)
 

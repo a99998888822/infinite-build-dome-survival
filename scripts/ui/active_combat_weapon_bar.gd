@@ -213,15 +213,12 @@ func apply_layout() -> void:
 func update_slot(index: int, remaining: float, total: float, executing: bool, selected: bool) -> void:
 	if index < 0 or index >= cards.size():
 		return
-	var returning := weapons[index].is_return_ready()
 	var icon_path := weapons[index].get_combat_icon_path()
 	if icons[index].texture == null or ItemIconArt.source_path(icons[index].texture) != icon_path:
 		icons[index].texture = combat_icon(load(icon_path))
-	# Tome animation/return availability must not replace its running countdown.
-	if returning or weapons[index].is_star_tome(): executing = false
 	var fraction := 1.0 if executing else clampf(remaining / maxf(total, 0.001), 0, 1)
 	(cooldown_masks[index].material as ShaderMaterial).set_shader_parameter("remaining", fraction)
-	cooldown_masks[index].visible = fraction > 0.0 and not returning
+	cooldown_masks[index].visible = fraction > 0.0
 	var text := L10n.text("ui.weapon_bar.casting") if executing else "%d s" % ceili(remaining) if remaining > 0 else ""
 	if timers[index].text != text:
 		timers[index].text = text
@@ -253,7 +250,7 @@ func _gui_input(event: InputEvent) -> void:
 			if i < cast_mode_icons.size() and cast_mode_icons[i].get_rect().has_point(event.position):
 				accept_event()
 				return
-			var manual_entry := allow_automatic_slot_press or weapons[i].is_mobility_weapon() or not CombatSettings.is_weapon_automatic(weapons[i])
+			var manual_entry := allow_automatic_slot_press or not CombatSettings.is_weapon_automatic(weapons[i])
 			if manual_entry and Rect2(cards[i].position, cards[i].size).has_point(event.position):
 				slot_pressed.emit(i)
 				accept_event()

@@ -44,6 +44,8 @@ func add_item_from_base(
 		"effect_parameters": _duplicate_dictionary(base_data.get("effect_parameters", {})),
 		"modifiers": _duplicate_dictionary_array(base_data.get("modifiers", [])),
 		"weapon_bonuses": _duplicate_dictionary(base_data.get("weapon_bonuses", {})),
+		"program_card": bool(base_data.get("program_card", false)),
+		"required_capabilities": _to_string_array(base_data.get("required_capabilities", [])),
 		"rolled_parameters": _roll_instance_parameters(base_data, source_id),
 		"source_id": source_id,
 		"acquired_order": _next_acquired_order,

@@ -18,11 +18,9 @@ const COLORS := {
 	"dark": [Color("#332443"), Color("#67437c"), Color("#a36caf"), Color("#e4bbed")],
 }
 const ARROW := preload("res://assets/effects/approved_weapons/arrow.png")
-const DAGGER := preload("res://assets/sprites/weapons/effects/camp_dagger_slash.png")
 const ARROW_COLORS := {
 	0x747f59: 0, 0x856340: 1, 0x9fa573: 2, 0xbfc6b0: 3,
 }
-const DAGGER_COLORS := {0x879b9a: 1, 0xbdc9b9: 2, 0xecebd3: 3}
 
 static var _textures: Dictionary = {}
 
@@ -40,10 +38,6 @@ static func first_element(cards: Array[Dictionary]) -> String:
 
 static func arrow_texture(element: String) -> Texture2D:
 	return _remap(ARROW, ARROW_COLORS, element)
-
-
-static func dagger_texture(element: String) -> Texture2D:
-	return _remap(DAGGER, DAGGER_COLORS, element)
 
 
 static func _remap(texture: Texture2D, indices: Dictionary, element: String) -> Texture2D:

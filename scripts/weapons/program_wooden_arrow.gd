@@ -12,6 +12,7 @@ var _plan: RefCounted
 var _base_damage: float
 var _direction: Vector2
 var _range: float
+var _link_radius: float
 var _remaining: float
 var _speed: float
 var _visual: Node2D
@@ -21,10 +22,12 @@ var _broad := RectangleShape2D.new()
 
 
 func launch(origin: Vector2, direction: Vector2, distance: float, speed: float,
-		event: DamageEvent, base_damage: float, plan: RefCounted, cast_random: RandomNumberGenerator) -> void:
+		event: DamageEvent, base_damage: float, plan: RefCounted, cast_random: RandomNumberGenerator,
+		link_radius: float = 0.0) -> void:
 	global_position = origin
 	_direction = direction
 	_range = distance
+	_link_radius = link_radius if link_radius > 0.0 else distance
 	_remaining = distance
 	_speed = speed
 	damage_event = event
@@ -80,7 +83,7 @@ func _physics_process(delta: float) -> void:
 		damage_event.hit_position = start + motion * first
 		target.take_attack_damage(damage_event.damage, damage_event, damage_event.is_critical, _direction)
 		if _plan != null:
-			_plan.on_hit(get_parent(), damage_event, target, _range, _base_damage, random)
+			_plan.on_hit(get_parent(), damage_event, target, _link_radius, _base_damage, random)
 		cancel()
 		return
 	if safe_fraction < 1.0:
@@ -92,7 +95,7 @@ func _physics_process(delta: float) -> void:
 	_remaining -= step
 	if _remaining <= 0.0:
 		if _plan != null:
-			_plan.on_expire(get_parent(), damage_event, global_position, _range, _base_damage, random)
+			_plan.on_expire(get_parent(), damage_event, global_position, _link_radius, _base_damage, random)
 		cancel()
 
 

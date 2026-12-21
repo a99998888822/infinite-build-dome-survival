@@ -8,54 +8,50 @@ signal weapon_attachment_changed(weapon_id: String, item_instance_id: String)
 signal loadout_changed
 signal weapon_fired(weapon_id: String, count: int)
 
-const PROJECTILE_VISUAL_SCALE: float = 1.0
-const PROJECTILE_INSTANCE_SCRIPT: Script = preload("res://scripts/weapons/projectile_instance.gd")
-const HIT_PARTICLE_BURST_SCRIPT = preload("res://scripts/effects/hit_particle_burst.gd")
 const PARTICLE_WORLD_SCRIPT = preload("res://scripts/effects/particle_world.gd")
 const ATTACHABLE_ITEM_CATEGORIES: Array[String] = ["enchantment_scroll", "wizard_scroll"]
+const PROGRAM_WEAPON_SCRIPT = preload("res://scripts/weapons/program_wooden_bow.gd")
 
 var owner_player: PlayerController = null
 var weapon_instances: Array[WeaponInstance] = []
 var reserve_weapons: Array[WeaponInstance] = []
 var reserve_capacity := 0
-var targeting_service: TargetingService = null
-var _projectile_sequence: int = 0
-var _weapon_textures: Dictionary = {}
-var _ritual_domains: Dictionary = {}
-var _directed_runtimes: Dictionary = {}
 var active_combat_enabled := false
-var active_casting := ActiveWeaponCasting.new()
+var program_casting := ProgramWeaponCasting.new()
+
 
 func set_active_combat_enabled(enabled: bool) -> void:
 	active_combat_enabled = enabled
-	active_casting.loadout = self
 	for weapon in weapon_instances:
 		weapon.use_active_range_rules = enabled
 
-func cast_weapon(weapon: WeaponInstance, point: Vector2) -> bool:
-	return active_combat_enabled and active_casting.cast(weapon, point)
+
+func cast_weapon(weapon: WeaponInstance, _point: Vector2) -> bool:
+	if not active_combat_enabled or weapon == null or not weapon.is_program_weapon():
+		return false
+	return program_casting.try_fire(self, weapon)
+
+
+func get_weapon_cast_state(weapon: WeaponInstance) -> Dictionary:
+	return program_casting.state_for(weapon)
+
+
+func get_visual_root() -> Node:
+	return _get_visual_root()
 
 
 func _ready() -> void:
 	add_to_group("weapon_loadout")
-	weapon_fired.connect(_play_legacy_player_action)
-	targeting_service = get_node_or_null("TargetingService") as TargetingService
-	if targeting_service == null:
-		targeting_service = TargetingService.new()
-		targeting_service.name = "TargetingService"
-		add_child(targeting_service)
 
 
 func initialize(player: PlayerController, _bank: BattleFinanceSystem = null) -> bool:
-	active_casting.loadout = self
 	for previous in get_owned_weapons():
 		_clear_weapon_runtime(previous)
-	active_casting.states.clear()
+	program_casting.states.clear()
 	owner_player = player
 	weapon_instances.clear()
 	reserve_weapons.clear()
 	reserve_capacity = CampProgression.get_upgrade_option_level("camp_upgrade_reserve_weapons")
-	_weapon_textures.clear()
 	if owner_player == null:
 		push_error("[WeaponLoadout] missing owner player.")
 		return false
@@ -64,8 +60,6 @@ func initialize(player: PlayerController, _bank: BattleFinanceSystem = null) -> 
 	for weapon_id in owner_player.get_start_weapon_ids():
 		var variant := {"attachment_slots": int(start_slots[weapon_id])} if start_slots.has(weapon_id) else {}
 		if not _equip_weapon_internal(weapon_id, "equip", variant):
-			# A phone can never steer these, and callers may hand us an override
-			# list that still contains one. Skip instead of failing the run.
 			if not MobileProfile.weapon_available(weapon_id):
 				continue
 			return false
@@ -89,20 +83,6 @@ func sanitize_for_platform() -> void:
 		push_warning("[WeaponLoadout] dropped platform-unavailable weapon: %s" % weapon.weapon_id)
 	if dropped:
 		_notify_loadout_changed()
-
-
-func _play_legacy_player_action(weapon_id: String, _count: int) -> void:
-	if active_combat_enabled or not is_instance_valid(owner_player):
-		return
-	var weapon := get_weapon_instance(weapon_id)
-	if weapon == null:
-		return
-	if weapon.is_copper_lamp():
-		owner_player.play_weapon_action(weapon_id, _directed_runtimes.get(weapon.instance_id))
-	elif weapon.is_ritual_tome():
-		owner_player.play_weapon_action(weapon_id, null, 0.75)
-	else:
-		owner_player.play_weapon_action(weapon_id)
 
 
 func equip_weapon(weapon_id: String) -> bool:
@@ -360,8 +340,6 @@ func move_weapon_to_index(weapon_id: String, destination: int) -> bool:
 	var index := weapon_instances.find(weapon)
 	if index < 0 or destination < 0 or destination >= weapon_instances.size() or destination == index:
 		return false
-	# Reorder the same instances: attachments, cast policy and cooldown stay put.
-	# Insert at the destination and retain the relative order of the other weapons.
 	weapon_instances.remove_at(index)
 	weapon_instances.insert(destination, weapon)
 	loadout_changed.emit()
@@ -409,35 +387,7 @@ func get_load_capacity() -> int:
 func tick(delta: float) -> void:
 	if not is_instance_valid(owner_player) or not owner_player.alive or bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
 		return
-	var tracing := active_casting.loadout_trace != null
-	var started := Time.get_ticks_usec() if tracing else 0
-	active_casting.tick(delta)
-	if tracing:
-		active_casting.finish_loadout_phase("states", started)
-	if active_combat_enabled:
-		if str(GameGlobal.get_runtime_flag("main_flow_state", "")) == MainFlowCoordinator.STATE_WAVE_COMBAT:
-			started = Time.get_ticks_usec() if tracing else 0
-			active_casting.auto_attack()
-			if tracing:
-				active_casting.finish_loadout_phase("auto_attack", started)
-				started = Time.get_ticks_usec()
-			active_casting.mobility_planner.tick(active_casting, delta)
-			if tracing:
-				active_casting.finish_loadout_phase("mobility", started)
-		return
-	for weapon in weapon_instances:
-		if weapon.is_furnace():
-			active_casting.cast(weapon, owner_player.global_position, true)
-			continue
-		if weapon.is_ritual_tome():
-			_ensure_ritual_domain(weapon)
-		if weapon.is_copper_lamp() or weapon.is_mutant_tentacle():
-			_ensure_directed_runtime(weapon)
-		weapon.tick(delta)
-		if weapon.is_copper_lamp():
-			continue
-		if weapon.can_attack():
-			_try_attack_with_weapon(weapon)
+	program_casting.tick(self, delta)
 
 
 func _equip_weapon_internal(weapon_id: String, action: String, variant: Dictionary = {}) -> bool:
@@ -458,7 +408,11 @@ func _equip_weapon_internal(weapon_id: String, action: String, variant: Dictiona
 		_fail(weapon_id, reason)
 		return false
 
-	var weapon := WeaponInstance.new()
+	var weapon: WeaponInstance
+	if bool(DataRegistry.get_record("weapons", weapon_id).get("program_weapon", false)):
+		weapon = PROGRAM_WEAPON_SCRIPT.new()
+	else:
+		weapon = WeaponInstance.new()
 	if not weapon.initialize(weapon_id, owner_player, variant):
 		_fail(weapon_id, "initialize_failed")
 		return false
@@ -481,316 +435,13 @@ func _equip_weapon_internal(weapon_id: String, action: String, variant: Dictiona
 		weapon_instances.append(weapon)
 	else:
 		reserve_weapons.append(weapon)
-	_load_weapon_texture(weapon, "projectile_texture")
 	weapon_equipped.emit(weapon_id)
 	_notify_loadout_changed()
 	return true
 
 
-func _try_attack_with_weapon(weapon: WeaponInstance) -> bool:
-	if weapon == null:
-		return false
-	var previous_context := weapon.attack_context
-	weapon.begin_attack()
-	var fired := _perform_weapon_attack(weapon)
-	if not fired:
-		weapon.attack_context = previous_context
-	return fired
-
-
-func _perform_weapon_attack(weapon: WeaponInstance) -> bool:
-	if weapon == null or owner_player == null or targeting_service == null:
-		return false
-	if not owner_player.alive or bool(GameGlobal.get_runtime_flag("battle_runtime_paused", false)):
-		return false
-	if weapon.is_furnace(): return false
-	if weapon.is_saber():
-		var target := DirectedWeaponRuntime.nearest(weapon, weapon.get_attack_range())
-		return target != null and active_casting.cast(weapon, weapon.get_auto_target_position(target), true)
-	if weapon.is_copper_lamp():
-		_ensure_directed_runtime(weapon)
-		return false
-	if weapon.is_mutant_tentacle():
-		var target := DirectedWeaponRuntime.nearest(weapon, weapon.get_attack_range())
-		if target == null:
-			return false
-		var tentacle := _ensure_directed_runtime(weapon) as MutantTentacle
-		if not tentacle.try_attack(owner_player.global_position.direction_to(weapon.get_auto_target_position(target))):
-			return false
-		weapon.volley_index += 1
-		weapon.reset_attack_timer()
-		weapon_fired.emit(weapon.weapon_id, maxi(1, int(weapon.get_stat("projectile_count"))))
-		return true
-	if weapon.is_earth_hammer():
-		for active in get_tree().get_nodes_in_group("earth_hammers"):
-			if active.weapon == weapon and active.is_attacking():
-				return false
-		var target := DirectedWeaponRuntime.nearest(weapon, weapon.get_attack_range())
-		var direction := Vector2.RIGHT if owner_player.facing_right else Vector2.LEFT
-		if target != null:
-			direction = owner_player.global_position.direction_to(weapon.get_auto_target_position(target))
-		var hammer := EarthHammer.new()
-		_get_visual_root().add_child(hammer)
-		hammer.initialize(weapon, direction)
-		weapon.volley_index += 1
-		weapon.reset_attack_timer()
-		weapon_fired.emit(weapon.weapon_id, weapon.get_projectile_angles().size())
-		return true
-	if weapon.is_camp_dagger():
-		for active in get_tree().get_nodes_in_group("camp_daggers"):
-			if active.weapon == weapon and active.is_attacking():
-				return false
-		var target := CampDagger.find_target(weapon)
-		if target == null or not target.is_alive():
-			return false
-		var dagger := CampDagger.new()
-		_get_visual_root().add_child(dagger)
-		dagger.initialize(weapon, owner_player.global_position.direction_to(weapon.get_auto_target_position(target)))
-		weapon.volley_index += 1
-		weapon.reset_attack_timer()
-		weapon_fired.emit(weapon.weapon_id, maxi(1, int(weapon.get_stat("projectile_count"))))
-		return true
-	if weapon.is_nightwatch_spear():
-		for active in get_tree().get_nodes_in_group("nightwatch_spears"):
-			if active.weapon == weapon and active.is_attacking():
-				return false
-		var target := targeting_service.find_nearest_enemy_in_radius(owner_player.global_position, weapon.get_attack_range()) as EnemyController
-		if target == null or not target.is_alive():
-			return false
-		var spear := NightwatchSpear.new()
-		_get_visual_root().add_child(spear)
-		spear.initialize(weapon, owner_player.global_position.direction_to(weapon.get_auto_target_position(target)))
-		weapon.volley_index += 1
-		weapon.reset_attack_timer()
-		weapon_fired.emit(weapon.weapon_id, maxi(1, int(weapon.get_stat("projectile_count"))))
-		return true
-	if weapon.is_meteor_flail():
-		# Only one attack sequence per instance, including split follow-throughs.
-		for active in get_tree().get_nodes_in_group("meteor_flails"):
-			if active.weapon == weapon and active.is_swinging():
-				return false
-		var target := DirectedWeaponRuntime.nearest(weapon, weapon.get_attack_range())
-		if target == null or not target.is_alive():
-			return false
-		var flail := MeteorFlail.new()
-		_get_visual_root().add_child(flail)
-		flail.initialize(weapon, owner_player.global_position.direction_to(target.global_position))
-		weapon.volley_index += 1
-		weapon.reset_attack_timer()
-		weapon_fired.emit(weapon.weapon_id, maxi(1, int(weapon.get_stat("projectile_count"))))
-		return true
-	if weapon.is_ritual_tome():
-		var domain := _ensure_ritual_domain(weapon)
-		if domain.try_attack():
-			weapon.reset_attack_timer()
-			weapon_fired.emit(weapon.weapon_id, maxi(1, int(weapon.get_stat("projectile_count"))))
-			return true
-		return false
-	if weapon.is_coin_purse():
-		return _fire_coins(weapon)
-	if weapon.is_grenade():
-		return _fire_grenades(weapon)
-	var attacked := false
-	var damage_events := weapon.calculate_damage_events(false)
-	for damage_event in damage_events:
-		if damage_event.damage_kind == WeaponInstance.DAMAGE_KIND_RANGED:
-			attacked = _apply_ranged_damage(weapon, damage_event) or attacked
-	if attacked:
-		weapon.reset_attack_timer()
-		weapon.volley_index += 1
-		weapon_fired.emit(weapon.weapon_id, maxi(1, int(weapon.get_stat("projectile_count"))))
-	return attacked
-
-
-func _ensure_directed_runtime(weapon: WeaponInstance) -> DirectedWeaponRuntime:
-	var cached: Variant = _directed_runtimes.get(weapon.instance_id)
-	if is_instance_valid(cached) and not cached.cancelled:
-		return cached as DirectedWeaponRuntime
-	var effect: DirectedWeaponRuntime = CopperLamp.new() if weapon.is_copper_lamp() else MutantTentacle.new()
-	_get_visual_root().add_child(effect)
-	effect.initialize(weapon)
-	if effect is CopperLamp:
-		effect.spray_started.connect(func():
-			if effect.externally_driven:
-				return
-			weapon.volley_index += 1
-			weapon_fired.emit(weapon.weapon_id, maxi(1, int(weapon.get_stat("projectile_count")))))
-	_directed_runtimes[weapon.instance_id] = effect
-	return effect
-
-
-func _ensure_ritual_domain(weapon: WeaponInstance) -> RitualDomain:
-	var cached: Variant = _ritual_domains.get(weapon.instance_id)
-	if is_instance_valid(cached) and not cached.cancelled:
-		return cached as RitualDomain
-	var domain := RitualDomain.new()
-	_get_visual_root().add_child(domain)
-	domain.initialize(weapon)
-	_ritual_domains[weapon.instance_id] = domain
-	return domain
-
-
 func _clear_weapon_runtime(weapon: WeaponInstance) -> void:
-	if active_combat_enabled:
-		active_casting.interrupt(weapon)
-	_ritual_domains.erase(weapon.instance_id)
-	_directed_runtimes.erase(weapon.instance_id)
-	if not is_inside_tree():
-		return
-	for effect in get_tree().get_nodes_in_group("weapon_runtime_effects"):
-		if effect.weapon == weapon or effect.weapon.source_instance_id == weapon.instance_id:
-			effect.cancel()
-
-
-func _fire_coins(weapon: WeaponInstance, aim: Vector2 = Vector2.ZERO) -> bool:
-	if aim.is_zero_approx():
-		var target := DirectedWeaponRuntime.nearest(weapon, weapon.get_attack_range())
-		if target == null:
-			return false
-		aim = weapon.get_attack_origin().direction_to(weapon.get_auto_target_position(target))
-	var shared_hits: Dictionary = {}
-	var origin := weapon.get_attack_origin()
-	var angles := weapon.get_projectile_angles()
-	for angle in angles:
-		var direction := aim.normalized().rotated(deg_to_rad(angle))
-		var coin := CoinProjectile.new()
-		_get_visual_root().add_child(coin)
-		coin.initialize(weapon, weapon.calculate_damage_events()[0], origin, direction, shared_hits)
-	weapon.volley_index += 1
-	weapon.reset_attack_timer()
-	weapon_fired.emit(weapon.weapon_id, angles.size())
-	return true
-
-
-func _fire_grenades(weapon: WeaponInstance) -> bool:
-	var count := maxi(1, int(weapon.get_stat("projectile_count")))
-	var targets := targeting_service.find_cluster_targets(owner_player.global_position, weapon.get_attack_range(), weapon.get_grenade_blast_radius(), count)
-	if targets.is_empty():
-		return false
-	for target in targets:
-		var grenade := GrenadeProjectile.new()
-		_get_visual_root().add_child(grenade)
-		# Each grenade rolls independently, then shares that roll across its victims.
-		grenade.initialize(weapon, weapon.calculate_damage_events()[0], owner_player.global_position, target)
-	weapon.reset_attack_timer()
-	AudioManager.play_sfx_path(str(weapon.weapon_data.get("launch_sfx", "")), 100, "grenade_launch")
-	weapon.volley_index += 1
-	weapon_fired.emit(weapon.weapon_id, targets.size())
-	return true
-
-
-func _apply_ranged_damage(weapon: WeaponInstance, damage_event: DamageEvent) -> bool:
-	var attack_range := weapon.get_attack_range()
-	var enemy := targeting_service.find_nearest_enemy_in_radius(owner_player.global_position, attack_range) as EnemyController
-	if enemy == null or not enemy.is_alive():
-		return false
-	if weapon.get_projectile_speed() <= 0.0:
-		return false
-	return _spawn_projectiles(weapon, damage_event, weapon.get_auto_target_position(enemy), attack_range)
-
-
-func _spawn_projectiles(weapon: WeaponInstance, damage_event: DamageEvent, target_position: Vector2, attack_range: float) -> bool:
-	var base_direction := owner_player.global_position.direction_to(target_position)
-	if base_direction.is_zero_approx():
-		base_direction = Vector2.RIGHT if owner_player.facing_right else Vector2.LEFT
-	var spawned := false
-	var started := Time.get_ticks_usec() if active_casting.loadout_trace != null else 0
-	var angles := weapon.get_projectile_angles()
-	if started > 0:
-		active_casting.finish_loadout_phase("projectile_angles", started, weapon.weapon_id)
-	for angle_degrees in angles:
-		var direction := base_direction.rotated(deg_to_rad(angle_degrees))
-		spawned = _spawn_projectile(weapon, damage_event, direction, attack_range) or spawned
-	return spawned
-
-
-func _spawn_projectile(weapon: WeaponInstance, damage_event: DamageEvent, direction: Vector2, attack_range: float) -> bool:
-	if owner_player == null:
-		return false
-	return _spawn_projectile_from(
-		weapon,
-		damage_event,
-		direction,
-		attack_range,
-		owner_player.global_position,
-		{},
-		0
-	)
-
-
-func _spawn_projectile_from(
-	weapon: WeaponInstance,
-	damage_event: DamageEvent,
-	direction: Vector2,
-	attack_range: float,
-	start_position: Vector2,
-	ignored_target_ids: Dictionary = {},
-	split_depth: int = 0
-) -> bool:
-	if owner_player == null:
-		return false
-	var tracing := active_casting.loadout_trace != null and split_depth == 0
-	var started := Time.get_ticks_usec() if tracing else 0
-	var texture := _load_weapon_texture(weapon, "projectile_texture")
-	if tracing:
-		active_casting.finish_loadout_phase("projectile_texture", started, weapon.weapon_id)
-		started = Time.get_ticks_usec()
-	var projectile := PROJECTILE_INSTANCE_SCRIPT.new() as ProjectileInstance
-	if projectile == null:
-		return false
-	_projectile_sequence += 1
-	var projectile_id := "%s_%d" % [weapon.weapon_id, _projectile_sequence]
-	projectile.name = "Projectile_%s" % projectile_id
-	projectile.top_level = true
-	if tracing:
-		active_casting.finish_loadout_phase("projectile_construct", started, weapon.weapon_id)
-		started = Time.get_ticks_usec()
-	var visual_root := _get_visual_root()
-	if tracing:
-		active_casting.finish_loadout_phase("projectile_root", started, weapon.weapon_id)
-		started = Time.get_ticks_usec()
-	visual_root.add_child(projectile)
-	if tracing:
-		active_casting.finish_loadout_phase("projectile_attach", started, weapon.weapon_id)
-		started = Time.get_ticks_usec()
-	var initialized := projectile.initialize(
-		weapon,
-		damage_event.duplicate_event(),
-		projectile_id,
-		start_position,
-		direction,
-		attack_range,
-		texture,
-		PROJECTILE_VISUAL_SCALE,
-		Callable(self, "_spawn_projectile_from"),
-		ignored_target_ids,
-		split_depth,
-		active_casting.finish_loadout_phase if tracing else Callable()
-	)
-	if tracing:
-		active_casting.finish_loadout_phase("projectile_initialize", started, weapon.weapon_id)
-	if not initialized:
-		projectile.queue_free()
-	return initialized
-
-
-
-
-func _spawn_hit_sparks(hit_position: Vector2, burst_direction: Vector2 = Vector2.ZERO) -> void:
-	HIT_PARTICLE_BURST_SCRIPT.spawn(_get_visual_root(), hit_position, burst_direction)
-
-
-func _load_weapon_texture(weapon: WeaponInstance, field_name: String) -> Texture2D:
-	if weapon == null:
-		return null
-	var texture_path := str(weapon.weapon_data.get(field_name, ""))
-	if _weapon_textures.has(texture_path):
-		return _weapon_textures[texture_path]
-	if texture_path.is_empty() or not ResourceLoader.exists(texture_path):
-		return null
-	var resource := load(texture_path)
-	_weapon_textures[texture_path] = resource as Texture2D
-	return resource as Texture2D
+	program_casting.states.erase(weapon.instance_id)
 
 
 func _get_visual_root() -> Node:

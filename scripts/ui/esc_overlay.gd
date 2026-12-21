@@ -26,7 +26,6 @@ const RARITY_COLORS: Dictionary = {
 }
 
 var _player: PlayerController = null
-var standalone_weapon: WeaponInstance
 var _relic_cells: Array[Control] = []
 var _item_cards: Array[Control] = []
 var _relic_tweens: Dictionary = {}
@@ -170,9 +169,7 @@ func _ensure_backdrop() -> void:
 
 func configure(player: PlayerController, loadout: WeaponLoadout) -> void:
 	_player = player
-	if weapon_strip != null and standalone_weapon != null:
-		weapon_strip.set_standalone_weapon(standalone_weapon)
-	elif weapon_strip != null:
+	if weapon_strip != null:
 		# Phones always attack automatically and have no cast policy to edit, but
 		# the inventory is the only place a reserve weapon can be swapped in, so
 		# the reserve list and its equip action stay available there.

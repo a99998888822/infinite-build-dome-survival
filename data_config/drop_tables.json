@@ -18,130 +18,13 @@
       "normal"
     ],
     "entries": [
-      {"type": "augmentation", "item_id": "scroll_radial", "weight": 1, "amount": 1},
-      {"type": "augmentation", "item_id": "scroll_orbit", "weight": 1, "amount": 1},
-      {"type": "augmentation", "item_id": "scroll_giant", "weight": 1, "amount": 1},
-      {"type": "augmentation", "item_id": "scroll_guard", "weight": 1, "amount": 1},
-      {"type": "augmentation", "item_id": "scroll_satellite", "weight": 1, "amount": 1},
-      {"type": "augmentation", "item_id": "scroll_ice_spike", "weight": 1, "amount": 1},
-      {
-        "type": "augmentation",
-        "item_id": "scroll_might",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_wisdom",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_multishot",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_domain",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_precision",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_lethality",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_haste",
-        "amount": 1,
-        "weight": 1
-      },
+      {"type": "augmentation", "item_id": "spell_crit", "weight": 1, "amount": 1},
+      {"type": "augmentation", "item_id": "chain_lightning", "weight": 1, "amount": 1},
+      {"type": "augmentation", "item_id": "terminal_echo", "weight": 1, "amount": 1},
       {
         "type": "exp_orb",
         "amount": 4,
         "chance_percent": 100
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_fire",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_water",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_light_sword",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_black_hole",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_explosion",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_lightning",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_electric_spark",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_split",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_bounce",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_pierce",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_ice",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_wind",
-        "amount": 1,
-        "weight": 1
       }
     ]
   },
@@ -164,53 +47,9 @@
       "elite"
     ],
     "entries": [
-      {"type": "augmentation", "item_id": "scroll_radial", "weight": 1, "amount": 1},
-      {"type": "augmentation", "item_id": "scroll_orbit", "weight": 1, "amount": 1},
-      {"type": "augmentation", "item_id": "scroll_giant", "weight": 1, "amount": 1},
-      {"type": "augmentation", "item_id": "scroll_guard", "weight": 1, "amount": 1},
-      {"type": "augmentation", "item_id": "scroll_satellite", "weight": 1, "amount": 1},
-      {
-        "type": "augmentation",
-        "item_id": "scroll_might",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_wisdom",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_multishot",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_domain",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_precision",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_lethality",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_haste",
-        "amount": 1,
-        "weight": 1
-      },
+      {"type": "augmentation", "item_id": "spell_crit", "weight": 1, "amount": 1},
+      {"type": "augmentation", "item_id": "chain_lightning", "weight": 1, "amount": 1},
+      {"type": "augmentation", "item_id": "terminal_echo", "weight": 1, "amount": 1},
       {
         "type": "exp_orb",
         "amount": 8,
@@ -220,78 +59,6 @@
         "type": "relic",
         "amount": 1,
         "chance_percent": 100
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_explosion",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_water",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_light_sword",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_black_hole",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_lightning",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_electric_spark",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_split",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_bounce",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_pierce",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_ice",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_wind",
-        "amount": 1,
-        "weight": 1
-      },
-      {
-        "type": "augmentation",
-        "item_id": "scroll_fire",
-        "amount": 1,
-        "weight": 1
       }
     ]
   }

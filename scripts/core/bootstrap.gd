@@ -87,7 +87,7 @@ func _print_lookup_checks() -> void:
 	_print_lookup_result("characters", "character_void_hunter")
 	_print_lookup_result("enemies", "enemy_mutated_grub")
 	_print_lookup_result("drop_tables", "drop_basic_enemy")
-	_print_lookup_result("augmentations", "scroll_fire")
+	_print_lookup_result("augmentations", "chain_lightning")
 	_print_lookup_result("waves", "wave_stage_01")
 
 
@@ -595,14 +595,14 @@ func _run_weapon_checks() -> bool:
 	add_child(loadout)
 	player.initialize_from_character("character_void_hunter")
 	var initialized := loadout.initialize(player)
-	var starting_weapons_equipped := loadout.get_weapon_instances().size() == 2 and loadout.has_weapon("weapon_void_blade") and loadout.has_weapon("weapon_dash_blade")
+	var starting_weapons_equipped := loadout.get_weapon_instances().size() == 1 and loadout.has_weapon("weapon_void_blade")
 	passed = _print_check_result("weapon loadout initialize", initialized and starting_weapons_equipped) and passed
-	passed = _print_check_result("weapon and starter enchantment load cost", loadout.get_total_load_cost() == 47 and loadout.get_load_capacity() == 100) and passed
+	passed = _print_check_result("weapon and starter enchantment load cost", loadout.get_total_load_cost() == 23 and loadout.get_load_capacity() == 100) and passed
 
 	var weapon := loadout.get_weapon_instance("weapon_void_blade")
-	passed = _print_check_result("weapon instance lookup", weapon != null) and passed
+	passed = _print_check_result("weapon instance lookup", weapon != null and weapon.is_program_weapon()) and passed
 	if weapon != null:
-		passed = _print_check_result("weapon config runtime fields", int(weapon.get_attack_range()) == 467 and int(weapon.get_hit_radius()) == 17 and int(weapon.get_projectile_speed()) == 833 and int(weapon.get_spread_angle()) == 12) and passed
+		passed = _print_check_result("weapon config runtime fields", int(weapon.get_attack_range()) == 480 and int(weapon.get_hit_radius()) == 17 and int(weapon.get_projectile_speed()) == 800 and int(weapon.get_spread_angle()) == 12) and passed
 		passed = _print_check_result("weapon area_size radius", int(StatDefinitions.calculate_attack_radius(100, 40)) == 120) and passed
 		passed = _print_check_result("weapon attack interval base", is_equal_approx(weapon.get_actual_attack_interval_seconds(), 0.7)) and passed
 		player.add_runtime_modifier({
@@ -619,58 +619,21 @@ func _run_weapon_checks() -> bool:
 		passed = _print_check_result("weapon attack_speed interval", is_equal_approx(weapon.get_actual_attack_interval_seconds(), 0.525)) and passed
 		var upgraded := loadout.upgrade_weapon("weapon_void_blade")
 		var expected_weapon_damage := int(DataRegistry.get_record("weapons", "weapon_void_blade").get("base_stats", {}).get("ranged_damage", 0))
-		var weapon_data := DataRegistry.get_record("weapons", "weapon_void_blade")
-		var upgrade_entry: Dictionary = weapon_data.get("level_upgrades", {}).get("2", {})
-		for effect in upgrade_entry.get("effects", []):
-			if effect is Dictionary and str(effect.get("stat", "")) == "ranged_damage":
-				expected_weapon_damage += int(effect.get("value", 0))
-		passed = _print_check_result("weapon upgrade", upgraded and weapon.level == 2 and int(weapon.get_weapon_stat("ranged_damage")) == expected_weapon_damage and weapon.attack_interval_ms == 700 and weapon.get_weapon_stat("projectile_count") == 2 and is_equal_approx(weapon.get_active_cooldown_seconds(), 1.5)) and passed
-		var damage_events := weapon.calculate_damage_events(false)
-		var damage_ok := damage_events.size() == 1 and damage_events[0].damage_kind == "ranged" and damage_events[0].damage >= expected_weapon_damage
+		passed = _print_check_result("weapon upgrade", upgraded and weapon.level == 2 and int(weapon.get_weapon_stat("ranged_damage")) == expected_weapon_damage and weapon.attack_interval_ms == 700 and weapon.get_weapon_stat("projectile_count") == 2 and is_equal_approx(weapon.get_active_cooldown_seconds(), 2.5 * 0.525 / 0.7)) and passed
+		var cast_random := RandomNumberGenerator.new()
+		cast_random.seed = 1
+		var roll: Dictionary = weapon.roll_cast_damage(cast_random)
+		var damage_event: DamageEvent = roll.get("event")
+		var damage_ok := damage_event != null and damage_event.damage_kind == "ranged" and damage_event.damage >= expected_weapon_damage
 		passed = _print_check_result("weapon damage event", damage_ok) and passed
-		var first_projectile_sfx_request := weapon.play_projectile_hit_sfx("projectile_1")
-		var second_projectile_sfx_request := weapon.play_projectile_hit_sfx("projectile_1")
-		var projectile_sfx_once := ResourceLoader.exists(weapon.get_hit_sfx_path()) and weapon.has_played_projectile_hit_sfx("projectile_1") and second_projectile_sfx_request == false and first_projectile_sfx_request
-		passed = _print_check_result("weapon projectile hit sfx once", projectile_sfx_once) and passed
-		var attack_target := load("res://scenes/enemy/mutated_grub.tscn").instantiate() as EnemyController
-		if attack_target != null:
-			attack_target.auto_initialize_on_ready = false
-			add_child(attack_target)
-			attack_target.global_position = player.global_position + Vector2(32, 0)
-			attack_target.initialize("enemy_mutated_grub", player)
-			var hp_before_attack := attack_target.current_hp
-			loadout.tick(0.0)
-			var spawned_projectile := false
-			for child in get_children():
-				if child is ProjectileInstance:
-					spawned_projectile = true
-					child.queue_free()
-			passed = _print_check_result("weapon loadout runtime projectile spawn", spawned_projectile and attack_target.current_hp == hp_before_attack) and passed
-			attack_target.queue_free()
-		else:
-			passed = _print_check_result("weapon loadout runtime projectile spawn", false) and passed
+		var visual_parent := loadout.get_visual_root() as Node2D
+		var spawned_arrow: Node2D = weapon.fire_at(visual_parent, player.global_position + Vector2(100, 0), cast_random)
+		passed = _print_check_result("weapon loadout runtime projectile spawn", spawned_arrow != null and bool(spawned_arrow.get("active"))) and passed
+		if spawned_arrow != null:
+			spawned_arrow.cancel()
 
 	var duplicate_purchase_rejected := not loadout.try_buy_weapon("weapon_void_blade")
 	passed = _print_check_result("weapon duplicate purchase rejected", duplicate_purchase_rejected) and passed
-	# Leave room for the current loadout, but one point too little for a new dagger.
-	var current_load := loadout.get_total_load_cost()
-	var dagger_load := int(DataRegistry.get_record("weapons", "weapon_camp_dagger").get("load_cost", 0))
-	var limited_capacity := current_load + dagger_load - 1
-	player.add_runtime_modifier({
-		"id": "mod_test_weapon_load_capacity_limit",
-		"source_type": "test",
-		"source_id": "bootstrap_load_capacity_check",
-		"target_scope": "player",
-		"stat": "load_capacity",
-		"operation": "add_flat",
-		"value": limited_capacity - loadout.get_load_capacity(),
-		"duration": -1,
-		"stack_rule": "unique",
-	})
-	var load_capacity_rejected := not loadout.can_add_weapon("weapon_camp_dagger") and not loadout.try_buy_weapon("weapon_camp_dagger")
-	passed = _print_check_result("weapon load capacity check", load_capacity_rejected and not loadout.has_weapon("weapon_camp_dagger") and loadout.get_total_load_cost() == current_load and current_load <= loadout.get_load_capacity()) and passed
-	player.remove_runtime_modifiers_by_source("test", "bootstrap_load_capacity_check")
-	passed = _print_check_result("weapon load capacity restored", loadout.get_load_capacity() == 100 and loadout.can_add_weapon("weapon_camp_dagger")) and passed
 
 	var shop_generator := ShopOfferGenerator.new()
 	var shop_context := {
@@ -847,7 +810,7 @@ func _run_main_flow_checks() -> bool:
 	flow.enter_battle_selection("character_void_hunter")
 	var selection_ok := flow.confirm_character_selection()
 	passed = _print_check_result("main flow character selection", selection_ok and flow.get_current_state() == MainFlowCoordinator.STATE_WAVE_COMBAT and flow.current_wave_index == 0) and passed
-	var starting_weapons_synced := player.get_start_weapon_ids() == ["weapon_void_blade", "weapon_dash_blade"] and loadout.get_weapon_instances().size() == 2 and loadout.has_weapon("weapon_void_blade") and loadout.has_weapon("weapon_dash_blade")
+	var starting_weapons_synced := player.get_start_weapon_ids() == ["weapon_void_blade"] and loadout.get_weapon_instances().size() == 1 and loadout.has_weapon("weapon_void_blade")
 	passed = _print_check_result("main flow start weapon sync", starting_weapons_synced) and passed
 	passed = _print_check_result("main flow first wave auto start", flow.get_current_state() == MainFlowCoordinator.STATE_WAVE_COMBAT and flow.get_state_snapshot().get("pending_finance_payload", {}).is_empty()) and passed
 	var default_shop_payload := flow._build_shop_payload("free", 1)
@@ -896,7 +859,7 @@ func _run_main_flow_checks() -> bool:
 	var quote := flow.get_gold_weapon_upgrade_quote("weapon_void_blade")
 	var gold_before_upgrade := wave_manager.get_current_gold()
 	var upgrade := flow.purchase_gold_weapon_upgrade("weapon_void_blade", str(quote.get("quote_token", "")))
-	var next_quote := flow.get_gold_weapon_upgrade_quote("weapon_dash_blade")
+	var next_quote := flow.get_gold_weapon_upgrade_quote("weapon_void_blade")
 	passed = _print_check_result("weapon upgrade charges gold and consumes the shared wave allowance",
 		bool(upgrade.get("success", false)) and wave_manager.get_current_gold() == gold_before_upgrade - int(quote.get("price", 0))
 		and next_quote.get("reason") == "gold_upgrade_used") and passed

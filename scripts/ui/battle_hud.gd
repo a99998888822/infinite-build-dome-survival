@@ -42,8 +42,6 @@ var _economy_log: EconomyLogPanel
 var _economy_log_layer: CanvasLayer
 var _finance_economy_back: Panel
 var quick_shop_button: Button
-var program_test_quick_cast := Callable()
-var standalone_weapon: WeaponInstance
 var _drawer_scene_layout := false
 var _drawer_layout_initialized := false
 var combat_bar: ActiveCombatWeaponBar
@@ -192,9 +190,6 @@ func _ready() -> void:
 	combat_bar.name = "CombatWeaponBar"
 	status_panel.add_child(combat_bar)
 	combat_bar.slot_pressed.connect(func(index: int) -> void:
-		if program_test_quick_cast.is_valid():
-			program_test_quick_cast.call()
-			return
 		var battle := get_parent() as BattleRoot
 		if battle != null and battle.active_controller != null: battle.active_controller.select_slot(index))
 	combat_hints = Label.new()
@@ -474,10 +469,6 @@ func _refresh_all() -> void:
 
 
 func _refresh_active_combat() -> void:
-	if standalone_weapon != null:
-		combat_bar.visible = _flow.get_current_state() == MainFlowCoordinator.STATE_FREE_COMBAT
-		combat_hints.hide()
-		return
 	var loadout := _flow.get_bound_loadout()
 	var active := loadout != null and loadout.active_combat_enabled and _flow.get_current_state() == MainFlowCoordinator.STATE_WAVE_COMBAT
 	combat_bar.visible = active
@@ -491,7 +482,7 @@ func _refresh_active_combat() -> void:
 	var battle := get_parent() as BattleRoot
 	for i in loadout.weapon_instances.size():
 		var weapon := loadout.weapon_instances[i]
-		var state := loadout.active_casting.state_for(weapon)
+		var state := loadout.get_weapon_cast_state(weapon)
 		var selected := battle != null and battle.active_controller != null and battle.active_controller.selected_weapon == weapon
 		if battle != null and battle.active_controller != null:
 			selected = battle.active_controller.selected_weapon == weapon if battle.active_controller.selected_weapon != null else battle.active_controller.current_weapon == weapon
@@ -940,15 +931,6 @@ func _apply_combat_layout() -> void:
 			# below the balances. Reserve a separate slot to its left in both states.
 			quick_shop_button.position.x = economy_left - quick_shop_button.size.x - 12.0
 			quick_shop_button.position.y = economy_panel.position.y + (economy_size.y - quick_shop_button.size.y) * 0.5
-		if standalone_weapon != null:
-			var row_height := gold_label.get_parent_control().get_combined_minimum_size().y
-			var center_y := actions.get_rect().get_center().y
-			if _flow.get_battle_display_state() == MainFlowCoordinator.STATE_ESC_OVERLAY:
-				center_y = _get_weapon_strip_rect().get_center().y
-			var row_width := maxf(100.0, gold_label.get_parent_control().get_combined_minimum_size().x)
-			economy_panel.size = Vector2(row_width, row_height)
-			economy_panel.position = Vector2(actions_left - TOP_BAR_GAP - row_width, center_y - row_height * 0.5)
-			quick_shop_button.position = Vector2(economy_panel.position.x - 112.0, center_y - 23.0)
 	if exp_panel != null:
 		if MobileProfile.is_mobile():
 			exp_panel.anchor_left = 0.28

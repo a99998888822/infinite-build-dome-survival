@@ -796,6 +796,17 @@ CastContext {                // 运行时随施法与断点转移传递，不属
 
 这个验证只交付木弓和 E1。到期载荷、持续节拍、跨武器元素反应、生产工作台和经济切换按表中阶段展开。
 
+#### 主流程接入现状（2026-12-21）
+
+`weapon_void_blade` 已在正式流程中作为程序化武器运行（`ProgramWoodenBow`）：
+
+- **数据**：`weapons.json` 增加 `program_weapon` / `program_capabilities`；木弓按 4 号表更新为伤害 12、冷却 2.50s、攻击距离 480、弹速 800、散射 12°、3 个槽位；首批三张卡 `spell_crit`（蓄势）、`chain_lightning`（闪电链）、`terminal_echo`（终局回响）进入 `augmentations.json` 与 `drop_tables.json`，带 `program_card` / `required_capabilities` / `instance_parameter_ranges`。
+- **编译**：`ArrowSpellProgram.compile` 读取物品字典（`base_item_id`、`required_capabilities`、`rolled_parameters`）生成计划；列表尾部悬空的修饰落到默认基础攻击（§4.1 规则 5）；`get_attachment_incompatibility` 只接受 `program_card` 并返回编译问题。
+- **调度**：`WeaponLoadout.tick` 调用 `ProgramWeaponCasting.tick` 推进冷却并自动索敌（武器初始攻击距离内最近敌人、无视障碍）并发射；冷却与 HUD 共用 `ProgramWeaponCasting.state_for()` 状态表；`WeaponLoadout.get_weapon_cast_state()` 为 HUD 查询入口。
+- **装配**：快捷附魔工坊经 `flow.submit_enchantment_operation` 正式链路装配（`get_attachment_incompatibility` → `attach_item_instance` → 重新编译），换序走 `move_attachment_instance` 的编译校验；`standalone_weapon` / `program_test_quick_cast` 原型钩子已从 HUD、ESC、武器条与工坊移除。
+- **验证**：`scenes/tests/program_battle.tscn` 以真实 `game_root` 流程（角色确认 → `battle_root` → 快捷附魔 → 自动施法 → 命中结算）覆盖装配、拒绝、换序、飞行快照、链接范围边界、射程耗尽回响与取消。
+- **旧系统清退（2026-12-21）**：`weapons.json` 只保留木弓，`augmentations.json` 只保留三张程序卡；`drop_tables.json`、`characters.json`、`camp_buildings.json` 已移除旧武器/卷轴引用。旧武器脚本（含 `ActiveWeaponCasting`、`AttackPatternPlan`、瞄准指示器、旧投射物与命中运行时）、旧法术特效与依赖它们的旧测试/调试脚本已删除。角色、天赋与旧美术资源暂留，后续再清理。
+
 ---
 
 ### 15.4 木弓首批卡牌

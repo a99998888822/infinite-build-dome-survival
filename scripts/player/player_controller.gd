@@ -1071,19 +1071,11 @@ func play_weapon_action(weapon_id: String, runtime: Node = null, sustain_seconds
 		return
 	if is_mobility_moving() and _mobility_owner.get_ref().has_method("owns_jump_animation"):
 		return
-	if weapon_id == "weapon_furnace": return
 	# Side-view art keeps its current side for a strictly vertical cast.
 	var direction := attack_direction if not is_zero_approx(attack_direction.x) else (Vector2.RIGHT if facing_right else Vector2.LEFT)
 	var move_direction := movement_intent()
-	if weapon_id in ["weapon_kunyu_ritual_tome", "weapon_copper_lamp"]:
-		action_animator.start_sustain(runtime, sustain_seconds, direction)
-	elif weapon_id not in ["weapon_dash_blade", "weapon_hand_cannon", "weapon_star_tome", "weapon_saber"]:
-		# The new strip depicts forward steps. Retreating casts retain the
-		# planted punch until a dedicated backward-walking attack is available.
-		var advancing := move_direction.dot(direction.normalized()) > 0.001
-		action_animator.play("move_attack" if advancing else "attack", direction)
-	else:
-		return # Mobility has already selected its pose and facing from the motion.
+	var advancing := move_direction.dot(direction.normalized()) > 0.001
+	action_animator.play("move_attack" if advancing else "attack", direction)
 	var visual_direction := direction if move_direction.is_zero_approx() else move_direction
 	if not is_zero_approx(visual_direction.x):
 		_set_facing(visual_direction.x > 0.0)
@@ -1092,7 +1084,7 @@ func play_weapon_action(weapon_id: String, runtime: Node = null, sustain_seconds
 func play_mobility_action(weapon_id: String, displacement: Vector2, attack_direction: Vector2 = Vector2.ZERO) -> void:
 	if not alive or not action_animator.enabled:
 		return
-	var backward := weapon_id == "weapon_hand_cannon"
+	var backward := false
 	var direction := Vector2.RIGHT if facing_right else Vector2.LEFT
 	var move_direction := movement_intent()
 	if not move_direction.is_zero_approx():
@@ -1100,10 +1092,7 @@ func play_mobility_action(weapon_id: String, displacement: Vector2, attack_direc
 			direction = Vector2.RIGHT if move_direction.x > 0.0 else Vector2.LEFT
 		if not is_zero_approx(displacement.x):
 			backward = displacement.dot(direction) < -0.001
-	elif weapon_id == "weapon_star_tome":
-		backward = displacement.dot(direction) < -0.001
 	else:
-		# A dash faces its landing; recoil faces the shot, opposite its travel.
 		var desired := attack_direction if backward else displacement
 		if desired.is_zero_approx():
 			desired = -displacement if backward else attack_direction

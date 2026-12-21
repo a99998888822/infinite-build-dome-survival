@@ -13,7 +13,6 @@ var hotkey_page := 0
 var _pointer_position := Vector2.ZERO
 var _marker_pointer_position := Vector2.ZERO
 var _has_pointer_position := false
-var indicator: WeaponAttackIndicator
 var marker: MoveDestinationMarker
 var enabled := true
 var right_held := false
@@ -24,11 +23,8 @@ func initialize(context: BattleRoot) -> void:
 	loadout = battle.loadout
 	player.active_controls = true
 	loadout.set_active_combat_enabled(true)
-	indicator = WeaponAttackIndicator.new()
 	marker = MoveDestinationMarker.new()
-	player.get_parent().add_child(indicator)
 	player.get_parent().add_child(marker)
-	indicator.hide()
 	CombatSettings.settings_changed.connect(_settings_changed)
 	loadout.loadout_changed.connect(_on_loadout_changed)
 	player.died.connect(clear_input)
@@ -37,8 +33,6 @@ func initialize(context: BattleRoot) -> void:
 	_settings_changed()
 
 func _exit_tree() -> void:
-	if is_instance_valid(indicator):
-		indicator.queue_free()
 	if is_instance_valid(marker):
 		marker.queue_free()
 
@@ -48,7 +42,6 @@ func _settings_changed() -> void:
 	player.keyboard_movement = keyboard_movement
 	if movement_changed: clear_input()
 	else: cancel_aim()
-	loadout.active_casting.mobility_planner.reset_intent()
 	_sync_current_weapon()
 
 func _sync_current_weapon() -> void:
@@ -109,7 +102,7 @@ func auto_aim_target(weapon: WeaponInstance) -> EnemyController:
 	## The same acquisition the automatic attacks use, so touch and auto agree.
 	if weapon == null or loadout == null:
 		return null
-	return loadout.active_casting._auto_target(weapon)
+	return ProgramWeaponCasting.nearest_target(weapon)
 
 
 func _cast_at_aim(weapon: WeaponInstance) -> bool:
@@ -195,14 +188,10 @@ func _press_weapon(weapon: WeaponInstance) -> void:
 		_cast_at_aim(weapon)
 		return
 	selected_weapon = weapon
-	_update_indicator()
 
 func cancel_aim() -> bool:
 	var had_aim := selected_weapon != null
 	selected_weapon = null
-	if loadout != null: loadout.active_casting.manual_aiming = false
-	if is_instance_valid(indicator):
-		indicator.hide()
 	return had_aim
 
 func clear_input() -> void:
@@ -212,7 +201,6 @@ func clear_input() -> void:
 func stop_movement() -> void:
 	# A stop order overrides held right-click movement without cancelling a cast.
 	right_held = false
-	if loadout != null: loadout.active_casting.mobility_planner.reset_intent()
 	if is_instance_valid(player):
 		player._clear_move_input()
 	if is_instance_valid(marker):
@@ -222,7 +210,6 @@ func _on_blink_completed() -> void:
 	# The stored destination belongs to the pre-teleport view. Keep the held
 	# order instead of dropping it: the next _process frame re-aims at the live
 	# pointer, so held right-click and held movement keys both keep walking.
-	if loadout != null: loadout.active_casting.mobility_planner.reset_intent()
 	if is_instance_valid(player):
 		player.velocity = Vector2.ZERO
 	if is_instance_valid(marker):
@@ -252,25 +239,7 @@ func _process(_delta: float) -> void:
 	_update_indicator()
 
 func _update_indicator() -> void:
-	loadout.active_casting.manual_aiming = selected_weapon != null
 	if selected_weapon == null:
 		return
 	if not loadout.weapon_instances.has(selected_weapon):
 		cancel_aim()
-		return
-	indicator.global_position = player.global_position
-	var aim_point := aim_world(selected_weapon)
-	if aim_point == Vector2.INF:
-		# A phone only casts at an auto-target, so there is nothing to preview.
-		indicator.hide()
-		return
-	var offset := aim_point - player.global_position
-	if selected_weapon.is_copper_lamp():
-		var target := loadout.active_casting._auto_target(selected_weapon)
-		if target == null:
-			indicator.hide()
-			return
-		if not AttackPatternPlan.build(selected_weapon).changes_shape():
-			offset = target.global_position - selected_weapon.get_attack_origin()
-	indicator.configure(selected_weapon, offset, loadout.active_casting.can_cast(selected_weapon))
-	indicator.show()

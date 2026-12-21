@@ -56,7 +56,6 @@ func _physics_process_body(delta: float) -> void:
 		if age >= 0.25: queue_free()
 		return
 	var distance := minf(speed * delta, maxf(0.0, max_distance - travelled))
-	if ProjectileGuard.blocks_motion(self, global_position, global_position + direction * distance): return
 	sweep.target_position = direction * distance
 	sweep.force_shapecast_update()
 	if sweep.is_colliding():

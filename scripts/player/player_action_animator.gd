@@ -178,13 +178,7 @@ func tick(delta: float, moving: bool, mobility: bool = false) -> void:
 		if bool(state.timed):
 			active = float(state.remaining) > 0.0
 		elif is_instance_valid(live) and not live.is_queued_for_deletion() and not live.cancelled:
-			if live is CopperLamp:
-				active = live.burst_active
-			elif live is MutantTentacle:
-				active = live.attacking
-			elif live is MeteorFlail:
-				active = live.is_swinging()
-			elif live.has_method("is_attacking"):
+			if live.has_method("is_attacking"):
 				active = live.is_attacking()
 		if not active:
 			_sustains.remove_at(index)
@@ -260,9 +254,6 @@ func _update_sustain_facing() -> void:
 	# The latest live sustain owns the pose, including after an interrupt ends.
 	var state: Dictionary = _sustains.back()
 	var direction: Vector2 = state.direction
-	var live: Variant = state.source.get_ref() if state.source is WeakRef else null
-	if is_instance_valid(live) and live is CopperLamp:
-		direction = live.heading
 	if not is_zero_approx(direction.x):
 		facing_direction = direction
 

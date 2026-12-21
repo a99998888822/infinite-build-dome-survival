@@ -52,7 +52,6 @@ var _attachment_tooltip_label: Label
 var _hovered_attachment_id := ""
 var _tooltip_mouse_position := Vector2.ZERO
 var _rendered_row_state: Array = []
-var _standalone_weapon: WeaponInstance
 var _reserve_dialog: Control
 var _reserve_choices: VBoxContainer
 var _reserve_scroll: ScrollContainer
@@ -130,8 +129,6 @@ func _show_load_help() -> void:
 
 
 func set_loadout(loadout: WeaponLoadout, allow_attachment_editing: bool = false, allow_automation_editing: bool = false, allow_reordering: bool = false, allow_reserve_editing: bool = false) -> void:
-	if loadout != null:
-		_standalone_weapon = null
 	if _loadout != loadout and is_instance_valid(_loadout):
 		if _loadout.loadout_changed.is_connected(_on_loadout_changed):
 			_loadout.loadout_changed.disconnect(_on_loadout_changed)
@@ -149,11 +146,6 @@ func set_loadout(loadout: WeaponLoadout, allow_attachment_editing: bool = false,
 		_loadout.loadout_changed.connect(_on_loadout_changed)
 	_refresh_load_label()
 	_refresh_weapon_strip()
-
-
-func set_standalone_weapon(weapon: WeaponInstance) -> void:
-	_standalone_weapon = weapon
-	set_loadout(null, false, not MobileProfile.is_mobile())
 
 
 func _on_loadout_changed() -> void:
@@ -279,8 +271,7 @@ func _refresh_load_label() -> void:
 	if load_label == null:
 		return
 	if _loadout == null:
-		load_label.text = "ui.weapon.load_empty" if _standalone_weapon == null else L10n.text("ui.weapon.load") % [
-			_standalone_weapon.get_load_cost(), int(_standalone_weapon.owner_player.get_stat("load_capacity"))]
+		load_label.text = "ui.weapon.load_empty"
 		return
 	load_label.text = L10n.text("ui.weapon.load") % [_loadout.get_total_load_cost(), _loadout.get_load_capacity()]
 	if _reserve_editing_enabled and _loadout.reserve_capacity > 0:
@@ -294,8 +285,6 @@ func _refresh_weapon_strip() -> void:
 	var weapons: Array[WeaponInstance] = []
 	if _loadout != null:
 		weapons = _loadout.get_owned_weapons() if _reserve_editing_enabled else _loadout.get_weapon_instances()
-	elif _standalone_weapon != null:
-		weapons.append(_standalone_weapon)
 	# The buttons hold live WeaponInstances. Stats/attachments and cast policy
 	# can change without rebuilding the row; identity, order and layout cannot.
 	var row_state: Array = [slot_size, icon_size, icon_slot_theme, cast_mode_icon_size,

@@ -66,7 +66,7 @@ const HIGH_LOAD_NEW_WEAPON_THRESHOLD := 50
 const HIGH_LOAD_NEW_WEAPON_MULTIPLIER := 2
 const WEAPON_VARIANT_PROFILES := [Vector3i(-3, 0, 20), Vector3i(-1, 0, 10), Vector3i(0, 0, 35), Vector3i(2, 0, 10), Vector3i(5, 1, 22), Vector3i(10, 2, 3)]
 const INITIAL_ENCHANTMENT_CHANCE := 0.20
-const INITIAL_ENCHANTMENTS := ["scroll_guard", "scroll_might", "scroll_wisdom", "scroll_precision", "scroll_lethality", "scroll_haste", "scroll_pierce", "scroll_split"]
+const INITIAL_ENCHANTMENTS := ["spell_crit", "chain_lightning", "terminal_echo"]
 
 
 func build_shop_candidate_pool(context: Dictionary) -> Array[Dictionary]:
@@ -215,7 +215,10 @@ func _roll_weapon_variant(data: Dictionary, available_load: int) -> Dictionary:
 			continue
 		if available_load >= 0 and int(result.base_load_cost) + ItemInventory.get_load_cost(item) > available_load:
 			continue
-		if item.get("effect_ids", []).any(func(effect): return effect in data.get("unsupported_effects", []) or not AttackPatternPlan.supports(str(data.id), str(effect))):
+		if not bool(item.get("program_card", false)) or not bool(data.get("program_weapon", false)):
+			continue
+		var capabilities := _to_string_array(data.get("program_capabilities", []))
+		if _to_string_array(item.get("required_capabilities", [])).any(func(capability): return not capabilities.has(capability)):
 			continue
 		eligible.append(id)
 	if not eligible.is_empty():
